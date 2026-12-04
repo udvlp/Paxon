@@ -11,9 +11,8 @@ German-speaking packet radio network.
 * **Language:** Object Pascal / Delphi 7, VCL
 * **License:** [MIT](LICENSE.md)
 
-Paxon is no longer actively developed. Version 3.0 is a revision for the release as free
-software: bugs fixed, third-party components with unclear licenses replaced, source code
-cleaned up.
+Version 3 is a revision for the release as free software: bugs fixed, third-party components
+with unclear licenses replaced, source code cleaned up.
 
 The user interface is available in German, English and French.
 

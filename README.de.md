@@ -11,9 +11,8 @@ Packet-Radio-Netz verbreitet.
 * **Sprache:** Object Pascal / Delphi 7, VCL
 * **Lizenz:** [MIT](LICENSE.md)
 
-Paxon wird nicht mehr aktiv weiterentwickelt. Version 3.0 ist eine Überarbeitung für die
-Veröffentlichung als freie Software: Fehler behoben, Fremdkomponenten mit unklarer Lizenz
-ersetzt, Quelltext aufgeräumt.
+Version 3 ist eine Überarbeitung für die Veröffentlichung als freie Software: Fehler behoben,
+Fremdkomponenten mit unklarer Lizenz ersetzt, Quelltext aufgeräumt.
 
 ---
 
