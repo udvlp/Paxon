@@ -131,6 +131,11 @@ zur `Paxon.exe` passt.
 Installer `Bin\SetupPaxon<Build>.exe`. Das Skript liest die Version aus `Bin\Paxon.exe` und
 gibt dem Installer dieselbe Versionsinformation.
 
+**Signieren:** `makensis /DSign Setup\Paxon.nsi` (NSIS 3.08 oder neuer) signiert zusätzlich
+`Paxon.exe`, die Sprach-DLLs, den Uninstaller und den Installer mit dem Certum-Codesigning-
+Zertifikat, über `Tools\Sign.ps1` und `signtool` aus dem Windows SDK. SimplySign Desktop muss
+laufen und angemeldet sein.
+
 ### Übersetzungen pflegen
 
 Die Sprach-DLLs sind Ressourcen-DLLs der Übersetzungsumgebung von Delphi (ITE). `src/ENU/`

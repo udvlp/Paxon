@@ -5,6 +5,16 @@
 ; All paths are relative to the folder of this script (Setup\, next to src\ and Bin\; makensis
 ; changes to it): ..\Bin\Paxon.exe, ..\src\Sound\...
 
+; With /DSign (makensis /DSign Setup\Paxon.nsi) it signs Paxon.exe and the language DLLs before
+; packing them, the uninstaller before embedding it and the installer at the end, with
+; ..\Tools\Sign.ps1 (Certum certificate, SimplySign Desktop must be logged in).
+!ifdef Sign
+	!define SignCmd 'powershell -NoProfile -ExecutionPolicy Bypass -File "${__FILEDIR__}\..\Tools\Sign.ps1"'
+	!system '${SignCmd} "${__FILEDIR__}\..\Bin\Paxon.exe" "${__FILEDIR__}\..\Bin\Paxon-EN.pxl" "${__FILEDIR__}\..\Bin\Paxon-FR.pxl"' = 0
+	!uninstfinalize '${SignCmd} "%1"' = 0
+	!finalize '${SignCmd} "%1"' = 0
+!endif
+
 ; Version of ..\Bin\Paxon.exe at compile time (defines PaxonVer_1 to PaxonVer_4)
 !getdllversion "..\Bin\Paxon.exe" PaxonVer_
 !define VersionMajor ${PaxonVer_1}

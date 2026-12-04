@@ -130,6 +130,11 @@ next to `Paxon.exe`. Paxon loads a language DLL only if its version matches the 
 `Bin\SetupPaxon<build>.exe`. The script reads the version from `Bin\Paxon.exe` and gives the
 installer the same version information.
 
+**Signing:** `makensis /DSign Setup\Paxon.nsi` (NSIS 3.08 or later) also signs `Paxon.exe`, the
+language DLLs, the uninstaller and the installer with the Certum code-signing certificate, using
+`Tools\Sign.ps1` and `signtool` from the Windows SDK. SimplySign Desktop must be running and
+logged in.
+
 ### Maintaining the translations
 
 The language DLLs are resource DLLs of Delphi's Integrated Translation Environment (ITE).
