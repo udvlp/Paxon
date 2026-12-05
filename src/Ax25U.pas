@@ -205,7 +205,6 @@ type
     procedure   LinkFrame (var F: TAx25Frame; L: TAx25Link; aCmd, aPF: Boolean; aCtl: Byte);
     procedure   ReplyFrame (var F: TAx25Frame; L: TAx25Link; aCtl: Byte);
     procedure   SetT1 (L: TAx25Link);
-    procedure   StartT1 (L: TAx25Link);
     procedure   ClrT1 (L: TAx25Link);
     procedure   SetT2 (L: TAx25Link; aType: Byte);
     procedure   ClrT2 (L: TAx25Link);
@@ -915,15 +914,9 @@ begin
 end;
 
 
+// Also called when a frame is sent: T1 starts then (in TheFirmware when the frame has left
+// the transmitter).
 procedure   TAx25Engine.SetT1 (L: TAx25Link);
-begin
-  L.T1 := L.It1;
-  L.T3 := 0;
-end;
-
-
-// T1 starts when the frame is sent (in TheFirmware when it has left the transmitter)
-procedure   TAx25Engine.StartT1 (L: TAx25Link);
 begin
   L.T1 := L.It1;
   L.T3 := 0;
@@ -1029,7 +1022,7 @@ begin
   if (aCommand) then begin
     LinkFrame (F, L, true, true, (L.VR shl 5) or aType);
     Emit (F);
-    StartT1 (L);
+    SetT1 (L);
   end else begin
     ReplyFrame (F, L, (L.VR shl 5) or aType);
     Emit (F);
@@ -1052,7 +1045,7 @@ var
 begin
   LinkFrame (F, L, true, true, aCtl);
   Emit (F);
-  StartT1 (L);
+  SetT1 (L);
 end;
 
 
@@ -1063,7 +1056,7 @@ begin
   ReplyFrame (F, L, CTL_FRMR);
   F.Info := Chr (L.Frmr[0]) + Chr (L.Frmr[1]) + Chr (L.Frmr[2]);
   Emit (F);
-  StartT1 (L);
+  SetT1 (L);
 end;
 
 
@@ -1109,7 +1102,7 @@ begin
     F.Info := L.SendList[N];
     Emit (F);
     if (Last) then begin
-      StartT1 (L);
+      SetT1 (L);
       if (L.Rtt = 0) then L.Rtt := 1;
     end;
     ClrT2 (L);
@@ -1145,7 +1138,7 @@ begin
     F.Pid := PID_TEXT;
     F.Info := L.SendList[0];
     Emit (F);
-    StartT1 (L);
+    SetT1 (L);
     ClrT2 (L);
     L.T3 := 0;
   end else begin
@@ -1169,7 +1162,12 @@ begin
   NewOk := (FRx.NR - L.VA) and $07;
   if (Outstd <> 0) and (NewOk <> 0) then begin
     if (NewOk <= Outstd) then begin
-      if (((L.RttNR - L.VA) and $07) >= NewOk) then ClrRtt (L);
+      // The round trip measurement ends when the frame it was started with is acknowledged.
+      // TheFirmware compares the other way round (srxdNR: ">= newok"). With that, an
+      // acknowledgement reaching beyond that frame (after a repeated frame, when the other
+      // station had kept the following ones) lets the measurement run on into the next
+      // burst, and one of a part of the burst ends it too early.
+      if (NewOk >= ((L.RttNR - L.VA) and $07)) then ClrRtt (L);
       L.VA := FRx.NR;
       ClrT1 (L);
       if (NewOk <> Outstd) then begin

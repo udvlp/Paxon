@@ -119,6 +119,8 @@ const
   TxLimit = 8;
   // own calls and monitor settings are read again after this many ms
   RefreshInterval = 3000;
+  // the name of the remote station is looked up again at most this often (ms)
+  ResolveInterval = 30000;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -709,7 +711,7 @@ var
   N, Room, Count: Integer;
   S, Frame: String;
   Bad, More: Boolean;
-  Now, LastTick, LastRefresh, Timeout: Cardinal;
+  Now, LastTick, LastRefresh, LastHeard, LastResolve, Timeout: Cardinal;
   Mon: Cardinal;
   R: IRadioChannel;
 begin
@@ -757,7 +759,9 @@ begin
       R := TRadioChannel.Create (self);
       R.Name := Format ('AXUDP %s:%d', [P.Host, P.RemotePort]);
       R.Handle := 0;
-      R.ID := Format ('AXUDP%d', [No]);
+      // the ID is stored (UI channel, connect history) and has to stay the same when devices
+      // are added, removed or moved: the local port, which only one device can have
+      R.ID := Format ('AXUDP%d', [P.LocalPort]);
       CriticalSection.Enter;
       try
         FRadioChannel := R;
@@ -770,6 +774,8 @@ begin
 
       LastTick := GetTickCount;
       LastRefresh := LastTick - RefreshInterval;
+      LastHeard := LastTick;
+      LastResolve := LastTick;
       Mon := 0;
 
       while (not Terminated) do begin
@@ -798,10 +804,14 @@ begin
             FEngine.Advance (Now - LastTick);
             LastTick := Now;
 
-            // read what has arrived; after many datagrams the others get a turn first
+            // read what has arrived; after many datagrams (discarded ones count as well) the
+            // others get a turn first
             Count := 0;
             while (Count < 256) and (FSocket.Receive (Frame, Bad)) do begin
-              if (not Bad) then FEngine.Input (Frame);
+              if (Frame <> '') then begin
+                FEngine.Input (Frame);
+                LastHeard := Now;
+              end;
               Inc (Count);
             end;
             if (Count >= 256) then More := true;
@@ -836,6 +846,16 @@ begin
 
           finally
             FEngine.Unlock;
+          end;
+
+          // A remote station with a changing address: look its name up again when datagrams
+          // come from elsewhere or when it does not answer. Outside the lock, the lookup can
+          // take a while.
+          if (FSocket.RemoteIsName) and (Now - LastResolve >= ResolveInterval) then begin
+            if (FSocket.TakeForeign) or ((Outbox.Count > 0) and (Now - LastHeard >= ResolveInterval)) then begin
+              LastResolve := Now;
+              FSocket.Reresolve;
+            end;
           end;
 
           SendOutbox (Outbox);

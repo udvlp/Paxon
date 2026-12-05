@@ -62,6 +62,7 @@ var
   Channel: TList;
   Now: Integer;
   LossAB, LossBA: Integer;   // percent
+  DropA: Integer;            // A's frame with this number from now on (0: the next) gets lost; -1: none
   Delay: Integer;            // ms
   Failed: Integer;
 
@@ -127,6 +128,10 @@ begin
     for N := 0 to L.Count - 1 do begin
       Inc (S.Sent);
       if (Random (100) < Loss) then continue;
+      if (S = A) and (DropA >= 0) then begin
+        Dec (DropA);
+        if (DropA < 0) then continue;
+      end;
       P := TPacket.Create;
       P.Due := Now + Delay;
       P.Data := L[N];
@@ -246,6 +251,7 @@ begin
   B.Engine.SetParams (P);
   LossAB := aLossAB;
   LossBA := aLossBA;
+  DropA := -1;
   Delay := 40;
   Now := 0;
   RandSeed := 4711;
@@ -399,6 +405,37 @@ begin
 end;
 
 
+// The first of three I frames gets lost. B keeps the other two, asks for the first again and
+// then acknowledges all three at once, more than the one frame A measures the round trip
+// with. The measurement has to end there and must not go on into the pause that follows.
+procedure   RoundTrip;
+var
+  Info: TAx25LinkInfo;
+  Data: String;
+begin
+  WriteLn ('Round trip time after a repeated frame');
+  Setup (0, 0, TestParams);
+  A.Engine.Connect (A.Call, B.Call, A.Handle);
+  while (Now < 2000) do Step;
+  Data := MakeData (700, 1);
+  DropA := 0;
+  A.ToSend := Copy (Data, 1, 600);
+  A.SendPos := 1;
+  while (Now < 10000) do Step;
+  Check (B.Received = Copy (Data, 1, 600), 'three frames arrive, the first one repeated');
+  Check (A.Sent >= 5, 'A repeated a frame');
+  // a pause, then one more frame
+  while (Now < 40000) do Step;
+  A.ToSend := Data;
+  A.SendPos := 601;
+  while (Now < 45000) do Step;
+  Check (B.Received = Data, 'data after the pause arrives');
+  Info.T1 := 0;
+  Check (A.Engine.LinkInfo (A.Handle, Info), 'link still exists');
+  Check (Info.T1 <= 2 * TestParams.Irtt, Format ('T1 not lengthened by the pause (%d ms)', [Info.T1]));
+end;
+
+
 procedure   Frames;
 var
   F, G: TAx25Frame;
@@ -490,7 +527,7 @@ begin
         Eng[I].Advance (Elapsed);
         while (Sock[I].Receive (Frame, Bad)) do begin
           if (ParamStr (1) = '-v') and (GetTickCount - Start < 3000) then WriteLn (Format ('%5d %s receives %d bytes bad %d', [GetTickCount - Start, Calls[I], Length (Frame), Ord (Bad)]));
-          if (not Bad) then Eng[I].Input (Frame);
+          if (Frame <> '') then Eng[I].Input (Frame);
         end;
         if (I = 0) and (Handle[0] <> 0) and (Eng[0].LinkInfo (Handle[0], Info)) then begin
           while (Info.Unack < 8) and (Pos <= Size) do begin
@@ -567,6 +604,7 @@ begin
     Busy;
     Collision;
     Reconnect;
+    RoundTrip;
     Udp;
   finally
     A.Free;

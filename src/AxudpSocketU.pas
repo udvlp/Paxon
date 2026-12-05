@@ -38,6 +38,8 @@ type
     FRemoteHost: String;
     FRemotePort: Integer;
     FLastError: String;
+    FRemoteIsName: Boolean;
+    FForeign: Boolean;
     function    Resolve (const Host: String; var Addr: Longint): Boolean;
   public
     constructor Create;
@@ -48,11 +50,16 @@ type
     function    Opened: Boolean;
     // Resolves the remote host again (dynamic addresses); keeps the old address on failure.
     function    Reresolve: Boolean;
+    // True once after a datagram from another address than the remote station's has arrived:
+    // the remote station may have a new address.
+    function    TakeForeign: Boolean;
     // Sends one frame (without FCS; it is appended here).
     function    Send (const Frame: String): Boolean;
-    // Fetches the next datagram from the remote station with a valid FCS. Returns false when
-    // none is waiting any more; Frame is then empty. Resets the event before reading, so that
-    // a datagram arriving meanwhile signals it again.
+    // Reads one datagram. Returns false when none is waiting any more. Frame holds the frame
+    // of the remote station; it is empty when the datagram was discarded (another sender, too
+    // short, or a wrong FCS: BadFcs). Returning for every datagram lets the caller limit how
+    // many it reads in a row. Resets the event before reading, so that a datagram arriving
+    // meanwhile signals it again.
     function    Receive (var Frame: String; var BadFcs: Boolean): Boolean;
     // Signalled while datagrams are waiting.
     property    Event: THandle read FEvent;
@@ -60,6 +67,8 @@ type
     property    RemoteHost: String read FRemoteHost;
     property    RemotePort: Integer read FRemotePort;
     property    LocalPort: Integer read FLocalPort;
+    // The remote host is a name, not a numeric address; its address can change.
+    property    RemoteIsName: Boolean read FRemoteIsName;
   end;
 
 
@@ -193,6 +202,8 @@ begin
   end;
 
   if (not Resolve (aRemoteHost, A)) then exit;
+  FRemoteIsName := (inet_addr (PChar (aRemoteHost)) = Longint (INADDR_NONE));
+  FForeign := false;
 
   FillChar (FRemoteAddr, SizeOf (FRemoteAddr), 0);
   FRemoteAddr.sin_family := AF_INET;
@@ -254,6 +265,13 @@ begin
 end;
 
 
+function    TAxudpSocket.TakeForeign: Boolean;
+begin
+  Result := FForeign;
+  FForeign := false;
+end;
+
+
 function    TAxudpSocket.Send (const Frame: String): Boolean;
 var
   S: String;
@@ -279,28 +297,26 @@ begin
   BadFcs := false;
   if (FSocket = INVALID_SOCKET) then exit;
   ResetEvent (FEvent);
-  while (true) do begin
-    FromLen := SizeOf (From);
-    N := recvfrom (FSocket, Buf, SizeOf (Buf), 0, TSockAddr (From), FromLen);
-    if (N = SOCKET_ERROR) then begin
-      // WSAECONNRESET: an ICMP "port unreachable" of an earlier datagram; go on reading
-      if (WSAGetLastError = WSAECONNRESET) then continue;
-      exit;
-    end;
-    // only the station that was set up may talk to us
-    if (From.sin_addr.S_addr <> FRemoteAddr.sin_addr.S_addr) then continue;
-    // address fields (at least 14 bytes), control field and FCS
-    if (N < 17) then continue;
-    SetString (Frame, Buf, N - 2);
-    C := AxFcs (Frame, 1, N - 2);
-    if (Byte (Buf[N - 2]) <> (C and $FF)) or (Byte (Buf[N - 1]) <> (C shr 8)) then begin
-      Frame := '';
-      BadFcs := true;
-      Result := true;
-      exit;
-    end;
-    Result := true;
+  FromLen := SizeOf (From);
+  N := recvfrom (FSocket, Buf, SizeOf (Buf), 0, TSockAddr (From), FromLen);
+  if (N = SOCKET_ERROR) then begin
+    // WSAECONNRESET: an ICMP "port unreachable" of an earlier datagram; there may be more
+    Result := (WSAGetLastError = WSAECONNRESET);
     exit;
+  end;
+  Result := true;
+  // only the station that was set up may talk to us
+  if (From.sin_addr.S_addr <> FRemoteAddr.sin_addr.S_addr) then begin
+    FForeign := true;
+    exit;
+  end;
+  // address fields (at least 14 bytes), control field and FCS
+  if (N < 17) then exit;
+  SetString (Frame, Buf, N - 2);
+  C := AxFcs (Frame, 1, N - 2);
+  if (Byte (Buf[N - 2]) <> (C and $FF)) or (Byte (Buf[N - 1]) <> (C shr 8)) then begin
+    Frame := '';
+    BadFcs := true;
   end;
 end;
 

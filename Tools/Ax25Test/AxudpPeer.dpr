@@ -104,7 +104,7 @@ begin
       Eng.Advance (Now - Last);
       Last := Now;
       while (Sock.Receive (Frame, Bad)) do begin
-        if (Bad) then WriteLn (Stamp, 'FCS error') else Eng.Input (Frame);
+        if (Bad) then WriteLn (Stamp, 'FCS error') else if (Frame <> '') then Eng.Input (Frame);
       end;
       if (Handle <> 0) then Eng.SetHostRoom (Handle, 1000);
       Eng.Process;
@@ -176,7 +176,7 @@ begin
     for N := 1 to ParamCount do Args.Add (ParamStr (N));
     Verbose := (Args.Count > 0) and (Args[Args.Count - 1] = '-v');
     if (Verbose) then Args.Delete (Args.Count - 1);
-    if (Args.Count < 4) then begin
+    if (Args.Count < 4) or ((Args[3] <> 'listen') and ((Args[3] <> 'connect') or (Args.Count < 5))) then begin
       WriteLn ('AxudpPeer CALL LOCALPORT REMOTEPORT connect DEST [LINE ...] [-v]');
       WriteLn ('AxudpPeer CALL LOCALPORT REMOTEPORT listen [SECONDS] [-v]');
       ExitCode := 2;
