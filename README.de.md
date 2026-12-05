@@ -44,6 +44,8 @@ Fremdkomponenten mit unklarer Lizenz ersetzt, Quelltext aufgeräumt.
 * **FlexNet** über `flxapi32.dll`
 * **Hostmode** seriell: TFPCX, TF und WA8DED-kompatible TNCs
 * **TFWin** (experimentell)
+* **AXUDP**: AX.25 über UDP zu einem Knoten oder einer anderen Station, ohne TNC. Paxon
+  übernimmt AX.25-Schicht 2 selbst, mit Umfang und Zeitverhalten von TheFirmware 2.7b.
 
 **Oberfläche**
 
@@ -55,8 +57,8 @@ Fremdkomponenten mit unklarer Lizenz ersetzt, Quelltext aufgeräumt.
 ## Voraussetzungen zur Laufzeit
 
 * Windows (Einstellungen liegen unter `HKEY_CURRENT_USER\Software\Ulf Haueisen\Paxon`)
-* Je nach eingerichtetem Gerät: FlexNet (`flxapi32.dll`), TFWin oder ein serieller TNC im
-  Hostmode
+* Je nach eingerichtetem Gerät: FlexNet (`flxapi32.dll`), TFWin, ein serieller TNC im
+  Hostmode oder eine AXUDP-Gegenstation
 * Für PGP: PGP 6.5.8 (Freeware)
 
 FlexNet, TFWin und PGP sind eigenständige Programme ihrer jeweiligen Autoren. Sie sind nicht
@@ -82,6 +84,7 @@ Teil dieses Repositorys.
 | `Setup/`                     | Installer (NSIS-Skript, Lizenztexte)                               |
 | `DebugMonitor/`              | Zeigt die Debug-Ausgaben von Paxon (nur mit `PAXON_DEBUG`)         |
 | `Tools/MakeSounds.py`        | Erzeugt die Standardklänge in `src/Sound/Default/` (Python 3)      |
+| `Tools/Ax25Test/`            | Tests der AX.25-Schicht (`Ax25Test`) und eine AXUDP-Teststation    |
 
 `Bin/` und `Temp/` entstehen beim Bauen und gehören nicht zum Repository.
 
@@ -170,7 +173,8 @@ Mitgelieferte Fremdkomponenten behalten ihre Lizenzen:
   das in seinem Kopf.
 
 Die Schnittstellen-Units `FlexnetApiU.pas` und `PGPApiU.pas` folgen den C-Headern von FlexNet
-(DK7WJ) bzw. der PGPsdk.
+(DK7WJ) bzw. der PGPsdk. `Ax25U.pas` bildet das Schicht-2-Verhalten von TheFirmware 2.7b
+(NORD><LINK) nach, ohne deren Code zu übernehmen.
 
 ## Autor
 

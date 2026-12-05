@@ -46,6 +46,8 @@ The user interface is available in German, English and French.
 * **FlexNet** via `flxapi32.dll`
 * **Hostmode** over a serial port: TFPCX, TF and WA8DED-compatible TNCs
 * **TFWin** (experimental)
+* **AXUDP**: AX.25 over UDP to a node or another station, without a TNC. Paxon handles
+  AX.25 layer 2 itself, with the scope and timing of TheFirmware 2.7b.
 
 **User interface**
 
@@ -57,8 +59,8 @@ The user interface is available in German, English and French.
 ## Runtime requirements
 
 * Windows (settings are stored under `HKEY_CURRENT_USER\Software\Ulf Haueisen\Paxon`)
-* Depending on the configured device: FlexNet (`flxapi32.dll`), TFWin or a serial TNC in
-  hostmode
+* Depending on the configured device: FlexNet (`flxapi32.dll`), TFWin, a serial TNC in
+  hostmode or an AXUDP remote station
 * For PGP: PGP 6.5.8 (freeware)
 
 FlexNet, TFWin and PGP are separate programs by their respective authors. They are not part
@@ -84,6 +86,7 @@ of this repository.
 | `Setup/`                     | Installer (NSIS script, license texts)                            |
 | `DebugMonitor/`              | Shows Paxon's debug output (only with `PAXON_DEBUG`)              |
 | `Tools/MakeSounds.py`        | Generates the default sounds in `src/Sound/Default/` (Python 3)   |
+| `Tools/Ax25Test/`            | Tests of the AX.25 layer (`Ax25Test`) and an AXUDP test station   |
 
 `Bin/` and `Temp/` are created by the build and are not part of the repository.
 
@@ -167,7 +170,8 @@ Bundled third-party components keep their licenses:
   its header.
 
 The interface units `FlexnetApiU.pas` and `PGPApiU.pas` follow the C headers of FlexNet
-(DK7WJ) and the PGPsdk.
+(DK7WJ) and the PGPsdk. `Ax25U.pas` reproduces the layer 2 behavior of TheFirmware 2.7b
+(NORD><LINK) without taking over its code.
 
 ## Author
 

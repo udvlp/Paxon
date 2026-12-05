@@ -5,6 +5,7 @@ library Paxon;
 {$R *.RES}
 {ITE} {LCID:00000407:0000040C} {}
 {ITE} {DFMFileType} {AddDeviceU.dfm}
+{ITE} {DFMFileType} {AxudpDeviceSettingsU.dfm}
 {ITE} {DFMFileType} {CallsignSettingsU.dfm}
 {ITE} {DFMFileType} {CommandU.dfm}
 {ITE} {DFMFileType} {ConnectCommandU.dfm}
@@ -46,6 +47,7 @@ library Paxon;
 {ITE} {RCFileType} {Paxon_DRC.rc}
 
 {$R 'AddDeviceU.dfm' AddDeviceForm:TForm(FormUlf)}
+{$R 'AxudpDeviceSettingsU.dfm' AxudpDeviceSettingsForm:TForm(FormUlf)}
 {$R 'CallsignSettingsU.dfm' CallsignSettingsForm:TForm(FormUlf)}
 {$R 'CommandU.dfm' DlgCommand:TForm(FormUlf)}
 {$R 'ConnectCommandU.dfm' DlgConnectCommand:TForm(FormUlf)}

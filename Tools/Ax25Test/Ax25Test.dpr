@@ -1,0 +1,578 @@
+//
+//  PAXON Packet Radio Terminal
+//
+//  Copyright 1996-2026 Ulf Haueisen <ulf@paxon.app>, Frankfurt, Germany
+//
+//  This file is part of PAXON.
+//
+//  SPDX-License-Identifier: MIT
+//  PAXON is licensed under the MIT License; see LICENSE.md in the project root.
+//
+
+
+program Ax25Test;
+
+// Tests the AX.25 engine (src/Ax25U.pas): two engines on a simulated channel with a virtual
+// clock, delay and frame loss; then two engines over real UDP sockets on the loopback
+// interface (src/AxudpSocketU.pas, ports 10193 and 10194). Build in this directory with
+// "dcc32 -Q Ax25Test.dpr"; exit code 0 if all tests pass.
+
+{$APPTYPE CONSOLE}
+
+
+uses
+  Windows, SysUtils, Classes,
+  Ax25U in '..\..\src\Ax25U.pas',
+  AxudpSocketU in '..\..\src\AxudpSocketU.pas';
+
+
+type
+
+  TSide = class
+  public
+    Name: String;
+    Call: String;
+    Engine: TAx25Engine;
+    Handle: Integer;
+    Connected: Integer;     // ae_connected events
+    Incoming: Integer;
+    Disconnected: Boolean;
+    Reason: TAx25Reason;
+    Resets, RejectsFm, RejectsTo, Requests: Integer;
+    Received: String;
+    ToSend: String;
+    SendPos: Integer;
+    Room: Integer;          // frames the host takes per step
+    Accept: Boolean;
+    Sent: Integer;          // frames sent
+    constructor Create (const aName, aCall: String);
+    destructor  Destroy; override;
+  end;
+
+  TPacket = class
+  public
+    Due: Integer;
+    Data: String;
+    ToB: Boolean;
+  end;
+
+
+var
+  A, B: TSide;
+  Channel: TList;
+  Now: Integer;
+  LossAB, LossBA: Integer;   // percent
+  Delay: Integer;            // ms
+  Failed: Integer;
+
+
+constructor TSide.Create (const aName, aCall: String);
+var
+  L: TStringList;
+begin
+  inherited Create;
+  Name := aName;
+  Call := aCall;
+  Engine := TAx25Engine.Create;
+  L := TStringList.Create;
+  try
+    L.Add (aCall);
+    Engine.SetOwnCalls (L);
+  finally
+    L.Free;
+  end;
+  Room := 1000;
+  Accept := true;
+end;
+
+
+destructor  TSide.Destroy;
+begin
+  Engine.Free;
+  inherited;
+end;
+
+
+function    MakeData (Size, Seed: Integer): String;
+var
+  N: Integer;
+begin
+  SetLength (Result, Size);
+  for N := 1 to Size do Result[N] := Chr (32 + ((N * 7 + Seed * 13 + N div 97) mod 90));
+end;
+
+
+procedure   Check (Cond: Boolean; const What: String);
+begin
+  if (Cond) then begin
+    WriteLn ('  ok    ', What);
+  end else begin
+    WriteLn ('  FAIL  ', What);
+    Inc (Failed);
+  end;
+end;
+
+
+procedure   Transmit (S: TSide);
+var
+  L: TStringList;
+  N: Integer;
+  P: TPacket;
+  Loss: Integer;
+begin
+  L := TStringList.Create;
+  try
+    S.Engine.TakeOutbox (L);
+    if (S = A) then Loss := LossAB else Loss := LossBA;
+    for N := 0 to L.Count - 1 do begin
+      Inc (S.Sent);
+      if (Random (100) < Loss) then continue;
+      P := TPacket.Create;
+      P.Due := Now + Delay;
+      P.Data := L[N];
+      P.ToB := (S = A);
+      Channel.Add (P);
+    end;
+  finally
+    L.Free;
+  end;
+end;
+
+
+procedure   HandleEvents (S: TSide);
+var
+  L: TList;
+  N: Integer;
+  E: TAx25Event;
+begin
+  L := TList.Create;
+  try
+    S.Engine.TakeEvents (L);
+    for N := 0 to L.Count - 1 do begin
+      E := TAx25Event (L[N]);
+      case E.Kind of
+        ae_incoming: begin
+          Inc (S.Incoming);
+          if (S.Accept) then begin
+            S.Handle := E.Handle;
+            S.Engine.Accept (E.Handle);
+            Inc (S.Connected);
+          end else begin
+            S.Engine.Refuse (E.Handle, true);
+          end;
+        end;
+        ae_connected: Inc (S.Connected);
+        ae_disconnected: begin
+          S.Disconnected := true;
+          S.Reason := E.Reason;
+        end;
+        ae_linkreset: Inc (S.Resets);
+        ae_framereject: if (E.Remote) then Inc (S.RejectsFm) else Inc (S.RejectsTo);
+        ae_connectrequest: Inc (S.Requests);
+        ae_data: S.Received := S.Received + E.Text;
+      end;
+      E.Free;
+    end;
+  finally
+    L.Free;
+  end;
+end;
+
+
+procedure   Feed (S: TSide);
+var
+  Info: TAx25LinkInfo;
+begin
+  if (S.Connected = 0) or (S.Disconnected) then exit;
+  if (S.SendPos > Length (S.ToSend)) then exit;
+  if (not S.Engine.LinkInfo (S.Handle, Info)) then exit;
+  while (Info.Unack < 8) and (S.SendPos <= Length (S.ToSend)) do begin
+    S.Engine.SendData (S.Handle, Copy (S.ToSend, S.SendPos, 200));
+    Inc (S.SendPos, 200);
+    Inc (Info.Unack);
+  end;
+end;
+
+
+// one step of 10 ms
+procedure   Step;
+var
+  N: Integer;
+  P: TPacket;
+begin
+  Inc (Now, 10);
+  A.Engine.Advance (10);
+  B.Engine.Advance (10);
+  N := 0;
+  while (N < Channel.Count) do begin
+    P := TPacket (Channel[N]);
+    if (P.Due <= Now) then begin
+      if (P.ToB) then B.Engine.Input (P.Data) else A.Engine.Input (P.Data);
+      Channel.Delete (N);
+      P.Free;
+    end else begin
+      Inc (N);
+    end;
+  end;
+  HandleEvents (A);
+  HandleEvents (B);
+  Feed (A);
+  Feed (B);
+  if (A.Handle <> 0) then A.Engine.SetHostRoom (A.Handle, A.Room);
+  if (B.Handle <> 0) then B.Engine.SetHostRoom (B.Handle, B.Room);
+  A.Engine.Process;
+  B.Engine.Process;
+  HandleEvents (A);
+  HandleEvents (B);
+  Transmit (A);
+  Transmit (B);
+end;
+
+
+procedure   Setup (aLossAB, aLossBA: Integer; const P: TAx25Params);
+var
+  N: Integer;
+begin
+  A.Free;
+  B.Free;
+  if (assigned (Channel)) then begin
+    for N := 0 to Channel.Count - 1 do TPacket (Channel[N]).Free;
+    Channel.Free;
+  end;
+  Channel := TList.Create;
+  A := TSide.Create ('A', 'DG1FAZ-1');
+  B := TSide.Create ('B', 'DB0TST');
+  A.Engine.SetParams (P);
+  B.Engine.SetParams (P);
+  LossAB := aLossAB;
+  LossBA := aLossBA;
+  Delay := 40;
+  Now := 0;
+  RandSeed := 4711;
+end;
+
+
+function    TestParams: TAx25Params;
+begin
+  Result := DefaultAx25Params;
+  Result.MaxFrame := 4;
+  Result.Irtt := 500;
+  Result.T2 := 100;
+end;
+
+
+procedure   Transfer (const Title: String; aLossAB, aLossBA, aSize, aMaxFrame: Integer; aBusy: Boolean);
+var
+  P: TAx25Params;
+  DiscSent: Boolean;
+  Limit, T0: Integer;
+begin
+  WriteLn (Title);
+  P := TestParams;
+  P.MaxFrame := aMaxFrame;
+  Setup (aLossAB, aLossBA, P);
+  A.ToSend := MakeData (aSize, 1);
+  B.ToSend := MakeData (aSize div 2, 2);
+  A.SendPos := 1;
+  B.SendPos := 1;
+  A.Engine.Connect (A.Call, B.Call, A.Handle);
+  DiscSent := false;
+  Limit := 4 * 3600 * 1000;
+  T0 := 0;
+  while (Now < Limit) do begin
+    if (aBusy) then begin
+      // B's host takes nothing for 5 s of every 20 s
+      if ((Now div 5000) mod 4 = 1) then B.Room := 0 else B.Room := 1000;
+    end;
+    Step;
+    if (not DiscSent) and (A.Received = B.ToSend) and (B.Received = A.ToSend) then begin
+      DiscSent := true;
+      T0 := Now;
+      A.Engine.Disconnect (A.Handle);
+    end;
+    if (A.Disconnected) and (B.Disconnected) then break;
+  end;
+  WriteLn (Format ('  %d s simulated, frames A %d, B %d, link resets %d/%d, FRMR %d/%d',
+                   [Now div 1000, A.Sent, B.Sent, A.Resets, B.Resets, A.RejectsTo + A.RejectsFm, B.RejectsTo + B.RejectsFm]));
+  Check (A.Connected = 1, 'A connected once');
+  Check (B.Incoming = 1, 'B asked once');
+  Check (B.Received = A.ToSend, Format ('B received all %d bytes in order', [Length (A.ToSend)]));
+  Check (A.Received = B.ToSend, Format ('A received all %d bytes in order', [Length (B.ToSend)]));
+  Check (DiscSent and A.Disconnected and B.Disconnected, 'both disconnected');
+  if (A.Disconnected) and (B.Disconnected) then begin
+    Check ((A.Reason = ar_normal) or (aLossAB + aLossBA > 0), 'A disconnected normally');
+    Check ((B.Reason = ar_normal) or (aLossAB + aLossBA > 0), 'B disconnected normally');
+  end;
+  if (DiscSent) then WriteLn (Format ('  disconnect took %d ms', [Now - T0]));
+end;
+
+
+procedure   LinkFailure;
+var
+  P: TAx25Params;
+begin
+  WriteLn ('Link failure: B stops hearing A after the connect');
+  P := TestParams;
+  P.N2 := 5;
+  Setup (0, 0, P);
+  A.Engine.Connect (A.Call, B.Call, A.Handle);
+  while (Now < 2000) do Step;
+  Check (A.Connected = 1, 'connected');
+  A.ToSend := MakeData (1000, 3);
+  A.SendPos := 1;
+  LossAB := 100;
+  while (Now < 600000) and (not A.Disconnected) do Step;
+  Check (A.Disconnected and (A.Reason = ar_linkfailure), Format ('A reports link failure after %d s', [Now div 1000 - 2]));
+end;
+
+
+procedure   Busy;
+var
+  P: TAx25Params;
+begin
+  WriteLn ('Connect to a station that does not answer');
+  P := TestParams;
+  P.N2 := 3;
+  Setup (0, 100, P);
+  A.Engine.Connect (A.Call, B.Call, A.Handle);
+  while (Now < 600000) and (not A.Disconnected) do Step;
+  Check (A.Disconnected and (A.Reason = ar_linkfailure), Format ('link failure after %d s', [Now div 1000]));
+
+  WriteLn ('Connect refused');
+  Setup (0, 0, TestParams);
+  B.Accept := false;
+  A.Engine.Connect (A.Call, B.Call, A.Handle);
+  while (Now < 10000) and (not A.Disconnected) do Step;
+  Check (A.Disconnected and (A.Reason = ar_busy), 'A reports busy');
+  Check (B.Incoming = 1, 'B was asked');
+
+  WriteLn ('Connect to a call that is not ours');
+  Setup (0, 0, TestParams);
+  A.Engine.Connect (A.Call, 'DB0XXX', A.Handle);
+  while (Now < 60000) and (not A.Disconnected) do Step;
+  Check (A.Disconnected and (A.Reason = ar_linkfailure), 'no answer, link failure');
+  Check (B.Incoming = 0, 'B was not asked');
+end;
+
+
+procedure   Collision;
+begin
+  WriteLn ('Both stations connect at the same time');
+  Setup (0, 0, TestParams);
+  A.Engine.Connect (A.Call, B.Call, A.Handle);
+  B.Engine.Connect (B.Call, A.Call, B.Handle);
+  while (Now < 10000) do Step;
+  Check ((A.Connected = 1) and (B.Connected = 1), 'both connected');
+  Check ((not A.Disconnected) and (not B.Disconnected), 'none disconnected');
+  A.ToSend := 'hello';
+  A.SendPos := 1;
+  while (Now < 20000) do Step;
+  Check (B.Received = 'hello', 'data arrives');
+end;
+
+
+procedure   Reconnect;
+var
+  H: Integer;
+begin
+  WriteLn ('B restarts and connects A again (link reset)');
+  Setup (0, 0, TestParams);
+  A.Engine.Connect (A.Call, B.Call, A.Handle);
+  while (Now < 2000) do Step;
+  A.ToSend := 'first';
+  A.SendPos := 1;
+  // LINK RESET is reported only after an I frame has been received on the link
+  B.ToSend := 'reply';
+  B.SendPos := 1;
+  while (Now < 5000) do Step;
+  Check ((B.Received = 'first') and (A.Received = 'reply'), 'data arrives');
+  // B forgets the link and connects A
+  B.Engine.Free;
+  B.Engine := TAx25Engine.Create;
+  B.Engine.SetParams (TestParams);
+  B.Handle := 0;
+  B.Engine.Connect (B.Call, A.Call, H);
+  B.Handle := H;
+  while (Now < 10000) do Step;
+  Check (A.Resets = 1, 'A reports LINK RESET fm');
+  Check (B.Connected = 2, 'B connected');
+end;
+
+
+procedure   Frames;
+var
+  F, G: TAx25Frame;
+  S: String;
+  D: TAx25Id;
+  V: TAx25Path;
+begin
+  WriteLn ('Frames and paths');
+  Check (ParsePath ('db0abc-3 via dg1faz,DB0XYZ-15', D, V) and (IdToStr (D) = 'DB0ABC-3') and (V.Count = 2)
+         and (ViaToStr (V, false) = 'DG1FAZ DB0XYZ-15'), 'path parsed');
+  Check (not ParsePath ('DB0ABC-16', D, V), 'SSID 16 refused');
+  Check (not ParsePath ('TOOLONG7', D, V), 'call too long refused');
+  FillChar (F, SizeOf (F), 0);
+  StrToId ('DG1FAZ-1', F.Src);
+  StrToId ('CQ', F.Dest);
+  ParsePath ('CQ DB0AB DB0CD', D, F.Via);
+  F.Via.Done[0] := true;
+  F.Kind := AX_UI;
+  F.Ctl := $03;
+  F.Cmd := true;
+  F.V2 := true;
+  F.Pid := $F0;
+  F.Info := 'Test';
+  S := EncodeFrame (F);
+  Check (Length (S) = 7 * 4 + 2 + 4, 'UI frame length');
+  Check (DecodeFrame (S, G) and (G.Kind = AX_UI) and (G.Cmd) and (G.Info = 'Test') and (G.Via.Count = 2) and (G.Via.Done[0])
+         and (not G.Via.Done[1]) and (ViaToStr (G.Via, true) = 'DB0AB* DB0CD'), 'UI frame decoded');
+end;
+
+
+// Both engines in one thread, each with its own socket; waits for the socket events and the
+// next timer as the device thread does.
+procedure   Udp;
+const
+  Size = 300000;
+var
+  Sock: array[0..1] of TAxudpSocket;
+  Eng: array[0..1] of TAx25Engine;
+  Handle: array[0..1] of Integer;
+  Done: array[0..1] of Boolean;
+  Calls: array[0..1] of String;
+  Data, Got: String;
+  Pos, N, M, I, Wakeups: Integer;
+  Last, T, Start, Timeout, Elapsed: Cardinal;
+  Frame: String;
+  Bad: Boolean;
+  L: TStringList;
+  Ev: TList;
+  E: TAx25Event;
+  Info: TAx25LinkInfo;
+  Events: array[0..1] of THandle;
+  DiscSent: Boolean;
+  G: TAx25Frame;
+begin
+  WriteLn ('UDP on the loopback interface');
+  Check (AxFcs ('123456789', 1, 9) = $906E, 'FCS of "123456789" is $906E');
+  Calls[0] := 'DG1FAZ-2';
+  Calls[1] := 'DB0UDP';
+  L := TStringList.Create;
+  Ev := TList.Create;
+  for I := 0 to 1 do begin
+    Sock[I] := TAxudpSocket.Create;
+    Eng[I] := TAx25Engine.Create;
+    Eng[I].SetParams (TestParams);
+    L.Text := Calls[I];
+    Eng[I].SetOwnCalls (L);
+    Handle[I] := 0;
+    Done[I] := false;
+  end;
+  try
+    Check (Sock[0].Open ('127.0.0.1', 10194, 10193), 'socket A open ' + Sock[0].LastError);
+    Check (Sock[1].Open ('localhost', 10193, 10194), 'socket B open ' + Sock[1].LastError);
+    Events[0] := Sock[0].Event;
+    Events[1] := Sock[1].Event;
+    Data := MakeData (Size, 5);
+    Got := '';
+    Pos := 1;
+    Wakeups := 0;
+    DiscSent := false;
+    Eng[0].Connect (Calls[0], Calls[1], Handle[0]);
+    Start := GetTickCount;
+    Last := Start;
+    while (GetTickCount - Start < 60000) and not (Done[0] and Done[1]) do begin
+      T := GetTickCount;
+      Elapsed := T - Last;
+      Last := T;
+      Timeout := 1000;
+      for I := 0 to 1 do begin
+        Eng[I].Advance (Elapsed);
+        while (Sock[I].Receive (Frame, Bad)) do begin
+          if (ParamStr (1) = '-v') and (GetTickCount - Start < 3000) then WriteLn (Format ('%5d %s receives %d bytes bad %d', [GetTickCount - Start, Calls[I], Length (Frame), Ord (Bad)]));
+          if (not Bad) then Eng[I].Input (Frame);
+        end;
+        if (I = 0) and (Handle[0] <> 0) and (Eng[0].LinkInfo (Handle[0], Info)) then begin
+          while (Info.Unack < 8) and (Pos <= Size) do begin
+            Eng[0].SendData (Handle[0], Copy (Data, Pos, 256));
+            Inc (Pos, 256);
+            Inc (Info.Unack);
+          end;
+          if (not DiscSent) and (Pos > Size) and (Info.Unack = 0) and (Length (Got) = Size) then begin
+            Eng[0].Disconnect (Handle[0]);
+            DiscSent := true;
+          end;
+        end;
+        if (Handle[I] <> 0) then Eng[I].SetHostRoom (Handle[I], 1000);
+        Eng[I].Process;
+        L.Clear;
+        Eng[I].TakeOutbox (L);
+        for N := 0 to L.Count - 1 do begin
+          if (ParamStr (1) = '-v') and (GetTickCount - Start < 3000) then begin
+            DecodeFrame (L[N], G);
+            WriteLn (Format ('%5d %s sends kind %d ctl %2.2x nr %d ns %d cmd %d pf %d len %d', [GetTickCount - Start, Calls[I], G.Kind, G.Ctl, G.NR, G.NS, Ord (G.Cmd), Ord (G.PF), Length (G.Info)]));
+          end;
+          Sock[I].Send (L[N]);
+        end;
+        Eng[I].TakeEvents (Ev);
+        for N := 0 to Ev.Count - 1 do begin
+          E := TAx25Event (Ev[N]);
+          case E.Kind of
+            ae_incoming: begin
+              Handle[I] := E.Handle;
+              Eng[I].Accept (E.Handle);
+              L.Clear;
+              Eng[I].TakeOutbox (L);
+              for M := 0 to L.Count - 1 do Sock[I].Send (L[M]);
+            end;
+            ae_data: if (I = 1) then Got := Got + E.Text;
+            ae_disconnected: Done[I] := true;
+          end;
+          E.Free;
+        end;
+        Ev.Clear;
+        if (Eng[I].NextTimeout < Timeout) then Timeout := Eng[I].NextTimeout;
+      end;
+      if (WaitForMultipleObjects (2, @Events[0], false, Timeout) <> WAIT_TIMEOUT) then Inc (Wakeups);
+    end;
+    T := GetTickCount - Start;
+    if (T = 0) then T := 1;
+    WriteLn (Format ('  %d bytes in %d ms (%d bytes/s), %d wakeups', [Length (Got), T, Int64 (Length (Got)) * 1000 div T, Wakeups]));
+    Check (Got = Data, 'all data arrived in order');
+    Check (Done[0] and Done[1], 'both disconnected');
+  finally
+    for I := 0 to 1 do begin
+      Sock[I].Free;
+      Eng[I].Free;
+    end;
+    L.Free;
+    Ev.Free;
+  end;
+end;
+
+
+begin
+  Failed := 0;
+  A := nil;
+  B := nil;
+  Channel := nil;
+  try
+    Frames;
+    Transfer ('Transfer without loss, MAXFRAME 4', 0, 0, 100000, 4, false);
+    Transfer ('Transfer with 10 % loss in each direction, MAXFRAME 4', 10, 10, 100000, 4, false);
+    Transfer ('Transfer with 30 % loss in each direction, MAXFRAME 7', 30, 30, 50000, 7, false);
+    Transfer ('Transfer with 20 % loss, own busy at B', 20, 20, 100000, 3, true);
+    Transfer ('Transfer without loss, MAXFRAME 1', 0, 0, 20000, 1, false);
+    LinkFailure;
+    Busy;
+    Collision;
+    Reconnect;
+    Udp;
+  finally
+    A.Free;
+    B.Free;
+  end;
+  WriteLn;
+  if (Failed = 0) then WriteLn ('All tests passed.') else WriteLn (Failed, ' tests FAILED.');
+  ExitCode := Failed;
+end.
