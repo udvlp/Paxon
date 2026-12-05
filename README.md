@@ -135,7 +135,8 @@ installer the same version information.
 **Signing:** `makensis /DSign Setup\Paxon.nsi` (NSIS 3.08 or later) also signs `Paxon.exe`, the
 language DLLs, the uninstaller and the installer with the Certum code-signing certificate, using
 `Tools\Sign.ps1` and `signtool` from the Windows SDK. SimplySign Desktop must be running and
-logged in.
+logged in. Both commands work from any folder, with a relative or an absolute path to
+`Paxon.nsi`; makensis changes to `Setup\` itself (so do not pass `/NOCD`).
 
 ### Maintaining the translations
 

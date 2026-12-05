@@ -7,10 +7,13 @@
 
 ; With /DSign (makensis /DSign Setup\Paxon.nsi) it signs Paxon.exe and the language DLLs before
 ; packing them, the uninstaller before embedding it and the installer at the end, with
-; ..\Tools\Sign.ps1 (Certum certificate, SimplySign Desktop must be logged in).
+; ..\Tools\Sign.ps1 (Certum certificate, SimplySign Desktop must be logged in). The commands
+; run in the folder of this script as well, so they use paths relative to it. Not
+; ${__FILEDIR__}: called as "makensis Setup\Paxon.nsi" it is the relative "Setup", which inside
+; Setup\ would lead to Setup\Setup\.
 !ifdef Sign
-	!define SignCmd 'powershell -NoProfile -ExecutionPolicy Bypass -File "${__FILEDIR__}\..\Tools\Sign.ps1"'
-	!system '${SignCmd} "${__FILEDIR__}\..\Bin\Paxon.exe" "${__FILEDIR__}\..\Bin\Paxon-EN.pxl" "${__FILEDIR__}\..\Bin\Paxon-FR.pxl"' = 0
+	!define SignCmd 'powershell -NoProfile -ExecutionPolicy Bypass -File "..\Tools\Sign.ps1"'
+	!system '${SignCmd} "..\Bin\Paxon.exe" "..\Bin\Paxon-EN.pxl" "..\Bin\Paxon-FR.pxl"' = 0
 	!uninstfinalize '${SignCmd} "%1"' = 0
 	!finalize '${SignCmd} "%1"' = 0
 !endif
