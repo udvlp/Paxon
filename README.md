@@ -6,7 +6,7 @@ Paxon is a terminal program for amateur radio **packet radio**, written in Objec
 (Delphi 7) for Windows. Development started in 1996, and it was widely used in the
 German-speaking packet radio network.
 
-* **Version:** 3.2 (build 3014)
+* **Version:** 3.3 (build 3016)
 * **Platform:** Windows, 32-bit; runs without administrator rights, tested on Windows 11
 * **Language:** Object Pascal / Delphi 7, VCL
 * **License:** [MIT](LICENSE.md)
