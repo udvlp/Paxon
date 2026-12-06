@@ -48,7 +48,13 @@ type
 
     FRadioChannel: IRadioChannel; // under CriticalSection
 
+    FSaved: TStringList;          // links kept at the last end of the program: handle and
+                                  // ExportLink values (CommaText); Restore fills it, Run uses it
+
     procedure   RefreshOwnCalls;
+    procedure   ResumeLinks;
+    procedure   DropSaved;
+    procedure   SaveLinks;
     function    FindConnection (aHandle: Integer): IConnection;
     function    TakeConnection (aHandle: Integer): IConnection;
     procedure   AddConnection (C: IConnection);
@@ -102,7 +108,7 @@ implementation
 
 
 uses
-  Ax25ParamsU, DebOutU, MainU, QueueU, ConnectionU, ChannelsU, RadioChannelU, ConfigU, SsidIteratorU, MyCallsU, MyCallU,
+  Registry, Ax25ParamsU, DebOutU, MainU, QueueU, ConnectionU, ChannelsU, RadioChannelU, ConfigU, SsidIteratorU, MyCallsU, MyCallU,
   UnhandledExceptionU, HostmodeDeviceU;
 
 
@@ -143,6 +149,7 @@ begin
   FWake := CreateEvent (nil, false, false, nil);
   FConnections := TInterfaceList.Create;
   FConnLock := TCriticalSection.Create;
+  FSaved := TStringList.Create;
 end;
 
 
@@ -156,6 +163,7 @@ begin
   end;
   FConnections.Free;
   FConnLock.Free;
+  FSaved.Free;
   FEngine.Free;
   CloseHandle (FWake);
   inherited;
@@ -173,10 +181,202 @@ begin
 end;
 
 
+// The links kept at the last end of the program (SaveLinks): their connections go back to their
+// channels at once, the links continue when the transport is open (ResumeLinks). Runs in the
+// main thread before Init.
 procedure   TAx25Device.Restore;
+const
+  MethodName = 'Restore';
+var
+  Registry: TRegistry;
+  Keys: TStringList;
+  N, H: Integer;
+  V: String;
+  C: IConnection;
 begin
-  // the links of the own layer 2 do not survive the end of the program
+  FSaved.Clear;
+  if (FRegKey = '') then exit;
+  Keys := TStringList.Create;
+  Registry := TRegistry.Create (KEY_READ or KEY_WRITE);
+  try
+    Registry.RootKey := HKEY_CURRENT_USER;
+    if (Registry.OpenKey (FRegKey, false)) then begin
+      Registry.GetKeyNames (Keys);
+      Registry.CloseKey;
+    end;
+    for N := 0 to Keys.Count - 1 do begin
+      H := StrToIntDef (Keys[N], 0);
+      V := '';
+      if (H > 0) and (Registry.OpenKey (FRegKey + '\' + Keys[N], false)) then begin
+        try
+          if (Registry.ValueExists ('L2')) then V := Registry.ReadString ('L2');
+        except
+        end;
+        Registry.CloseKey;
+      end;
+      C := nil;
+      if (V <> '') then begin
+        C := TConnection.Create (self);
+        try
+          // deletes the key
+          C.Restore (FRegKey, H);
+        except
+          on E: Exception do begin
+            DebOut (self, MethodName, E.Message);
+            C.Release;
+            C := nil;
+          end;
+        end;
+      end;
+      if (assigned (C)) then begin
+        DebOut (self, MethodName, 'Verbindung %s > %s wird fortgesetzt.', [C.MyCall, C.Path]);
+        AddConnection (C);
+        FSaved.Add (IntToStr (H) + '=' + V);
+        C := nil;
+      end else begin
+        Registry.DeleteKey (FRegKey + '\' + Keys[N]);
+      end;
+    end;
+  finally
+    Registry.Free;
+    Keys.Free;
+  end;
 end;
+
+
+// The saved links continue (device thread, transport open); a link that cannot be set up again
+// ends its connection.
+procedure   TAx25Device.ResumeLinks;
+const
+  MethodName = 'ResumeLinks';
+var
+  N, H: Integer;
+  V: TStringList;
+  Ok: Boolean;
+  C: IConnection;
+begin
+  V := TStringList.Create;
+  try
+    for N := 0 to FSaved.Count - 1 do begin
+      H := StrToIntDef (FSaved.Names[N], 0);
+      V.CommaText := Copy (FSaved[N], Length (FSaved.Names[N]) + 2, MaxInt);
+      FEngine.Lock;
+      try
+        Ok := (assigned (FindConnection (H))) and (FEngine.ImportLink (H, V));
+      finally
+        FEngine.Unlock;
+      end;
+      if (not Ok) then begin
+        DebOut (self, MethodName, 'Link %d l'#$E4'sst sich nicht fortsetzen.', [H]);
+        C := TakeConnection (H);
+        if (assigned (C)) then begin
+          try
+            C.Disconnected (dr_linkfailure);
+          except
+          end;
+          C.Release;
+          C := nil;
+        end;
+      end;
+    end;
+  finally
+    V.Free;
+    FSaved.Clear;
+  end;
+end;
+
+
+// The transport did not open: the saved links are lost.
+procedure   TAx25Device.DropSaved;
+var
+  N: Integer;
+  C: IConnection;
+begin
+  for N := 0 to FSaved.Count - 1 do begin
+    C := TakeConnection (StrToIntDef (FSaved.Names[N], 0));
+    if (assigned (C)) then begin
+      try
+        C.Disconnected (dr_linkfailure);
+      except
+      end;
+      C.Release;
+      C := nil;
+    end;
+  end;
+  FSaved.Clear;
+end;
+
+
+// End of the program (device thread, FRunning already false): the links in information transfer
+// leave layer 2 without DISC; their state and their connections go to the registry (Restore).
+// Data still waiting in a connection goes along as unsent I frames.
+procedure   TAx25Device.SaveLinks;
+const
+  MethodName = 'SaveLinks';
+var
+  Conns: TInterfaceList;
+  Kept: TStringList;
+  V: TStringList;
+  N, H: Integer;
+  C: IConnection;
+  Q: TStringQueue;
+  Registry: TRegistry;
+begin
+  if (FRegKey = '') then exit;
+  Kept := TStringList.Create;
+  V := TStringList.Create;
+  Conns := Snapshot;
+  try
+    FEngine.Lock;
+    try
+      for N := 0 to Conns.Count - 1 do begin
+        C := Conns[N] as IConnection;
+        if (C.ConnectionStatus <> vs_connected) then continue;
+        Q := C.DeviceQueue;
+        while (not Q.isEmpty) do begin
+          if (not FEngine.SendData (C.Handle, Q.current)) then break;
+          Q.dequeue;
+        end;
+        if (FEngine.ExportLink (C.Handle, V)) then begin
+          FEngine.Forget (C.Handle);
+          Kept.Add (IntToStr (C.Handle) + '=' + V.CommaText);
+        end;
+      end;
+    finally
+      FEngine.Unlock;
+    end;
+    C := nil;
+    Registry := TRegistry.Create (KEY_READ or KEY_WRITE);
+    try
+      Registry.RootKey := HKEY_CURRENT_USER;
+      for N := 0 to Kept.Count - 1 do begin
+        H := StrToIntDef (Kept.Names[N], 0);
+        C := TakeConnection (H);
+        if (not assigned (C)) then continue;
+        try
+          C.Save (FRegKey);
+          if (Registry.OpenKey (FRegKey + '\' + IntToStr (H), true)) then begin
+            Registry.WriteString ('L2', Copy (Kept[N], Length (Kept.Names[N]) + 2, MaxInt));
+            Registry.CloseKey;
+          end;
+          DebOut (self, MethodName, 'Verbindung %s > %s bleibt bestehen.', [C.MyCall, C.Path]);
+        except
+          on E: Exception do DebOut (self, MethodName, E.Message);
+        end;
+        // the connection ends without "disconnected": it continues at the next start
+        C.Release;
+        C := nil;
+      end;
+    finally
+      Registry.Free;
+    end;
+  finally
+    Conns.Free;
+    V.Free;
+    Kept.Free;
+  end;
+end;
+
 
 
 procedure   TAx25Device.Wake;
@@ -535,7 +735,10 @@ begin
 
   try
 
-    if (not TransportOpen (RadioName, RadioID, ReadyText)) then exit;
+    if (not TransportOpen (RadioName, RadioID, ReadyText)) then begin
+      DropSaved;
+      exit;
+    end;
 
     Outbox := TStringList.Create;
     Received := TStringList.Create;
@@ -557,6 +760,9 @@ begin
       Outbox.Clear;
       for N := 0 to Events.Count - 1 do TAx25Event (Events[N]).Free;
       Events.Clear;
+
+      // links kept at the last end of the program; their poll goes out in the first round
+      ResumeLinks;
 
       R := TRadioChannel.Create (self);
       R.Name := RadioName;
@@ -720,10 +926,23 @@ begin
 
     finally
 
-      // no more calls from the main thread; disconnect the links and their connections
+      // no more calls from the main thread; disconnect the links and their connections. At the
+      // end of the program the links in information transfer stay up instead (SaveLinks).
       FEngine.Lock;
       try
         FRunning := false;
+      finally
+        FEngine.Unlock;
+      end;
+      if (ProgramEnd) and (Failure = '') then begin
+        try
+          SaveLinks;
+        except
+          on E: Exception do DebOut (self, MethodName, 'SaveLinks: ' + E.Message);
+        end;
+      end;
+      FEngine.Lock;
+      try
         FEngine.KillAll;
         FEngine.TakeOutbox (Outbox);
         FEngine.TakeEvents (Events);

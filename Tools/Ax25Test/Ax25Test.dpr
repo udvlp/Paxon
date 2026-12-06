@@ -64,6 +64,7 @@ var
   LossAB, LossBA: Integer;   // percent
   DropA: Integer;            // A's frame with this number from now on (0: the next) gets lost; -1: none
   Delay: Integer;            // ms
+  ADown: Boolean;            // A's program does not run: frames to A get lost
   Failed: Integer;
 
 
@@ -212,7 +213,7 @@ begin
   while (N < Channel.Count) do begin
     P := TPacket (Channel[N]);
     if (P.Due <= Now) then begin
-      if (P.ToB) then B.Engine.Input (P.Data) else A.Engine.Input (P.Data);
+      if (P.ToB) then B.Engine.Input (P.Data) else if (not ADown) then A.Engine.Input (P.Data);
       Channel.Delete (N);
       P.Free;
     end else begin
@@ -252,6 +253,7 @@ begin
   LossAB := aLossAB;
   LossBA := aLossBA;
   DropA := -1;
+  ADown := false;
   Delay := 40;
   Now := 0;
   RandSeed := 4711;
@@ -436,6 +438,121 @@ begin
 end;
 
 
+// The program of S ends: a new engine without links, as after the next start
+procedure   NewEngine (S: TSide);
+var
+  L: TStringList;
+begin
+  S.Engine.Free;
+  S.Engine := TAx25Engine.Create;
+  S.Engine.SetParams (TestParams);
+  L := TStringList.Create;
+  try
+    L.Add (S.Call);
+    S.Engine.SetOwnCalls (L);
+  finally
+    L.Free;
+  end;
+end;
+
+
+function    CountSent (V: TStrings): Integer;
+var
+  N: Integer;
+begin
+  Result := 0;
+  for N := 0 to V.Count - 1 do if (V.Names[N] = 'S') then Inc (Result);
+end;
+
+
+// A's program ends during a transfer and starts again: the link leaves A's engine with
+// ExportLink, A hears nothing for two seconds, then a new engine takes the link over with
+// ImportLink. All data has to arrive in order, without a link reset.
+procedure   Restart;
+var
+  V: TStringList;
+  Restarts, Carried, NextRestart, Down, Limit: Integer;
+  DiscSent, Early, Twice: Boolean;
+begin
+  WriteLn ('A restarts four times during a transfer with 20 % loss');
+  Setup (20, 20, TestParams);
+  A.ToSend := MakeData (60000, 6);
+  B.ToSend := MakeData (30000, 7);
+  A.SendPos := 1;
+  B.SendPos := 1;
+  A.Engine.Connect (A.Call, B.Call, A.Handle);
+  V := TStringList.Create;
+  try
+    Restarts := 0;
+    Carried := 0;
+    NextRestart := 5000;
+    Down := 0;
+    DiscSent := false;
+    Early := false;
+    Twice := false;
+    Limit := 3600 * 1000;
+    while (Now < Limit) do begin
+      Step;
+      if (ADown) and (Now >= Down) then begin
+        ADown := false;
+        NewEngine (A);
+        Check (A.Engine.ImportLink (A.Handle, V), Format ('link imported at %d s', [Now div 1000]));
+        if (Restarts = 1) then Twice := not A.Engine.ImportLink (A.Handle, V);
+      end else if (not ADown) and (Restarts < 4) and (Now >= NextRestart) and (not A.Disconnected) then begin
+        if (A.Engine.ExportLink (A.Handle, V)) then begin
+          Inc (Carried, CountSent (V));
+          A.Engine.Forget (A.Handle);
+          Inc (Restarts);
+          ADown := true;
+          Down := Now + 2000;
+          NextRestart := Now + 7000;
+        end;
+      end;
+      if (A.Disconnected or B.Disconnected) and (not DiscSent) then Early := true;
+      if (not DiscSent) and (not ADown) and (A.Received = B.ToSend) and (B.Received = A.ToSend) then begin
+        DiscSent := true;
+        A.Engine.Disconnect (A.Handle);
+      end;
+      if (A.Disconnected) and (B.Disconnected) then break;
+    end;
+  finally
+    V.Free;
+  end;
+  WriteLn (Format ('  %d s simulated, %d I frames carried over the restarts, link resets %d/%d',
+                   [Now div 1000, Carried, A.Resets, B.Resets]));
+  Check (Restarts = 4, 'four restarts');
+  Check (Carried > 0, 'I frames waited for an acknowledgement at a restart');
+  Check (Twice, 'the same link is not imported twice');
+  Check (not Early, 'no disconnect before the end');
+  Check ((A.Resets = 0) and (B.Resets = 0), 'no link reset');
+  Check (B.Received = A.ToSend, Format ('B received all %d bytes in order', [Length (A.ToSend)]));
+  Check (A.Received = B.ToSend, Format ('A received all %d bytes in order', [Length (B.ToSend)]));
+  Check (A.Disconnected and B.Disconnected, 'both disconnected');
+
+  WriteLn ('Both restart, B has forgotten the link');
+  Setup (0, 0, TestParams);
+  A.Engine.Connect (A.Call, B.Call, A.Handle);
+  while (Now < 2000) do Step;
+  A.ToSend := 'before';
+  A.SendPos := 1;
+  while (Now < 4000) do Step;
+  Check (B.Received = 'before', 'data arrives');
+  V := TStringList.Create;
+  try
+    Check (A.Engine.ExportLink (A.Handle, V), 'link exported');
+    NewEngine (A);
+    NewEngine (B);
+    B.Handle := 0;
+    Check (A.Engine.ImportLink (A.Handle, V), 'link imported');
+  finally
+    V.Free;
+  end;
+  while (Now < 10000) and (not A.Disconnected) do Step;
+  Check (A.Disconnected, 'A learns that the link is gone');
+  Check (B.Incoming = 1, 'B was not asked again');
+end;
+
+
 procedure   Frames;
 var
   F, G: TAx25Frame;
@@ -605,6 +722,7 @@ begin
     Collision;
     Reconnect;
     RoundTrip;
+    Restart;
     Udp;
   finally
     A.Free;

@@ -191,6 +191,8 @@ begin
 
   for N := 0 to Quantity - 1 do begin
 
+    DeviceItem[N].ProgramEnd := true;
+
     try
       DeviceItem[N].DeInit;
     except

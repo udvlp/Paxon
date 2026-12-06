@@ -255,6 +255,16 @@ type
     procedure   SetHostRoom (aHandle, aRoom: Integer);
     function    SendUI (const aMyCall, aPath, aText: String): Boolean;
     function    LinkInfo (aHandle: Integer; var Info: TAx25LinkInfo): Boolean;
+    // A link across a restart of the program. ExportLink writes what the link shares with the
+    // other station: calls, path, sequence numbers, the I frames not yet acknowledged or not
+    // yet sent, and received ones not yet passed to the host. Only a link in information
+    // transfer that is not being cleared.
+    function    ExportLink (aHandle: Integer; aValues: TStrings): Boolean;
+    // Sets up an exported link again under aHandle and asks the other station for its state
+    // at once (RR command with poll, as after T1). False: invalid values or the link exists.
+    function    ImportLink (aHandle: Integer; aValues: TStrings): Boolean;
+    // Removes the link without a frame and without an event
+    procedure   Forget (aHandle: Integer);
     // a received frame without FCS
     procedure   Input (const Raw: String);
     // timers
@@ -642,6 +652,36 @@ function    LinkPath (L: TAx25Link): String;
 begin
   Result := IdToStr (L.Peer);
   if (L.Via.Count > 0) then Result := Result + ' ' + ViaToStr (L.Via, false);
+end;
+
+
+// I frames in ExportLink: hexadecimal, they may contain any byte
+function    HexStr (const S: String): String;
+const
+  Digits: array[0..15] of Char = '0123456789ABCDEF';
+var
+  N: Integer;
+begin
+  SetLength (Result, 2 * Length (S));
+  for N := 1 to Length (S) do begin
+    Result[2 * N - 1] := Digits[Ord (S[N]) shr 4];
+    Result[2 * N] := Digits[Ord (S[N]) and $0F];
+  end;
+end;
+
+
+function    UnHexStr (const S: String; var R: String): Boolean;
+var
+  N, V: Integer;
+begin
+  Result := (Length (S) mod 2 = 0);
+  if (not Result) then exit;
+  SetLength (R, Length (S) div 2);
+  for N := 1 to Length (R) do begin
+    Result := TryStrToInt ('$' + Copy (S, 2 * N - 1, 2), V);
+    if (not Result) then exit;
+    R[N] := Chr (V);
+  end;
 end;
 
 
@@ -1755,6 +1795,96 @@ begin
     Info.T1 := L.It1;
     Info.MaxFrame := L.K;
   end;
+end;
+
+
+function    TAx25Engine.ExportLink (aHandle: Integer; aValues: TStrings): Boolean;
+var
+  L: TAx25Link;
+  N, VS: Integer;
+begin
+  aValues.Clear;
+  L := LinkByHandle (aHandle);
+  Result := (assigned (L)) and (not L.Pending) and (L.State >= ST_IXFER) and ((L.Flags and LF_DSLE) = 0);
+  if (not Result) then exit;
+  // After REJ (one frame at a time) V(S) may stand at the frame to be repeated; the other
+  // station may hold the frames up to the old V(S).
+  if ((L.Flags and LF_MAXF1) <> 0) then VS := L.OldVS else VS := L.VS;
+  if (((VS - L.VA) and $07) > L.SendList.Count) then VS := (L.VA + L.SendList.Count) and $07;
+  aValues.Add ('My=' + IdToStr (L.My));
+  aValues.Add ('Path=' + LinkPath (L));
+  aValues.Add ('VS=' + IntToStr (VS));
+  aValues.Add ('VR=' + IntToStr (L.VR));
+  aValues.Add ('VA=' + IntToStr (L.VA));
+  aValues.Add ('Srtt=' + IntToStr (L.Srtt));
+  for N := 0 to L.SendList.Count - 1 do aValues.Add ('S=' + HexStr (L.SendList[N]));
+  for N := 0 to L.RcvdList.Count - 1 do aValues.Add ('R=' + HexStr (L.RcvdList[N]));
+end;
+
+
+function    TAx25Engine.ImportLink (aHandle: Integer; aValues: TStrings): Boolean;
+var
+  L: TAx25Link;
+  My, Peer: TAx25Id;
+  Via: TAx25Path;
+  N, VS, VR, VA, Srtt: Integer;
+  S, T: String;
+begin
+  Result := false;
+  if (aHandle <= 0) or (assigned (LinkByHandle (aHandle))) then exit;
+  if (not StrToId (aValues.Values['My'], My)) or (not ParsePath (aValues.Values['Path'], Peer, Via)) or
+     (SameId (My, Peer)) or (assigned (FindLink (My, Peer))) then exit;
+  VS := StrToIntDef (aValues.Values['VS'], -1);
+  VR := StrToIntDef (aValues.Values['VR'], -1);
+  VA := StrToIntDef (aValues.Values['VA'], -1);
+  Srtt := StrToIntDef (aValues.Values['Srtt'], 0);
+  if (VS < 0) or (VS > 7) or (VR < 0) or (VR > 7) or (VA < 0) or (VA > 7) then exit;
+  L := TAx25Link.Create;
+  try
+    for N := 0 to aValues.Count - 1 do begin
+      S := aValues.Names[N];
+      if (S = 'S') or (S = 'R') then begin
+        if (not UnHexStr (Copy (aValues[N], 3, MaxInt), T)) or (T = '') then exit;
+        if (S = 'S') then L.SendList.Add (T) else L.RcvdList.Add (T);
+      end;
+    end;
+    if (((VS - VA) and $07) > L.SendList.Count) then exit;
+    L.My := My;
+    L.Peer := Peer;
+    L.Via := Via;
+    InitLink (L);
+    SetISrtt (L);
+    if (Srtt >= RTT_MIN) and (Srtt <= RTT_MAX) then begin
+      L.Srtt := Srtt;
+      L.It1 := A3 * L.Srtt;
+    end;
+    L.VS := VS;
+    L.VR := VR;
+    L.VA := VA;
+    L.LtxdNR := VR;
+    L.Handle := aHandle;
+    if (aHandle >= FNextHandle) then FNextHandle := aHandle + 1;
+    FLinks.Add (L);
+    // Frames may have been lost while the program was not running: ask, as after T1. The
+    // answer acknowledges what has arrived; the rest is sent again.
+    L.State := ST_WA;
+    L.Flags := L.Flags or LF_DIRTY;
+    SendS (L, CTL_RR, true);
+    Result := true;
+  finally
+    if (not Result) then L.Free;
+  end;
+end;
+
+
+procedure   TAx25Engine.Forget (aHandle: Integer);
+var
+  L: TAx25Link;
+begin
+  L := LinkByHandle (aHandle);
+  if (not assigned (L)) then exit;
+  FLinks.Remove (L);
+  L.Free;
 end;
 
 

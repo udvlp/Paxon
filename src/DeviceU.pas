@@ -45,6 +45,7 @@ type
     FRegKey: string;
     FNo: Integer;
     FAlive: DWord;                // GetTickCount of the last sign of progress (see Alive)
+    FProgramEnd: Boolean;
     CriticalSection: TCriticalSection;
 
     procedure   Error (Text: string);
@@ -86,6 +87,9 @@ type
     procedure   PactorBreakIn (aConnectionObj: IConnection); virtual;
     procedure   PactorChangeOver (aConnectionObj: IConnection); virtual;
     property    No: Integer read GetNo write SetNo;
+    // set before DeInit when the program ends (TDevices.Destroy); a device may then keep its
+    // connections for the next start (see TAx25Device)
+    property    ProgramEnd: Boolean read FProgramEnd write FProgramEnd;
 
   end;
 
