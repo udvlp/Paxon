@@ -45,7 +45,6 @@ The user interface is available in German, English and French.
 
 * **FlexNet** via `flxapi32.dll`
 * **Hostmode** over a serial port: TFPCX, TF and WA8DED-compatible TNCs
-* **TFWin** (experimental)
 * **AXUDP**: AX.25 over UDP to a node or another station, without a TNC. Paxon handles
   AX.25 layer 2 itself, with the scope and timing of TheFirmware 2.7b.
 * **KISS** and **6PACK** over a serial port: TNCs that only do HDLC and key the
@@ -62,12 +61,12 @@ The user interface is available in German, English and French.
 ## Runtime requirements
 
 * Windows (settings are stored under `HKEY_CURRENT_USER\Software\Ulf Haueisen\Paxon`)
-* Depending on the configured device: FlexNet (`flxapi32.dll`), TFWin, a serial TNC in
-  hostmode, KISS or 6PACK, or an AXUDP remote station
+* Depending on the configured device: FlexNet (`flxapi32.dll`), a serial TNC in hostmode,
+  KISS or 6PACK, or an AXUDP remote station
 * For PGP: PGP 6.5.8 (freeware)
 
-FlexNet, TFWin and PGP are separate programs by their respective authors. They are not part
-of this repository.
+FlexNet and PGP are separate programs by their respective authors. They are not part of this
+repository.
 
 ---
 

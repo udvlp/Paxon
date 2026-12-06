@@ -3,23 +3,21 @@
 /* regenerate after every change to resourcestrings in the main program. */
 #pragma code_page(1252)
 
-#define TncDeviceU_STncNoAnswer 64928
 #define DeviceU_SStatusReady 64944
 #define DeviceU_SStatusInit 64945
 #define DeviceU_SStatusError 64946
 #define DeviceU_SStatusInactive 64947
-#define HostmodeTFWinDeviceU_SDLLNotFound 64948
-#define HostmodeTFWinDeviceU_STFOpenFailed 64949
-#define HostmodeDeviceU_SAllPortsBusy 64950
-#define HostmodeDeviceU_SIsInHostmodeSendInit 64951
-#define HostmodeDeviceU_SOpeningPort 64952
-#define HostmodeDeviceU_SFrameReject 64953
-#define HostmodeDeviceU_SStatusPrefix 64954
-#define HostmodeDeviceU_SStart 64955
-#define HostmodeDeviceU_SReceiving 64956
-#define HostmodeDeviceU_SSwitchingToHostmode 64957
-#define HostmodeDeviceU_SErrorCount 64958
-#define TncDeviceU_STncNoPort 64959
+#define HostmodeDeviceU_SAllPortsBusy 64948
+#define HostmodeDeviceU_SIsInHostmodeSendInit 64949
+#define HostmodeDeviceU_SOpeningPort 64950
+#define HostmodeDeviceU_SFrameReject 64951
+#define HostmodeDeviceU_SStatusPrefix 64952
+#define HostmodeDeviceU_SStart 64953
+#define HostmodeDeviceU_SReceiving 64954
+#define HostmodeDeviceU_SSwitchingToHostmode 64955
+#define HostmodeDeviceU_SErrorCount 64956
+#define TncDeviceU_STncNoPort 64957
+#define TncDeviceU_STncNoAnswer 64958
 #define PGPClassU_SCreationTime 64960
 #define PGPClassU_SKeyRevoked 64961
 #define PGPClassU_SKeyDisabled 64962
@@ -627,10 +625,6 @@ BEGIN
   DeviceU_SStatusError "Error"
 	/* ID:DeviceU_SStatusInactiveOrig:"Inaktiv"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   DeviceU_SStatusInactive "Inactive"
-	/* ID:HostmodeTFWinDeviceU_SDLLNotFoundOrig:"TFWIN32.DLL nicht gefunden"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  HostmodeTFWinDeviceU_SDLLNotFound "TFWIN32.DLL not found"
-	/* ID:HostmodeTFWinDeviceU_STFOpenFailedOrig:"TFOpen fehlgeschlagen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  HostmodeTFWinDeviceU_STFOpenFailed "TFOpen failed"
 	/* ID:HostmodeDeviceU_SAllPortsBusyOrig:"Alle Kanäle sind belegt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   HostmodeDeviceU_SAllPortsBusy "All ports are busy."
 	/* ID:HostmodeDeviceU_SIsInHostmodeSendInitOrig:"Ist im Hostmode... Sende Init."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */

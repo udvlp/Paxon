@@ -125,10 +125,8 @@ begin
           T := 'TFlexnetDevice';
         end else if (T = '2') or SameText (T, 'TGeraetHostmode') or SameText (T, 'TGeraetHostmodeSerial') then begin
           T := 'THostmodeSerialDevice';
-        end else if SameText (T, 'TGeraetHostmodeTFWin') then begin
-          T := 'THostmodeTFWinDevice';
         end;
-        // Devices of unknown classes (e.g. the removed AGWPE) are skipped;
+        // Devices of unknown classes (e.g. the removed AGWPE and TFWin) are skipped;
         // on the next save (TDevices.Save) they disappear from the registry.
 
         C := nil;

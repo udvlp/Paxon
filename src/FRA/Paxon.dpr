@@ -17,7 +17,6 @@ library Paxon;
 {ITE} {DFMFileType} {FlexnetDeviceSettingsU.dfm}
 {ITE} {DFMFileType} {GeneralSettingsU.dfm}
 {ITE} {DFMFileType} {HostmodeSerialDeviceSettingsU.dfm}
-{ITE} {DFMFileType} {HostmodeTFWinDeviceSettingsU.dfm}
 {ITE} {DFMFileType} {InfoU.dfm}
 {ITE} {DFMFileType} {LanguagesFormU.dfm}
 {ITE} {DFMFileType} {LanguagesRestartFormU.dfm}
@@ -60,7 +59,6 @@ library Paxon;
 {$R 'FlexnetDeviceSettingsU.dfm' FlexnetDeviceSettingsForm:TForm(FormUlf)}
 {$R 'GeneralSettingsU.dfm' GeneralSettings:TForm(TabForm)}
 {$R 'HostmodeSerialDeviceSettingsU.dfm' HostmodeSerialDeviceSettingsForm:TForm(FormUlf)}
-{$R 'HostmodeTFWinDeviceSettingsU.dfm' HostmodeTFWinDeviceSettingsForm:TForm(FormUlf)}
 {$R 'InfoU.dfm' DlgInfo:TForm(FormUlf)}
 {$R 'LanguagesFormU.dfm' LanguagesForm:TForm(FormUlf)}
 {$R 'LanguagesRestartFormU.dfm' LanguagesRestartForm:TForm(FormUlf)}

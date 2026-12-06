@@ -69,8 +69,6 @@ uses
   HostmodeSerialDeviceSettingsU in 'HostmodeSerialDeviceSettingsU.pas' {HostmodeSerialDeviceSettingsForm},
   HostmodeSerialDeviceU in 'HostmodeSerialDeviceU.pas',
   HostmodeDeviceStatisticsU in 'HostmodeDeviceStatisticsU.pas',
-  HostmodeTFWinDeviceSettingsU in 'HostmodeTFWinDeviceSettingsU.pas' {HostmodeTFWinDeviceSettingsForm},
-  HostmodeTFWinDeviceU in 'HostmodeTFWinDeviceU.pas',
   HostmodeDeviceU in 'HostmodeDeviceU.pas',
   DeviceU in 'DeviceU.pas',
   GlobalU in 'GlobalU.pas',

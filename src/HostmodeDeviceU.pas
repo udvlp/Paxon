@@ -185,8 +185,7 @@ implementation
 
 uses
   DebOutU, Registry, MainU, ChannelsU, RadioChannelU, ConfigU,
-  SsidIteratorU, UnhandledExceptionU, StrUtils, ConnectionsListU,
-  HostmodeTFWinDeviceU;
+  SsidIteratorU, UnhandledExceptionU, StrUtils, ConnectionsListU;
 
 
 // Compares a connection path as entered (RealPath) with the TNC's answer to 'C':
@@ -916,26 +915,18 @@ begin
 
       if (not Terminated) then begin
 
-        if (self is THostmodeTFWinDevice) then begin
+        FDeviceName := 'Hostmode';
 
-          FDeviceName := 'TFWin';
-
-        end else begin
-
-          FDeviceName := 'Hostmode';
-
-          S := UpperCase (S);
-          if (Pos ('TNC2', S) > 0) then begin
-            FDeviceName := 'TNC2';
-          end else if (Pos ('TURBO-FIRMWARE', S) > 0) then begin
-            FDeviceName := 'TNC3';
-            MilliSec := true;
-          end else if (Pos ('PTC-II', S) > 0) then begin
-            FDeviceName := 'PTC-II';
-            MilliSec := true;
-            IsPTC := true;
-          end;
-
+        S := UpperCase (S);
+        if (Pos ('TNC2', S) > 0) then begin
+          FDeviceName := 'TNC2';
+        end else if (Pos ('TURBO-FIRMWARE', S) > 0) then begin
+          FDeviceName := 'TNC3';
+          MilliSec := true;
+        end else if (Pos ('PTC-II', S) > 0) then begin
+          FDeviceName := 'PTC-II';
+          MilliSec := true;
+          IsPTC := true;
         end;
 
       end;
