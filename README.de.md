@@ -44,7 +44,7 @@ Fremdkomponenten mit unklarer Lizenz ersetzt, Quelltext aufgeräumt.
 **Anbindung an TNC oder Modem**
 
 * **FlexNet** über `flxapi32.dll`
-* **Hostmode** seriell: TFPCX, TF und WA8DED-kompatible TNCs
+* **Hostmode** seriell: TNCs mit TheFirmware (TF) und andere WA8DED-kompatible TNCs
 * **AXUDP**: AX.25 über UDP zu einem Knoten oder einer anderen Station, ohne TNC. Paxon
   übernimmt AX.25-Schicht 2 selbst, mit Umfang und Zeitverhalten von TheFirmware 2.7b.
 * **KISS** und **6PACK** seriell: TNCs, die nur HDLC und die Sendertastung übernehmen.

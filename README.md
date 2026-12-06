@@ -45,7 +45,7 @@ The user interface is available in German, English and French.
 **TNC or modem connection**
 
 * **FlexNet** via `flxapi32.dll`
-* **Hostmode** over a serial port: TFPCX, TF and WA8DED-compatible TNCs
+* **Hostmode** over a serial port: TNCs with TheFirmware (TF) and other WA8DED-compatible TNCs
 * **AXUDP**: AX.25 over UDP to a node or another station, without a TNC. Paxon handles
   AX.25 layer 2 itself, with the scope and timing of TheFirmware 2.7b.
 * **KISS** and **6PACK** over a serial port: TNCs that only do HDLC and key the
