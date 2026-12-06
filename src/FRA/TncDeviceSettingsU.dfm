@@ -4,7 +4,7 @@ object TncDeviceSettingsForm: TTncDeviceSettingsForm
   BorderIcons = [biSystemMenu, biHelp]
   BorderStyle = bsDialog
   Caption = 'Propri'#233't'#233's TNC'
-  ClientHeight = 397
+  ClientHeight = 328
   ClientWidth = 403
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -22,7 +22,7 @@ object TncDeviceSettingsForm: TTncDeviceSettingsForm
     Left = 6
     Top = 6
     Width = 391
-    Height = 358
+    Height = 289
     ActivePage = TabSheet
     TabOrder = 0
     object TabSheet: TTabSheet
@@ -31,7 +31,7 @@ object TncDeviceSettingsForm: TTncDeviceSettingsForm
         Left = 0
         Top = 0
         Width = 383
-        Height = 330
+        Height = 261
         Align = alClient
         BevelOuter = bvNone
         FullRepaint = False
@@ -116,30 +116,6 @@ object TncDeviceSettingsForm: TTncDeviceSettingsForm
           FocusControl = KissPortEdit
           Transparent = True
         end
-        object ParamsLabel: TLabel
-          Left = 12
-          Top = 192
-          Width = 355
-          Height = 13
-          AutoSize = False
-          Caption = 'Param'#232'tres &AX.25 (comme TheFirmware)'
-          FocusControl = ParamsMemo
-          Transparent = True
-        end
-        object ParamsHelpLabel: TLabel
-          Left = 144
-          Top = 208
-          Width = 223
-          Height = 110
-          AutoSize = False
-          Caption =
-            'O maxframe, F RTT initial, N essais (0 = illimit'#233'), @T2 d'#233'la' +
-            'i d''acquittement, @T3 contr'#244'le de liaison (0 = arr'#234't), @I po' +
-            'll avec une trame I plus courte, R digipeater (0/1), Y liais' +
-            'ons au plus, @U UI avec poll (0/1). Temps en 10 ms.'
-          Transparent = True
-          WordWrap = True
-        end
         object PortComboBox: TComboBox
           Left = 12
           Top = 62
@@ -215,20 +191,161 @@ object TncDeviceSettingsForm: TTncDeviceSettingsForm
           Height = 21
           TabOrder = 9
         end
-        object ParamsMemo: TMemo
+      end
+    end
+    object TabSheetAx25: TTabSheet
+      Caption = 'AX.25'
+      ImageIndex = 1
+      object PanelUlf2: TPanelUlf
+        Left = 0
+        Top = 0
+        Width = 383
+        Height = 261
+        Align = alClient
+        BevelOuter = bvNone
+        FullRepaint = False
+        TabOrder = 0
+        object MaxFrameLabel: TLabel
           Left = 12
-          Top = 208
-          Width = 120
-          Height = 110
-          ScrollBars = ssVertical
-          TabOrder = 10
+          Top = 16
+          Width = 260
+          Height = 13
+          AutoSize = False
+          Caption = '&Maxframe (1-7)'
+          FocusControl = MaxFrameEdit
+          Transparent = True
+        end
+        object RttLabel: TLabel
+          Left = 12
+          Top = 44
+          Width = 260
+          Height = 13
+          AutoSize = False
+          Caption = 'RTT &initial (ms)'
+          FocusControl = RttEdit
+          Transparent = True
+        end
+        object TriesLabel: TLabel
+          Left = 12
+          Top = 72
+          Width = 260
+          Height = 13
+          AutoSize = False
+          Caption = '&Essais (0 = illimit'#233')'
+          FocusControl = TriesEdit
+          Transparent = True
+        end
+        object T2Label: TLabel
+          Left = 12
+          Top = 100
+          Width = 260
+          Height = 13
+          AutoSize = False
+          Caption = 'D'#233'lai d''a&cquittement T2 (ms)'
+          FocusControl = T2Edit
+          Transparent = True
+        end
+        object T3Label: TLabel
+          Left = 12
+          Top = 128
+          Width = 260
+          Height = 13
+          AutoSize = False
+          Caption = 'Contr'#244'le de &liaison T3 (s, 0 = arr'#234't)'
+          FocusControl = T3Edit
+          Transparent = True
+        end
+        object IPollLabel: TLabel
+          Left = 12
+          Top = 156
+          Width = 260
+          Height = 13
+          AutoSize = False
+          Caption = '&Poll avec trame I sous (octets)'
+          FocusControl = IPollEdit
+          Transparent = True
+        end
+        object MaxLinksLabel: TLabel
+          Left = 12
+          Top = 184
+          Width = 260
+          Height = 13
+          AutoSize = False
+          Caption = 'Liaisons au plu&s'
+          FocusControl = MaxLinksEdit
+          Transparent = True
+        end
+        object MaxFrameEdit: TEdit
+          Left = 280
+          Top = 12
+          Width = 60
+          Height = 21
+          TabOrder = 0
+        end
+        object RttEdit: TEdit
+          Left = 280
+          Top = 40
+          Width = 60
+          Height = 21
+          TabOrder = 1
+        end
+        object TriesEdit: TEdit
+          Left = 280
+          Top = 68
+          Width = 60
+          Height = 21
+          TabOrder = 2
+        end
+        object T2Edit: TEdit
+          Left = 280
+          Top = 96
+          Width = 60
+          Height = 21
+          TabOrder = 3
+        end
+        object T3Edit: TEdit
+          Left = 280
+          Top = 124
+          Width = 60
+          Height = 21
+          TabOrder = 4
+        end
+        object IPollEdit: TEdit
+          Left = 280
+          Top = 152
+          Width = 60
+          Height = 21
+          TabOrder = 5
+        end
+        object MaxLinksEdit: TEdit
+          Left = 280
+          Top = 180
+          Width = 60
+          Height = 21
+          TabOrder = 6
+        end
+        object DigipeatCheckBox: TCheckBox
+          Left = 12
+          Top = 210
+          Width = 260
+          Height = 17
+          Caption = '&Digipeater'
+          TabOrder = 7
+        end
+        object UIPollCheckBox: TCheckBox
+          Left = 12
+          Top = 234
+          Width = 260
+          Height = 17
+          Caption = 'Trames &UI avec poll'
+          TabOrder = 8
         end
       end
     end
   end
   object BtnOk: TButton
     Left = 234
-    Top = 369
+    Top = 300
     Width = 79
     Height = 23
     Caption = 'OK'
@@ -238,7 +355,7 @@ object TncDeviceSettingsForm: TTncDeviceSettingsForm
   end
   object BtnCancelDialog: TButton
     Left = 318
-    Top = 369
+    Top = 300
     Width = 79
     Height = 23
     Cancel = True

@@ -98,23 +98,11 @@ type
   end;
 
 
-const
-  DefaultAx25ParamsText = 'O 7'#13#10'F 300'#13#10'N 10'#13#10'@T2 10'#13#10'@T3 18000'#13#10'@I 60'#13#10'R 0'#13#10'Y 10'#13#10'@U 0';
-
-
-// Reads the layer 2 parameters in the notation of TheFirmware (times in 10 ms):
-// O maxframe, F initial round trip time (below 16: x 50), N tries (0 = unlimited),
-// @T2 delay of the acknowledgement, @T3 link check (0 = off), @I poll with an I frame
-// shorter than this, R digipeater (0/1), Y links at most, @U UI frames with poll (0/1).
-// Lines that cannot be read are ignored.
-function    ParseAx25Params (const aText: String): TAx25Params;
-
-
 implementation
 
 
 uses
-  DebOutU, MainU, QueueU, ConnectionU, ChannelsU, RadioChannelU, ConfigU, SsidIteratorU, MyCallsU, MyCallU,
+  Ax25ParamsU, DebOutU, MainU, QueueU, ConnectionU, ChannelsU, RadioChannelU, ConfigU, SsidIteratorU, MyCallsU, MyCallU,
   UnhandledExceptionU, HostmodeDeviceU;
 
 
@@ -130,52 +118,6 @@ const
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-
-function    ParseAx25Params (const aText: String): TAx25Params;
-var
-  L: TStringList;
-  N, I, V: Integer;
-  S, K: String;
-begin
-  Result := DefaultAx25Params;
-  L := TStringList.Create;
-  try
-    L.Text := aText;
-    for N := 0 to L.Count - 1 do begin
-      S := UpperCase (Trim (L[N]));
-      I := Pos (';', S);
-      if (I > 0) then S := Trim (Copy (S, 1, I - 1));
-      I := Pos (' ', S);
-      if (I = 0) then continue;
-      K := Copy (S, 1, I - 1);
-      V := StrToIntDef (Trim (Copy (S, I + 1, MaxInt)), -1);
-      if (V < 0) then continue;
-      if (K = 'O') then begin
-        if (V >= 1) and (V <= 7) then Result.MaxFrame := V;
-      end else if (K = 'F') then begin
-        if (V > 0) and (V < 16) then V := V * 50;
-        if (V >= 10) and (V <= 30000) then Result.Irtt := V * 10;
-      end else if (K = 'N') then begin
-        if (V <= 127) then Result.N2 := V;
-      end else if (K = '@T2') then begin
-        if (V >= 1) and (V <= 30000) then Result.T2 := V * 10;
-      end else if (K = '@T3') then begin
-        if (V <= 3000000) then Result.T3 := V * 10;
-      end else if (K = '@I') then begin
-        if (V <= AxMaxInfo + 1) then Result.IPoll := V;
-      end else if (K = 'R') then begin
-        Result.Digipeat := (V <> 0);
-      end else if (K = 'Y') then begin
-        if (V >= 1) and (V <= 100) then Result.MaxLinks := V;
-      end else if (K = '@U') then begin
-        Result.UIPoll := (V <> 0);
-      end;
-    end;
-  finally
-    L.Free;
-  end;
-end;
 
 
 function    MapState (aState: Integer): Integer;

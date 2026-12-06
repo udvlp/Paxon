@@ -22,7 +22,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls,
   Forms, Dialogs, FormU,
-  StdCtrls, ComCtrls, ExtCtrls, PanelUlfU;
+  StdCtrls, ComCtrls, ExtCtrls, PanelUlfU, Ax25ParamsU;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -53,11 +53,27 @@ type
     SendParamsCheckBox: TCheckBox;
     KissPortLabel: TLabel;
     KissPortEdit: TEdit;
-    ParamsLabel: TLabel;
-    ParamsMemo: TMemo;
-    ParamsHelpLabel: TLabel;
+    TabSheetAx25: TTabSheet;
+    PanelUlf2: TPanelUlf;
+    MaxFrameLabel: TLabel;
+    RttLabel: TLabel;
+    TriesLabel: TLabel;
+    T2Label: TLabel;
+    T3Label: TLabel;
+    IPollLabel: TLabel;
+    MaxLinksLabel: TLabel;
+    MaxFrameEdit: TEdit;
+    RttEdit: TEdit;
+    TriesEdit: TEdit;
+    T2Edit: TEdit;
+    T3Edit: TEdit;
+    IPollEdit: TEdit;
+    MaxLinksEdit: TEdit;
+    DigipeatCheckBox: TCheckBox;
+    UIPollCheckBox: TCheckBox;
   private
   public
+    function    Ax25Controls: TAx25ParamControls;
   end;
 
 
@@ -68,6 +84,20 @@ implementation
 {$R *.DFM}
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+
+function    TTncDeviceSettingsForm.Ax25Controls: TAx25ParamControls;
+begin
+  Result.MaxFrame := MaxFrameEdit;
+  Result.Rtt := RttEdit;
+  Result.Tries := TriesEdit;
+  Result.T2 := T2Edit;
+  Result.T3 := T3Edit;
+  Result.IPoll := IPollEdit;
+  Result.MaxLinks := MaxLinksEdit;
+  Result.Digipeat := DigipeatCheckBox;
+  Result.UIPoll := UIPollCheckBox;
+end;
 
 
 end.

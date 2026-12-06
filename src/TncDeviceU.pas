@@ -161,7 +161,7 @@ implementation
 
 uses
   Registry, Forms,
-  DebOutU, TncDeviceSettingsU;
+  Ax25ParamsU, DebOutU, TncDeviceSettingsU;
 
 
 resourcestring
@@ -313,7 +313,7 @@ begin
       KissPortEdit.Visible := KissOptions;
       SendParamsCheckBox.Visible := KissOptions;
 
-      ParamsMemo.Lines.Text := P.Ax25;
+      ShowAx25Params (P.Ax25, Ax25Controls);
 
       Result := ShowModal;
 
@@ -330,7 +330,7 @@ begin
         P.FullDuplex := FullDuplexCheckBox.Checked;
         P.KissPort := Clamp (StrToIntDef (Trim (KissPortEdit.Text), P.KissPort), 0, 15);
         P.SendParams := SendParamsCheckBox.Checked;
-        P.Ax25 := TrimRight (ParamsMemo.Lines.Text);
+        P.Ax25 := ReadAx25Params (Ax25Controls, P.Ax25);
         FNewParams := P;
         FHasNewParams := true;
       end;

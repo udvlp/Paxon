@@ -4,7 +4,7 @@ object AxudpDeviceSettingsForm: TAxudpDeviceSettingsForm
   BorderIcons = [biSystemMenu, biHelp]
   BorderStyle = bsDialog
   Caption = 'AXUDP - Eigenschaften'
-  ClientHeight = 346
+  ClientHeight = 328
   ClientWidth = 403
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -22,7 +22,7 @@ object AxudpDeviceSettingsForm: TAxudpDeviceSettingsForm
     Left = 6
     Top = 6
     Width = 391
-    Height = 307
+    Height = 289
     ActivePage = TabSheet
     TabOrder = 0
     object TabSheet: TTabSheet
@@ -31,7 +31,7 @@ object AxudpDeviceSettingsForm: TAxudpDeviceSettingsForm
         Left = 0
         Top = 0
         Width = 383
-        Height = 279
+        Height = 261
         Align = alClient
         BevelOuter = bvNone
         FullRepaint = False
@@ -76,30 +76,6 @@ object AxudpDeviceSettingsForm: TAxudpDeviceSettingsForm
           FocusControl = LocalPortEdit
           Transparent = True
         end
-        object ParamsLabel: TLabel
-          Left = 12
-          Top = 138
-          Width = 355
-          Height = 13
-          AutoSize = False
-          Caption = '&AX.25-Parameter (wie TheFirmware)'
-          FocusControl = ParamsMemo
-          Transparent = True
-        end
-        object ParamsHelpLabel: TLabel
-          Left = 144
-          Top = 154
-          Width = 223
-          Height = 110
-          AutoSize = False
-          Caption = 
-            'O Maxframe, F Anfangs-RTT, N Versuche (0 = unbegrenzt), @T2 ' +
-            'Quittungsverzug, @T3 Linkpr'#252'fung (0 = aus), @I Poll mit I-Fr' +
-            'ame unter dieser L'#228'nge, R Digipeater (0/1), Y Links h'#246'chsten' +
-            's, @U UI mit Poll (0/1). Zeiten in 10 ms.'
-          Transparent = True
-          WordWrap = True
-        end
         object HostEdit: TEdit
           Left = 12
           Top = 62
@@ -121,20 +97,161 @@ object AxudpDeviceSettingsForm: TAxudpDeviceSettingsForm
           Height = 21
           TabOrder = 2
         end
-        object ParamsMemo: TMemo
+      end
+    end
+    object TabSheetAx25: TTabSheet
+      Caption = 'AX.25'
+      ImageIndex = 1
+      object PanelUlf2: TPanelUlf
+        Left = 0
+        Top = 0
+        Width = 383
+        Height = 261
+        Align = alClient
+        BevelOuter = bvNone
+        FullRepaint = False
+        TabOrder = 0
+        object MaxFrameLabel: TLabel
           Left = 12
-          Top = 154
-          Width = 120
-          Height = 110
-          ScrollBars = ssVertical
+          Top = 16
+          Width = 260
+          Height = 13
+          AutoSize = False
+          Caption = '&Maxframe (1-7)'
+          FocusControl = MaxFrameEdit
+          Transparent = True
+        end
+        object RttLabel: TLabel
+          Left = 12
+          Top = 44
+          Width = 260
+          Height = 13
+          AutoSize = False
+          Caption = 'Anfangs-&RTT (ms)'
+          FocusControl = RttEdit
+          Transparent = True
+        end
+        object TriesLabel: TLabel
+          Left = 12
+          Top = 72
+          Width = 260
+          Height = 13
+          AutoSize = False
+          Caption = '&Versuche (0 = unbegrenzt)'
+          FocusControl = TriesEdit
+          Transparent = True
+        end
+        object T2Label: TLabel
+          Left = 12
+          Top = 100
+          Width = 260
+          Height = 13
+          AutoSize = False
+          Caption = '&Quittungsverzug T2 (ms)'
+          FocusControl = T2Edit
+          Transparent = True
+        end
+        object T3Label: TLabel
+          Left = 12
+          Top = 128
+          Width = 260
+          Height = 13
+          AutoSize = False
+          Caption = '&Linkpr'#252'fung T3 (s, 0 = aus)'
+          FocusControl = T3Edit
+          Transparent = True
+        end
+        object IPollLabel: TLabel
+          Left = 12
+          Top = 156
+          Width = 260
+          Height = 13
+          AutoSize = False
+          Caption = '&Poll mit I-Frame unter (Bytes)'
+          FocusControl = IPollEdit
+          Transparent = True
+        end
+        object MaxLinksLabel: TLabel
+          Left = 12
+          Top = 184
+          Width = 260
+          Height = 13
+          AutoSize = False
+          Caption = 'Links &h'#246'chstens'
+          FocusControl = MaxLinksEdit
+          Transparent = True
+        end
+        object MaxFrameEdit: TEdit
+          Left = 280
+          Top = 12
+          Width = 60
+          Height = 21
+          TabOrder = 0
+        end
+        object RttEdit: TEdit
+          Left = 280
+          Top = 40
+          Width = 60
+          Height = 21
+          TabOrder = 1
+        end
+        object TriesEdit: TEdit
+          Left = 280
+          Top = 68
+          Width = 60
+          Height = 21
+          TabOrder = 2
+        end
+        object T2Edit: TEdit
+          Left = 280
+          Top = 96
+          Width = 60
+          Height = 21
           TabOrder = 3
+        end
+        object T3Edit: TEdit
+          Left = 280
+          Top = 124
+          Width = 60
+          Height = 21
+          TabOrder = 4
+        end
+        object IPollEdit: TEdit
+          Left = 280
+          Top = 152
+          Width = 60
+          Height = 21
+          TabOrder = 5
+        end
+        object MaxLinksEdit: TEdit
+          Left = 280
+          Top = 180
+          Width = 60
+          Height = 21
+          TabOrder = 6
+        end
+        object DigipeatCheckBox: TCheckBox
+          Left = 12
+          Top = 210
+          Width = 260
+          Height = 17
+          Caption = '&Digipeater'
+          TabOrder = 7
+        end
+        object UIPollCheckBox: TCheckBox
+          Left = 12
+          Top = 234
+          Width = 260
+          Height = 17
+          Caption = '&UI-Frames mit Poll'
+          TabOrder = 8
         end
       end
     end
   end
   object BtnOk: TButton
     Left = 234
-    Top = 318
+    Top = 300
     Width = 79
     Height = 23
     Caption = 'OK'
@@ -144,7 +261,7 @@ object AxudpDeviceSettingsForm: TAxudpDeviceSettingsForm
   end
   object BtnCancelDialog: TButton
     Left = 318
-    Top = 318
+    Top = 300
     Width = 79
     Height = 23
     Cancel = True

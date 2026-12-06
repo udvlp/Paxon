@@ -61,6 +61,7 @@ uses
   AxudpSocketU in 'AxudpSocketU.pas',
   Ax25U in 'Ax25U.pas',
   Ax25DeviceU in 'Ax25DeviceU.pas',
+  Ax25ParamsU in 'Ax25ParamsU.pas',
   SerialPortU in 'SerialPortU.pas',
   TncDeviceU in 'TncDeviceU.pas',
   TncDeviceSettingsU in 'TncDeviceSettingsU.pas' {TncDeviceSettingsForm},

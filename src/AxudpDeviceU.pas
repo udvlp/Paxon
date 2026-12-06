@@ -78,7 +78,7 @@ implementation
 
 uses
   Registry, Forms,
-  AxudpDeviceSettingsU;
+  Ax25ParamsU, AxudpDeviceSettingsU;
 
 
 const
@@ -130,7 +130,7 @@ begin
       HostEdit.Text := P.Host;
       RemotePortEdit.Text := IntToStr (P.RemotePort);
       LocalPortEdit.Text := IntToStr (P.LocalPort);
-      ParamsMemo.Lines.Text := P.Ax25;
+      ShowAx25Params (P.Ax25, Ax25Controls);
       Result := ShowModal;
       if (Result = mrOk) then begin
         P.Host := Trim (HostEdit.Text);
@@ -138,7 +138,7 @@ begin
         if (P.RemotePort < 1) or (P.RemotePort > 65535) then P.RemotePort := AxudpDefaultPort;
         P.LocalPort := StrToIntDef (Trim (LocalPortEdit.Text), AxudpDefaultPort);
         if (P.LocalPort < 1) or (P.LocalPort > 65535) then P.LocalPort := AxudpDefaultPort;
-        P.Ax25 := TrimRight (ParamsMemo.Lines.Text);
+        P.Ax25 := ReadAx25Params (Ax25Controls, P.Ax25);
         FNewParams := P;
         FHasNewParams := true;
       end;
