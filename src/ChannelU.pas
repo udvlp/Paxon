@@ -726,15 +726,18 @@ procedure    TChannel.Monitor (const aHeader: String; const aText: string; Sent:
 begin
   SaveOutput (#13 + aHeader + #13 + aText);
   FOutputCriticalSection.Enter;
-  if (Sent) then begin
-    SendMessage (SyncWindow, WM_SYNC_OUTPUT, 1, Integer(Pointer(aHeader + #13)));
-  end else begin
-    SendMessage (SyncWindow, WM_SYNC_OUTPUT, 10, Integer(Pointer(aHeader + #13)));
+  try
+    if (Sent) then begin
+      SendMessage (SyncWindow, WM_SYNC_OUTPUT, 1, Integer(Pointer(aHeader + #13)));
+    end else begin
+      SendMessage (SyncWindow, WM_SYNC_OUTPUT, 10, Integer(Pointer(aHeader + #13)));
+    end;
+    if (Length (aText) > 0) then begin
+      SendMessage (SyncWindow, WM_SYNC_OUTPUT, 5, Integer(Pointer(aText + #13)));
+    end;
+  finally
+    FOutputCriticalSection.Leave;
   end;
-  if (Length (aText) > 0) then begin
-    SendMessage (SyncWindow, WM_SYNC_OUTPUT, 5, Integer(Pointer(aText + #13)));
-  end;
-  FOutputCriticalSection.Leave;
 end;
 
 
@@ -1336,7 +1339,11 @@ begin
       G := 2;
     end;
   end;
-  SendMessage (SyncWindow, WM_SYNC_BUTTONIMAGE, G, 0);
+  // Called for every received block: wait for the main thread only when the image
+  // changes (the handler compares again in the main thread).
+  if (FChannelButton.ImageIndex <> G) then begin
+    SendMessage (SyncWindow, WM_SYNC_BUTTONIMAGE, G, 0);
+  end;
 end;
 
 

@@ -167,7 +167,8 @@ begin
       end;
       Application.ProcessMessages;
       if (GetCurrentThreadID = MainThreadID) then CheckSynchronize;
-    until (GetTickCount > DWord (L + 8000));
+    // elapsed time instead of a point in time: GetTickCount wraps after 49.7 days
+    until (GetTickCount - DWord (L) > 8000);
 
     if (B) then begin
       DebOut (self, MethodName, 'PlaySeqThread normal beendet.');

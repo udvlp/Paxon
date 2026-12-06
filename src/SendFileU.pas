@@ -51,8 +51,8 @@ type
     BytesPerSec: array[0..299] of Integer;
     TransferTotal: Cardinal;
     StartCalc: Boolean;
-    LastTime: DWord;
-    StartTime: DWord;
+    LastTime: DWord;              // seconds since StartTick
+    StartTick: DWord;             // GetTickCount at the start of the calculation
 
     TimeWindow: Integer;
 
@@ -327,7 +327,9 @@ begin
       end else if (FProgress >= FAbsolute) then begin
         P := 100;
       end else begin
-        P := (FProgress / FAbsolute * 1000) / 10;
+        // in steps of 0.1 % as displayed: otherwise every packet changes the
+        // percentage and redraws the status line
+        P := Round (FProgress / FAbsolute * 1000) / 10;
       end;
 
       if (P <> FPercent) then begin
@@ -453,7 +455,7 @@ end;
 procedure   TSendFile.Transfer (Bytes: Cardinal);
 var
   T: DWord;
-  K: Integer;
+  K: DWord;
 
 begin
 
@@ -463,13 +465,15 @@ begin
 
     if (TransferTotal > 14 * 256) then begin
       StartCalc := true;
-      StartTime := GetTickCount div 1000;
-      LastTime := StartTime;
+      StartTick := GetTickCount;
+      LastTime := 0;
     end;
 
   end else begin
 
-    T := GetTickCount div 1000 - StartTime;
+    // Difference of the ticks first, then seconds: stays right when GetTickCount wraps
+    // after 49.7 days (otherwise K ran negative and wrote before BytesPerSec).
+    T := (GetTickCount - StartTick) div 1000;
     CriticalSection.Enter;
     try
       for K := LastTime + 1 to T do begin
@@ -572,7 +576,7 @@ begin
 
   // once per second
 
-  T := (GetTickCount div 1000 - StartTime);
+  T := (GetTickCount - StartTick) div 1000;
 
   if (T > 0) then begin
 

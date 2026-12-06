@@ -648,29 +648,23 @@ begin
 
         H := StrToInt (SL[N]);
 
-        ConnectionsList.Lock;
+        PacketConnection := TConnection.Create (self);
         try
-          PacketConnection := TConnection.Create (self);
-          try
-            PacketConnection.Restore (FRegKey, H);
-            PacketConnection.Pactor := (PacketConnection.Handle = PactorChannel);
-          except
+          PacketConnection.Restore (FRegKey, H);
+          PacketConnection.Pactor := (PacketConnection.Handle = PactorChannel);
+        except
+          PacketConnection.Release;
+          PacketConnection := nil;
+        end;
+
+        if (assigned (PacketConnection)) then begin
+          I := PacketConnection.Handle;
+          if (I >= Low (FConnectionList)) and (I <= High (FConnectionList)) and (not assigned (FConnectionList[I])) then begin
+            FConnectionList[I] := PacketConnection;
+          end else begin
             PacketConnection.Release;
             PacketConnection := nil;
           end;
-
-          if (assigned (PacketConnection)) then begin
-            I := PacketConnection.Handle;
-            if (I >= Low (FConnectionList)) and (I <= High (FConnectionList)) and (not assigned (FConnectionList[I])) then begin
-              FConnectionList[I] := PacketConnection;
-            end else begin
-              PacketConnection.Release;
-              PacketConnection := nil;
-            end;
-          end;
-
-        finally
-          ConnectionsList.Unlock;
         end;
 
       end;
@@ -716,24 +710,17 @@ begin
 
     if (not assigned (PacketConnection)) then begin
 
-      ConnectionsList.Lock;
-      try
+      PacketConnection := TConnection.Create (self);
+      DoReleaseConnection := true;
 
-        PacketConnection := TConnection.Create (self);
-        DoReleaseConnection := true;
+      PacketConnection.Path := aCall;
+      PacketConnection.RealPath := aCall;
 
-        PacketConnection.Path := aCall;
-        PacketConnection.RealPath := aCall;
+      PacketConnection.Handle := TNCChannel;
+      PacketConnection.Outgoing := false;
+      PacketConnection.SendConnectText := aSendConnectText;
 
-        PacketConnection.Handle := TNCChannel;
-        PacketConnection.Outgoing := false;
-        PacketConnection.SendConnectText := aSendConnectText;
-
-        PacketConnection.Pactor := (TNCChannel = PactorChannel);
-
-      finally
-        ConnectionsList.Unlock;
-      end;
+      PacketConnection.Pactor := (TNCChannel = PactorChannel);
 
       case PacketConnection.IsIncomingConnectAllowed of
 
@@ -796,16 +783,11 @@ begin
 
       end;
 
-      ConnectionsList.Lock;
-      try
-
-        if (DoReleaseConnection) then begin
-          PacketConnection.Release;
-          PacketConnection := nil;
-        end;
-
-      finally
-        ConnectionsList.Unlock;
+      // Release locks ConnectionsList itself, only briefly; held here, it would stay locked
+      // while Release waits for the main thread (channel output via SendMessage).
+      if (DoReleaseConnection) then begin
+        PacketConnection.Release;
+        PacketConnection := nil;
       end;
 
     end else begin
@@ -1264,17 +1246,14 @@ begin
                             DebOut (self, MethodName, 'FULLCHECK: RealPath = ' + PacketConnection.RealPath);
                             DebOut (self, MethodName, 'Verbindung.Getrennt... (1)');
                             PacketConnection.Disconnected (dr_linkfailure);
-                            ConnectionsList.Lock;
+                            // Release locks ConnectionsList itself, only briefly; held here, it would stay locked
+                            // while Release waits for the main thread (channel output via SendMessage).
+                            PacketConnection.Release;
+                            ConnectionsCriticalSection.Enter;
                             try
-                              PacketConnection.Release;
-                              ConnectionsCriticalSection.Enter;
-                              try
-                                if (FConnectionList[TNCChannel] = PacketConnection) then FConnectionList[TNCChannel] := nil;
-                              finally
-                                ConnectionsCriticalSection.Leave;
-                              end;
+                              if (FConnectionList[TNCChannel] = PacketConnection) then FConnectionList[TNCChannel] := nil;
                             finally
-                              ConnectionsList.Unlock;
+                              ConnectionsCriticalSection.Leave;
                             end;
                             // Letzte Referenz erst ohne Sperren freigeben: Der Abbau schickt
                             // per Synchronize an den Hauptthread (sonst Verklemmung).
@@ -1355,17 +1334,14 @@ begin
                               if (assigned (PacketConnection)) then begin
                                 DebOut (self, MethodName, 'Verbindung.Getrennt... (2)');
                                 PacketConnection.Disconnected (dr_busy);
-                                ConnectionsList.Lock;
+                                // Release locks ConnectionsList itself, only briefly; held here, it would stay locked
+                                // while Release waits for the main thread (channel output via SendMessage).
+                                PacketConnection.Release;
+                                ConnectionsCriticalSection.Enter;
                                 try
-                                  PacketConnection.Release;
-                                  ConnectionsCriticalSection.Enter;
-                                  try
-                                    if (FConnectionList[TNCChannel] = PacketConnection) then FConnectionList[TNCChannel] := nil;
-                                  finally
-                                    ConnectionsCriticalSection.Leave;
-                                  end;
+                                  if (FConnectionList[TNCChannel] = PacketConnection) then FConnectionList[TNCChannel] := nil;
                                 finally
-                                  ConnectionsList.Unlock;
+                                  ConnectionsCriticalSection.Leave;
                                 end;
                                 // Letzte Referenz erst ohne Sperren freigeben: Der Abbau schickt
                                 // per Synchronize an den Hauptthread (sonst Verklemmung).
@@ -1392,17 +1368,14 @@ begin
                               if (assigned (PacketConnection)) then begin
                                 DebOut (self, MethodName, 'Verbindung.Getrennt... (3)');
                                 PacketConnection.Disconnected (dr_normal);
-                                ConnectionsList.Lock;
+                                // Release locks ConnectionsList itself, only briefly; held here, it would stay locked
+                                // while Release waits for the main thread (channel output via SendMessage).
+                                PacketConnection.Release;
+                                ConnectionsCriticalSection.Enter;
                                 try
-                                  PacketConnection.Release;
-                                  ConnectionsCriticalSection.Enter;
-                                  try
-                                    if (FConnectionList[TNCChannel] = PacketConnection) then FConnectionList[TNCChannel] := nil;
-                                  finally
-                                    ConnectionsCriticalSection.Leave;
-                                  end;
+                                  if (FConnectionList[TNCChannel] = PacketConnection) then FConnectionList[TNCChannel] := nil;
                                 finally
-                                  ConnectionsList.Unlock;
+                                  ConnectionsCriticalSection.Leave;
                                 end;
                                 // Letzte Referenz erst ohne Sperren freigeben: Der Abbau schickt
                                 // per Synchronize an den Hauptthread (sonst Verklemmung).
@@ -1419,17 +1392,14 @@ begin
                                 PacketConnection.Path := PacketConnection.RealPath;
                                 DebOut (self, MethodName, 'Verbindung.Getrennt... (4)');
                                 PacketConnection.Disconnected (dr_normal);
-                                ConnectionsList.Lock;
+                                // Release locks ConnectionsList itself, only briefly; held here, it would stay locked
+                                // while Release waits for the main thread (channel output via SendMessage).
+                                PacketConnection.Release;
+                                ConnectionsCriticalSection.Enter;
                                 try
-                                  PacketConnection.Release;
-                                  ConnectionsCriticalSection.Enter;
-                                  try
-                                    if (FConnectionList[TNCChannel] = PacketConnection) then FConnectionList[TNCChannel] := nil;
-                                  finally
-                                    ConnectionsCriticalSection.Leave;
-                                  end;
+                                  if (FConnectionList[TNCChannel] = PacketConnection) then FConnectionList[TNCChannel] := nil;
                                 finally
-                                  ConnectionsList.Unlock;
+                                  ConnectionsCriticalSection.Leave;
                                 end;
                                 // Letzte Referenz erst ohne Sperren freigeben: Der Abbau schickt
                                 // per Synchronize an den Hauptthread (sonst Verklemmung).
@@ -1444,17 +1414,14 @@ begin
                               if (assigned (PacketConnection)) then begin
                                 DebOut (self, MethodName, 'Verbindung.Getrennt... (5)');
                                 PacketConnection.Disconnected (dr_linkfailure);
-                                ConnectionsList.Lock;
+                                // Release locks ConnectionsList itself, only briefly; held here, it would stay locked
+                                // while Release waits for the main thread (channel output via SendMessage).
+                                PacketConnection.Release;
+                                ConnectionsCriticalSection.Enter;
                                 try
-                                  PacketConnection.Release;
-                                  ConnectionsCriticalSection.Enter;
-                                  try
-                                    if (FConnectionList[TNCChannel] = PacketConnection) then FConnectionList[TNCChannel] := nil;
-                                  finally
-                                    ConnectionsCriticalSection.Leave;
-                                  end;
+                                  if (FConnectionList[TNCChannel] = PacketConnection) then FConnectionList[TNCChannel] := nil;
                                 finally
-                                  ConnectionsList.Unlock;
+                                  ConnectionsCriticalSection.Leave;
                                 end;
                                 // Letzte Referenz erst ohne Sperren freigeben: Der Abbau schickt
                                 // per Synchronize an den Hauptthread (sonst Verklemmung).
@@ -1681,7 +1648,9 @@ begin
 
               end;
 
-              if (TNCStatus[0] = 0) and (TNCStatus[1] < 7) then begin
+              // ask for free buffers (@B) only when there is something to send: every
+              // command is a round trip over the interface
+              if (TNCStatus[0] = 0) and (TNCStatus[1] < 7) and (not PacketConnection.DeviceQueue.isempty) then begin
 
                 while (not CommandStr (TNCChannel, true, '@B', U, I)) and (not Terminated) do Resync;
                 if (Terminated) then break;
@@ -1963,12 +1932,7 @@ begin
                                   DebOut (self, MethodName, 'Verbindung.Getrennt... (7)');
                                   PacketConnection.Disconnected (dr_linkfailure);
                                 end;
-                                ConnectionsList.Lock;
-                                try
-                                  PacketConnection := nil;
-                                finally
-                                  ConnectionsList.UnLock;
-                                end;
+                                PacketConnection := nil;
                                 PRecConnect (Msg.lParam)^.Result := vf_deviceerror;
                                 break;
                               end;
@@ -2325,8 +2289,12 @@ begin
       end;
       delete (H, 1, 3);
     end else if (S = 'RN') then begin
+      // "RNR3v": like REJ, the sequence number follows the third letter
       FMonitorFrame.FrameType := FT_RNR;
-      delete (H, 1, 3);
+      if (Length (H) >= 4) then begin
+        FMonitorFrame.RXSeq := Ord (H[4]) - Ord ('0');
+      end;
+      delete (H, 1, 4);
     end else if (S = 'RE') then begin
       FMonitorFrame.FrameType := FT_REJ;
       if (Length (H) >= 4) then begin
@@ -2356,6 +2324,9 @@ begin
     end;
 
     if (Length (H) >= 1) then begin
+      // not from the previous frame if the marker is missing
+      FMonitorFrame.Command := False;
+      FMonitorFrame.PollFinal := False;
       case H[1] of
         '+': begin
           FMonitorFrame.Command := True; FMonitorFrame.PollFinal := True;
@@ -2718,22 +2689,15 @@ begin
 
   Result := vf_unknown;
 
-  ConnectionsList.Lock;
-  try
+  PacketConnection := TConnection.Create (self);
 
-    PacketConnection := TConnection.Create (self);
+  assert (assigned (PacketConnection));
 
-    assert (assigned (PacketConnection));
-
-    with PacketConnection do begin
-      Path := aCall;
-      RealPath := aCall;
-      MyCall := aMyCall;
-      Outgoing := true;
-    end;
-
-  finally
-    ConnectionsList.UnLock;
+  with PacketConnection do begin
+    Path := aCall;
+    RealPath := aCall;
+    MyCall := aMyCall;
+    Outgoing := true;
   end;
 
   assert (assigned (aRadioChannel));
@@ -2778,13 +2742,10 @@ begin
               aMyCall := PacketConnection.MyCall;
               PacketConnection.ChannelRef := aChannelObj as IChannelForConnection;
             end else begin
-              ConnectionsList.Lock;
-              try
-                PacketConnection.Release;
-                PacketConnection := nil;
-              finally
-                ConnectionsList.UnLock;
-              end;
+              // Release locks ConnectionsList itself, only briefly; held here, it would stay locked
+              // while Release waits for the main thread (channel output via SendMessage).
+              PacketConnection.Release;
+              PacketConnection := nil;
             end;
             break;
           end;
@@ -2795,13 +2756,10 @@ begin
             if (Integer (GetTickCount - ExpiryDate) > 0) and (RecConnectGiveUp (RecConnect)) then begin
               DebOut (self, MethodName, 'Event: Timeout');
               Result := vf_deviceTimeout;
-              ConnectionsList.Lock;
-              try
-                PacketConnection.Release;
-                PacketConnection := nil;
-              finally
-                ConnectionsList.UnLock;
-              end;
+              // Release locks ConnectionsList itself, only briefly; held here, it would stay locked
+              // while Release waits for the main thread (channel output via SendMessage).
+              PacketConnection.Release;
+              PacketConnection := nil;
               break;
             end else if (Integer (GetTickCount - ExpiryDate) > 0) and
                         ((not assigned (FThread)) or (Integer (GetTickCount - ExpiryDate) > 30000)) then begin
@@ -2812,13 +2770,10 @@ begin
               // our own reference by the finally.
               DebOut (self, MethodName, 'Event: Geräte-Thread antwortet nicht');
               Result := vf_deviceerror;
-              ConnectionsList.Lock;
-              try
-                PacketConnection.Release;
-                PacketConnection := nil;
-              finally
-                ConnectionsList.UnLock;
-              end;
+              // Release locks ConnectionsList itself, only briefly; held here, it would stay locked
+              // while Release waits for the main thread (channel output via SendMessage).
+              PacketConnection.Release;
+              PacketConnection := nil;
               break;
             end else begin
               Forms.Application.ProcessMessages;
@@ -3017,13 +2972,10 @@ begin
           ConnectionsCriticalSection.Leave;
         end;
 
-        ConnectionsList.Lock;
-        try
-          aConnectionObj.Release;
-          aConnectionObj := nil;
-        finally
-          ConnectionsList.Unlock;
-        end;
+        // Release locks ConnectionsList itself, only briefly; held here, it would stay locked
+        // while Release waits for the main thread (channel output via SendMessage).
+        aConnectionObj.Release;
+        aConnectionObj := nil;
 
       end;
 
@@ -3037,23 +2989,18 @@ begin
     DebOut (self, MethodName, 'Verbindung.Getrennt... (9)');
     aConnectionObj.Disconnected (dr_normal);
 
-    ConnectionsList.Lock;
+    ConnectionsCriticalSection.Enter;
     try
-
-      ConnectionsCriticalSection.Enter;
-      try
-        H := aConnectionObj.Handle;
-        if (FConnectionList[H] = aConnectionObj) then FConnectionList[H] := nil;
-      finally
-        ConnectionsCriticalSection.Leave;
-      end;
-
-      aConnectionObj.Release;
-      aConnectionObj := nil;
-
+      H := aConnectionObj.Handle;
+      if (FConnectionList[H] = aConnectionObj) then FConnectionList[H] := nil;
     finally
-      ConnectionsList.Unlock;
+      ConnectionsCriticalSection.Leave;
     end;
+
+    // Release locks ConnectionsList itself, only briefly; held here, it would stay locked
+    // while Release waits for the main thread (channel output via SendMessage).
+    aConnectionObj.Release;
+    aConnectionObj := nil;
 
   end;
 

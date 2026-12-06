@@ -418,13 +418,22 @@ begin
   // The device thread and the main thread may both release the connection.
   if (InterlockedExchange (FReleasedFlag, 1) = 0) then begin
 
-    Released := true;
+    // Under the lock so that Run, which adds the connection under the same lock,
+    // either sees Released or is removed again here. The lock is held only for
+    // this: callers must not hold it around Release, because the rest of it waits
+    // for the main thread (channel output via SendMessage), and the main thread
+    // takes this lock (Disconnect button, //c list).
+    ConnectionsList.Lock;
+    try
+      Released := true;
+      ConnectionsList.Remove (self as IConnection);
+    finally
+      ConnectionsList.Unlock;
+    end;
 
     // End the connection thread first: it uses the modules, remote commands and
     // send queue that are released below.
     StopThread;
-
-    ConnectionsList.Remove (self as IConnection);
 
     ClearStationDatabaseEntry;
 

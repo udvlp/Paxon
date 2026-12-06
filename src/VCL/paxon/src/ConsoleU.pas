@@ -123,7 +123,15 @@ type
 
     ApplicationEvents: TApplicationEvents;
 
+    // Output in quick succession is drawn at most every FlushInterval ms (see WriteBuf)
+    FBatch: Boolean;              // inside WriteBuf, drawing deferred
+    FPaintPending: Boolean;       // deferred output not yet drawn: repaint everything
+    FFlushTimer: Boolean;
+    FLastFlush: DWord;
+
     procedure   DoFontChanged (Sender: TObject);
+    procedure   InvalidateOutput (R: PRect);
+    procedure   FlushPaint;
     procedure   ResizeBuffer;
     procedure   RecalibrateFont;
     procedure   RecalcSizeAndRange;
@@ -503,6 +511,8 @@ begin
   KillTimer (Handle, 1);
   KillTimer (Handle, 2);
   KillTimer (Handle, 3);
+  KillTimer (Handle, 4);
+  FFlushTimer := false;
   inherited;
 end;
 
@@ -771,6 +781,10 @@ end;
 
 
 // Update text on cursor line
+const
+  FlushInterval = 30;   // ms between two drawings of quick output
+
+
 procedure   TConsole.ShowText (L, R: Integer);
 const
   MethodName = 'ShowText';
@@ -782,8 +796,37 @@ begin
     B.Top  := (FFileHeader.Cursor.Y - FOrigin.Y) * FCharSize.Y;
     B.Right := (FGutterWidth) + ((R - FOrigin.X + 1) * FCharSize.X) + FOverhang + FCharSize.X;
     B.Bottom := B.Top + FCharSize.Y;
-    InvalidateRect (Handle, @B, false);
+    InvalidateOutput (@B);
   end
+end;
+
+
+// While output is deferred (FBatch), only note that the window has to be drawn again.
+procedure   TConsole.InvalidateOutput (R: PRect);
+begin
+  if (FBatch) then begin
+    FPaintPending := true;
+  end else begin
+    InvalidateRect (Handle, R, false);
+  end;
+end;
+
+
+// Draw deferred output now
+procedure   TConsole.FlushPaint;
+begin
+  if (FFlushTimer) then begin
+    KillTimer (Handle, 4);
+    FFlushTimer := false;
+  end;
+  if (FPaintPending) then begin
+    FPaintPending := false;
+    if (HandleAllocated) then begin
+      InvalidateRect (Handle, nil, false);
+      UpdateWindow (Handle);
+    end;
+  end;
+  FLastFlush := GetTickCount;
 end;
 
 
@@ -842,7 +885,7 @@ begin
     FFileHeader.Cursor.X := X;
     FFileHeader.Cursor.Y := Y;
 
-    InvalidateRect (Handle, @R, false);
+    InvalidateOutput (@R);
 
   end;
 
@@ -871,7 +914,17 @@ begin
     OldOrigin := FOrigin;
     FOrigin.X := X;
     FOrigin.Y := Y;
-    if (HandleAllocated) then begin
+    if (HandleAllocated) and ((FBatch) or (FPaintPending)) then begin
+
+      // Deferred output: the window does not show the old origin's text yet, so do not
+      // move its pixels; it is drawn again as a whole (now, or when the output is flushed).
+      if (Y <> OldOrigin.Y) then SetVertScrollPos;
+      if (X <> OldOrigin.X) then SetScrollPos (Handle, sb_Horz, X, True);
+      FPaintPending := true;
+      UpdateCaretPos;
+      if (not FBatch) then FlushPaint;
+
+    end else if (HandleAllocated) then begin
       R := ClientRect;
       if X > OldOrigin.X then Inc (R.Left, FOverhang);
       if Y > OldOrigin.Y then R.Bottom := FClientSize.Y * FCharSize.Y;
@@ -1146,6 +1199,12 @@ begin
 
   if (not assigned (aText)) then exit;
 
+  // Output in quick succession (monitor, long listings, fast links): drawing and
+  // scrolling after every line took about 1 ms each and kept the device threads
+  // waiting. A write shortly after the previous one is only stored; the window
+  // is drawn when the timer fires or, at the latest, after twice the interval.
+  FBatch := (FPaintPending) or (GetTickCount - FLastFlush < FlushInterval);
+
   ScrollY := 0;
 
   CY := FFileHeader.Cursor.Y;
@@ -1222,7 +1281,7 @@ begin
       if (FOrigin.Y < 0) then begin
         // the displayed text has scrolled out of the circular buffer
         FOrigin.Y := 0;
-        if (HandleAllocated) then InvalidateRect (Handle, nil, false);
+        if (HandleAllocated) then InvalidateOutput (nil);
       end;
       SetVertScrollPos;
     end else begin
@@ -1245,6 +1304,21 @@ begin
   ShowText (L, R);
 
   TrackCursor;
+
+  if (FBatch) then begin
+    FBatch := false;
+    if (FPaintPending) then begin
+      if (GetTickCount - FLastFlush >= 2 * FlushInterval) then begin
+        // the timer comes only when the message queue is empty
+        FlushPaint;
+      end else if (not FFlushTimer) and (HandleAllocated) then begin
+        FFlushTimer := (SetTimer (Handle, 4, FlushInterval, nil) <> 0);
+        if (not FFlushTimer) then FlushPaint;
+      end;
+    end;
+  end else begin
+    FLastFlush := GetTickCount;
+  end;
 
   if (FFocused) then ShowCaret;
 
@@ -2139,6 +2213,9 @@ begin
     3: begin
       KillTimer (Handle, 3);
       DestroyHint;
+    end;
+    4: begin
+      FlushPaint;
     end;
   end;
 end;

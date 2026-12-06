@@ -152,7 +152,11 @@ begin
     e_cancel: Sounds.PlayEvent (se_transfer_cancel, PacketConnection);
     e_abort: Sounds.PlayEvent (se_transfer_error, PacketConnection);
   end;
-  PacketConnection.SendTextData (PacketConnection.FileSender.TextAfter, true, true, false, false);
+  // the closing text (e.g. /EX for a box) only after a complete file: otherwise
+  // the box would file the cut-off text as a complete message
+  if (Why = e_finish) then begin
+    PacketConnection.SendTextData (PacketConnection.FileSender.TextAfter, true, true, false, false);
+  end;
   PacketConnection.FileSender.TransferEnd;
   PacketConnection.FileSender.Release;
   PacketConnection.FileSender := nil;

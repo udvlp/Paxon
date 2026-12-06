@@ -704,6 +704,7 @@ var
   Conns: TInterfaceList;
   Infos: array of TAx25LinkInfo;
   Known: array of Boolean;
+  Refused: array of Boolean;
   Handles: array[0..MAXIMUM_WAIT_OBJECTS - 1] of THandle;
   HandleCount: Integer;
   C: IConnection;
@@ -793,6 +794,7 @@ begin
 
           SetLength (Infos, Conns.Count);
           SetLength (Known, Conns.Count);
+          SetLength (Refused, Conns.Count);
           More := false;
 
           FEngine.Lock;
@@ -822,10 +824,14 @@ begin
               FEngine.SetHostRoom (C.Handle, Room);
               Q := C.DeviceQueue;
               Known[N] := FEngine.LinkInfo (C.Handle, Infos[N]);
+              Refused[N] := false;
               if (Known[N]) then begin
                 while (Infos[N].Unack < TxLimit) and (not Q.isEmpty) do begin
                   S := Q.current;
-                  if (not FEngine.SendData (C.Handle, S)) then break;
+                  if (not FEngine.SendData (C.Handle, S)) then begin
+                    Refused[N] := true;
+                    break;
+                  end;
                   Q.dequeue;
                   Inc (Infos[N].Unack);
                 end;
@@ -884,8 +890,10 @@ begin
               if (Timeout > 50) then Timeout := 50;
               continue;
             end;
-            // data to send, as long as layer 2 takes more
-            if (Known[N]) and (Infos[N].Unack < TxLimit) then begin
+            // data to send, as long as layer 2 takes more. While the link is being set up
+            // or cleared, layer 2 refuses data; the queue event stays set then, and waiting
+            // for it would spin. The frame that ends that state wakes the loop anyway.
+            if (Known[N]) and (not Refused[N]) and (Infos[N].Unack < TxLimit) then begin
               Handles[HandleCount] := C.DeviceQueue.Event.Handle;
               Inc (HandleCount);
             end;

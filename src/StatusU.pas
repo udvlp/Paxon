@@ -508,8 +508,20 @@ end;
 procedure   TStatus.DoNotify;
 const
   MethodName = 'DoNotify';
+var
+  R: Boolean;
 begin
-  if (not Released) then Synchronize (DoNotifySync);
+  if (Released) then exit;
+  // While the timer runs, it shows this change as well (NotifyTimer clears TimerRunning
+  // before it reads the values): no need to wait for the main thread. During a transfer
+  // the values change with every frame.
+  CriticalSection.Enter;
+  try
+    R := TimerRunning;
+  finally
+    CriticalSection.Leave;
+  end;
+  if (not R) then Synchronize (DoNotifySync);
 end;
 
 
@@ -518,24 +530,36 @@ const
   MethodName = 'DoNotifySync';
 begin
   CriticalSection.Enter;
-  if (assigned (FChannel)) and (not TimerRunning) and (iswindow (TimerWindow)) then begin
-    TimerRunning := true;
-    SetTimer (TimerWindow, 0, 100, nil);
+  try
+    if (assigned (FChannel)) and (not TimerRunning) and (iswindow (TimerWindow)) then begin
+      TimerRunning := true;
+      SetTimer (TimerWindow, 0, 100, nil);
+    end;
+  finally
+    CriticalSection.Leave;
   end;
-  CriticalSection.Leave;
 end;
 
 
 procedure   TStatus.NotifyTimer;
 const
   MethodName = 'NotifyTimer';
+var
+  K: IChannel;
 begin
   if (not Released) then begin
+    // The channel's display code runs outside the lock: the device threads set the
+    // values under it and would wait for the display (or for ever, after an
+    // exception in it).
     CriticalSection.Enter;
-    KillTimer (TimerWindow, 0);
-    if (assigned (FChannel)) then FChannel.StatusChanged;
-    TimerRunning := false;
-    CriticalSection.Leave;
+    try
+      KillTimer (TimerWindow, 0);
+      TimerRunning := false;
+      K := FChannel;
+    finally
+      CriticalSection.Leave;
+    end;
+    if (assigned (K)) then K.StatusChanged;
   end;
 end;
 
