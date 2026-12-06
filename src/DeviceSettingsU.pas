@@ -225,7 +225,8 @@ begin
         if (TDevice (DeletedDevices[I]) is TFlexnetDevice) then HasFlexnet := true;
       end;
 
-      // Objects: index into DeviceClasses
+      // Objects: index into DeviceClasses; sorted by name, not by registration
+      Listbox.Sorted := true;
       for N := 0 to (Length (DeviceClasses) - 1) do begin
         if (HasFlexnet) and (DeviceClasses[N].InheritsFrom (TFlexnetDevice)) then continue;
         Listbox.Items.AddObject (DeviceClasses[N].Name, TObject (N));
