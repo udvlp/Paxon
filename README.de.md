@@ -46,6 +46,9 @@ Fremdkomponenten mit unklarer Lizenz ersetzt, Quelltext aufgeräumt.
 * **TFWin** (experimentell)
 * **AXUDP**: AX.25 über UDP zu einem Knoten oder einer anderen Station, ohne TNC. Paxon
   übernimmt AX.25-Schicht 2 selbst, mit Umfang und Zeitverhalten von TheFirmware 2.7b.
+* **KISS** und **6PACK** seriell: TNCs, die nur HDLC und die Sendertastung übernehmen.
+  Paxon führt Schicht 2 wie bei AXUDP selbst; bei 6PACK auch den Kanalzugriff
+  (p-Persistenz mit dem DCD des TNC).
 
 **Oberfläche**
 
@@ -58,7 +61,7 @@ Fremdkomponenten mit unklarer Lizenz ersetzt, Quelltext aufgeräumt.
 
 * Windows (Einstellungen liegen unter `HKEY_CURRENT_USER\Software\Ulf Haueisen\Paxon`)
 * Je nach eingerichtetem Gerät: FlexNet (`flxapi32.dll`), TFWin, ein serieller TNC im
-  Hostmode oder eine AXUDP-Gegenstation
+  Hostmode, mit KISS oder 6PACK, oder eine AXUDP-Gegenstation
 * Für PGP: PGP 6.5.8 (Freeware)
 
 FlexNet, TFWin und PGP sind eigenständige Programme ihrer jeweiligen Autoren. Sie sind nicht

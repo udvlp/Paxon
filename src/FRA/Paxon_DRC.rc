@@ -3,6 +3,7 @@
 /* regenerate after every change to resourcestrings in the main program. */
 #pragma code_page(1252)
 
+#define TncDeviceU_STncNoAnswer 64928
 #define DeviceU_SStatusReady 64944
 #define DeviceU_SStatusInit 64945
 #define DeviceU_SStatusError 64946
@@ -18,6 +19,7 @@
 #define HostmodeDeviceU_SReceiving 64956
 #define HostmodeDeviceU_SSwitchingToHostmode 64957
 #define HostmodeDeviceU_SErrorCount 64958
+#define TncDeviceU_STncNoPort 64959
 #define PGPClassU_SCreationTime 64960
 #define PGPClassU_SKeyRevoked 64961
 #define PGPClassU_SKeyDisabled 64962
@@ -605,6 +607,8 @@ BEGIN
   HostmodeDeviceU_SSwitchingToHostmode "Commutation en mode Host"
 	/* ID:HostmodeDeviceU_SErrorCountOrig:"%d Fehler"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   HostmodeDeviceU_SErrorCount "%d Erreur(s)"
+	/* ID:TncDeviceU_STncNoPortOrig:"Keine Schnittstelle eingetragen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  TncDeviceU_STncNoPort "Aucun port série indiqué"
 	/* ID:DeviceSettingsU_STooManyDevicesOrig:"Es können höchstens %d Geräte eingerichtet werden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   DeviceSettingsU_STooManyDevices "Il est impossible de configurer plus de %d appareils."
 	/* ID:DeviceSettingsU_SRemoveDeviceCaptionOrig:"Entfernen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -1779,4 +1783,6 @@ BEGIN
   SysConst_SEndOfFile "Read beyond end of file"
 	/* ID:SysConst_SDiskFullOrig:"Disk full"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   SysConst_SDiskFull "Disk full"
+	/* ID:TncDeviceU_STncNoAnswerOrig:"TNC antwortet nicht"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  TncDeviceU_STncNoAnswer "Le TNC ne répond pas"
 END
