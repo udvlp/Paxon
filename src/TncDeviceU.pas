@@ -288,8 +288,9 @@ begin
   if (FHasNewParams) then P := FNewParams else P := FParams;
   with TTncDeviceSettingsForm.Create (AOwner) do begin
     try
-      Caption := StringReplace (Caption, 'TNC', Name, []);
-      TabSheet.Caption := Name;
+      // Self.Name: inside "with" a plain Name would be the form's component name
+      Caption := StringReplace (Caption, 'TNC', Self.Name, []);
+      TabSheet.Caption := Self.Name;
       StatusLabel.Caption := StatusText;
 
       ListSerialPorts (PortComboBox.Items);

@@ -19,7 +19,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls,
   Forms, Dialogs, FormU,
-  StdCtrls, ComCtrls, ExtCtrls, PanelUlfU, Ax25ParamsU;
+  StdCtrls, ComCtrls, ExtCtrls, Ax25ParamsU;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -31,7 +31,6 @@ type
     TabSheet: TTabSheet;
     BtnOk: TButton;
     BtnCancelDialog: TButton;
-    PanelUlf1: TPanelUlf;
     StatusLabel: TLabel;
     HostLabel: TLabel;
     HostEdit: TEdit;
@@ -40,7 +39,6 @@ type
     LocalPortLabel: TLabel;
     LocalPortEdit: TEdit;
     TabSheetAx25: TTabSheet;
-    PanelUlf2: TPanelUlf;
     MaxFrameLabel: TLabel;
     RttLabel: TLabel;
     TriesLabel: TLabel;
