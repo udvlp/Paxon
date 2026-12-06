@@ -31,6 +31,7 @@ type
     Host: String;
     RemotePort: Integer;
     LocalPort: Integer;
+    Keepalive: Integer;   // s without a sent datagram until an empty one goes out; 0: never
     Ax25: String;         // layer 2 parameters as in TheFirmware, one per line ("O 7")
   end;
 
@@ -45,6 +46,7 @@ type
     FSocket: TAxudpSocket;
     FLastHeard: Cardinal;         // device thread
     FLastResolve: Cardinal;
+    FLastSent: Cardinal;          // device thread
 
   protected
 
@@ -53,6 +55,7 @@ type
     function    TransportReceive (var aFrame: String): Boolean; override;
     procedure   TransportSend (aOutbox: TStrings); override;
     function    TransportEvent: THandle; override;
+    function    TransportService (aNow: Cardinal; var aError: String): Cardinal; override;
     function    Ax25ParamsText: String; override;
 
   public
@@ -71,6 +74,9 @@ type
 
 const
   AxudpDefaultPort = 10093;
+  // NAT routers often forget a UDP port mapping after 30 s without traffic
+  AxudpDefaultKeepalive = 25;
+  AxudpMaxKeepalive = 3600;
 
 
 implementation
@@ -101,6 +107,7 @@ begin
   FParams.Host := '';
   FParams.RemotePort := AxudpDefaultPort;
   FParams.LocalPort := AxudpDefaultPort;
+  FParams.Keepalive := AxudpDefaultKeepalive;
   FParams.Ax25 := DefaultAx25ParamsText;
   FHasNewParams := false;
   FSocket := TAxudpSocket.Create;
@@ -130,6 +137,7 @@ begin
       HostEdit.Text := P.Host;
       RemotePortEdit.Text := IntToStr (P.RemotePort);
       LocalPortEdit.Text := IntToStr (P.LocalPort);
+      KeepaliveEdit.Text := IntToStr (P.Keepalive);
       ShowAx25Params (P.Ax25, Ax25Controls);
       Result := ShowModal;
       if (Result = mrOk) then begin
@@ -138,6 +146,9 @@ begin
         if (P.RemotePort < 1) or (P.RemotePort > 65535) then P.RemotePort := AxudpDefaultPort;
         P.LocalPort := StrToIntDef (Trim (LocalPortEdit.Text), AxudpDefaultPort);
         if (P.LocalPort < 1) or (P.LocalPort > 65535) then P.LocalPort := AxudpDefaultPort;
+        P.Keepalive := StrToIntDef (Trim (KeepaliveEdit.Text), P.Keepalive);
+        if (P.Keepalive < 0) then P.Keepalive := 0;
+        if (P.Keepalive > AxudpMaxKeepalive) then P.Keepalive := AxudpMaxKeepalive;
         P.Ax25 := ReadAx25Params (Ax25Controls, P.Ax25);
         FNewParams := P;
         FHasNewParams := true;
@@ -196,6 +207,7 @@ begin
           if (Registry.ValueExists ('Host')) then P.Host := Registry.ReadString ('Host');
           if (Registry.ValueExists ('RemotePort')) then P.RemotePort := Registry.ReadInteger ('RemotePort');
           if (Registry.ValueExists ('LocalPort')) then P.LocalPort := Registry.ReadInteger ('LocalPort');
+          if (Registry.ValueExists ('Keepalive')) then P.Keepalive := Registry.ReadInteger ('Keepalive');
           if (Registry.ValueExists ('Parameters')) then P.Ax25 := Registry.ReadString ('Parameters');
         except
         end;
@@ -230,6 +242,7 @@ begin
         Registry.WriteString ('Host', FParams.Host);
         Registry.WriteInteger ('RemotePort', FParams.RemotePort);
         Registry.WriteInteger ('LocalPort', FParams.LocalPort);
+        Registry.WriteInteger ('Keepalive', FParams.Keepalive);
         Registry.WriteString ('Parameters', FParams.Ax25);
       except
       end;
@@ -287,6 +300,9 @@ begin
   aReadyText := Format ('%s:%d', [P.Host, P.RemotePort]);
   FLastHeard := GetTickCount;
   FLastResolve := FLastHeard;
+  FLastSent := FLastHeard;
+  // opens the port mapping of a router at once, so that connects can come in
+  if (P.Keepalive > 0) then FSocket.SendKeepalive;
   Result := true;
 end;
 
@@ -322,7 +338,33 @@ begin
     end;
   end;
   for N := 0 to aOutbox.Count - 1 do FSocket.Send (aOutbox[N]);
+  if (aOutbox.Count > 0) then FLastSent := Now;
   aOutbox.Clear;
+end;
+
+
+// Keepalive: an empty datagram after Keepalive seconds without any sent datagram. A NAT
+// router keeps the port mapping open with it, so that frames of the remote station still
+// reach Paxon while no link is up or a link is quiet.
+function    TAxudpDevice.TransportService (aNow: Cardinal; var aError: String): Cardinal;
+var
+  K: Cardinal;
+begin
+  CriticalSection.Enter;
+  try
+    K := FParams.Keepalive * 1000;
+  finally
+    CriticalSection.Leave;
+  end;
+  if (K = 0) then begin
+    Result := INFINITE;
+    exit;
+  end;
+  if (aNow - FLastSent >= K) then begin
+    FSocket.SendKeepalive;
+    FLastSent := aNow;
+  end;
+  Result := K - (aNow - FLastSent);
 end;
 
 

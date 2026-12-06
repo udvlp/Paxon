@@ -55,6 +55,9 @@ type
     function    TakeForeign: Boolean;
     // Sends one frame (without FCS; it is appended here).
     function    Send (const Frame: String): Boolean;
+    // Sends an empty datagram. It keeps the port mapping of a NAT router open; the remote
+    // station discards it as too short.
+    function    SendKeepalive: Boolean;
     // Reads one datagram. Returns false when none is waiting any more. Frame holds the frame
     // of the remote station; it is empty when the datagram was discarded (another sender, too
     // short, or a wrong FCS: BadFcs). Returning for every datagram lets the caller limit how
@@ -282,6 +285,17 @@ begin
   C := AxFcs (Frame, 1, Length (Frame));
   S := Frame + Chr (C and $FF) + Chr (C shr 8);
   Result := (sendto (FSocket, S[1], Length (S), 0, TSockAddr (FRemoteAddr), SizeOf (FRemoteAddr)) = Length (S));
+end;
+
+
+function    TAxudpSocket.SendKeepalive: Boolean;
+var
+  Dummy: Char;
+begin
+  Result := false;
+  if (FSocket = INVALID_SOCKET) then exit;
+  Dummy := #0;
+  Result := (sendto (FSocket, Dummy, 0, 0, TSockAddr (FRemoteAddr), SizeOf (FRemoteAddr)) = 0);
 end;
 
 

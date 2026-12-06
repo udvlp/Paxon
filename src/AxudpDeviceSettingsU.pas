@@ -38,6 +38,8 @@ type
     RemotePortEdit: TEdit;
     LocalPortLabel: TLabel;
     LocalPortEdit: TEdit;
+    KeepaliveLabel: TLabel;
+    KeepaliveEdit: TEdit;
     TabSheetAx25: TTabSheet;
     MaxFrameLabel: TLabel;
     RttLabel: TLabel;

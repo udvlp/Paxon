@@ -67,6 +67,16 @@ object AxudpDeviceSettingsForm: TAxudpDeviceSettingsForm
         FocusControl = LocalPortEdit
         Transparent = True
       end
+      object KeepaliveLabel: TLabel
+        Left = 12
+        Top = 138
+        Width = 355
+        Height = 13
+        AutoSize = False
+        Caption = '&Keepalive-Intervall in Sekunden (0 = aus)'
+        FocusControl = KeepaliveEdit
+        Transparent = True
+      end
       object HostEdit: TEdit
         Left = 12
         Top = 62
@@ -87,6 +97,13 @@ object AxudpDeviceSettingsForm: TAxudpDeviceSettingsForm
         Width = 80
         Height = 21
         TabOrder = 2
+      end
+      object KeepaliveEdit: TEdit
+        Left = 12
+        Top = 154
+        Width = 80
+        Height = 21
+        TabOrder = 3
       end
     end
     object TabSheetAx25: TTabSheet

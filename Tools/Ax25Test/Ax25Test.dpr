@@ -627,6 +627,11 @@ begin
     Check (Sock[1].Open ('localhost', 10193, 10194), 'socket B open ' + Sock[1].LastError);
     Events[0] := Sock[0].Event;
     Events[1] := Sock[1].Event;
+    // keepalive: an empty datagram arrives and is discarded without counting as a bad frame
+    Check (Sock[0].SendKeepalive, 'keepalive sent');
+    WaitForSingleObject (Events[1], 1000);
+    Check (Sock[1].Receive (Frame, Bad) and (Frame = '') and (not Bad), 'keepalive arrives and is discarded');
+    Check (not Sock[1].Receive (Frame, Bad), 'nothing else waiting');
     Data := MakeData (Size, 5);
     Got := '';
     Pos := 1;
