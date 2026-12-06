@@ -25,7 +25,7 @@ uses
   UnhandledExceptionU, MessageboxU, RicheditPaxonU, QueueU, SplashU, ConfigU,
   MyCallsU, FolderU, StationDatabaseU,
   SettingsU, Gauges, PanelUlfU,
-  TBXStatusBars, ShellApi;
+  StatusbarU, ShellApi;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -72,7 +72,7 @@ type
     ActionEditPaste: TAction;
     ActionEditDelete: TAction;
     ActionEditSelectAll: TAction;
-    Statusbar: TTBXStatusBar;
+    Statusbar: TPaxonStatusbar;
     ProgressLabel: TLabel;
     Progressbar: TGauge;
     MainMenuBar: TPaxonToolbar;
@@ -1270,7 +1270,6 @@ begin
     ClipMouse;
     ResizePanel2.ParentColor := true;
     ResizeDock2.Color := clNone;
-    ResizeDock2.BackgroundOnToolbars := true;
     MousePoint.X := MaxInt;
   end;
 end;

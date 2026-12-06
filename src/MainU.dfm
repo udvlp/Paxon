@@ -353,10 +353,9 @@ object MainWindow: TMainWindow
       Caption = 'Befehlsleiste'
       DockRow = 1
       Images = ImageList
-      ShowElementHints = True
       ParentShowHint = False
       ProcessShortCuts = True
-      ShowHint = False
+      ShowHint = True
       object TBItem1: TToolbarElement
         Action = ActionConnect
         DisplayMode = anImageAndText
@@ -392,7 +391,7 @@ object MainWindow: TMainWindow
       end
     end
   end
-  object Statusbar: TTBXStatusBar
+  object Statusbar: TPaxonStatusbar
     Left = 0
     Top = 280
     Width = 581
@@ -471,7 +470,6 @@ object MainWindow: TMainWindow
       end>
     ParentShowHint = False
     ShowHint = True
-    UseSystemFont = False
     object Progressbar: TGauge
       Left = 2
       Top = 4

@@ -75,7 +75,6 @@ Teil dieses Repositorys.
 | `src/Paxon.dpr`              | Projektdatei (Delphi 7), dazu `Paxon.dof` und `Paxon.cfg`          |
 | `src/Paxon.bpg`              | Projektgruppe: Programm und beide Sprach-DLLs                      |
 | `src/VCL/paxon/`             | Eigene Komponenten (`src/`) und das Paket `PaxonComponents.dpk`    |
-| `src/VCL/tbxthemes/`         | Gestaltungsschema Office XP und Statusleiste aus TBX (MIT-Lizenz)  |
 | `src/ENU/`, `src/FRA/`       | Quellen der Sprach-DLLs (englisch, französisch)                    |
 | `src/Resources/`             | Bitmaps, Icons, Bilder, RTF-Texte und das Anwendungsmanifest       |
 | `src/*.rc`, `src/MakeRes.cmd`| Ressourcenskripte und das Skript, das daraus die `.res` erzeugt    |
@@ -116,8 +115,8 @@ Wer nur das Programm von Hand übersetzt, legt vorher `Bin/` und `Temp/` an (dcc
 nicht), ruft in `src/` `dcc32 -B -Q Paxon.dpr` auf und kopiert `src/Font/Paxon.fon` neben
 `Paxon.exe`; ohne sie startet Paxon nicht.
 
-Für die Delphi-IDE enthält `src/VCL/paxon/PaxonComponents.dpk` die eigenen Komponenten und
-das TBX-Schema. Das Paket muss installiert sein, damit sich die Formulare im Designer öffnen
+Für die Delphi-IDE enthält `src/VCL/paxon/PaxonComponents.dpk` die eigenen Komponenten. Das
+Paket muss installiert sein, damit sich die Formulare im Designer öffnen
 lassen.
 
 **Ressourcen:** Die `.res`-Dateien liegen im Repository. Nach Änderungen an `src/*.rc` oder
@@ -166,12 +165,6 @@ Alle drei müssen übereinstimmen.
 ## Lizenz
 
 Paxon steht unter der **MIT-Lizenz**, siehe [LICENSE.md](LICENSE.md).
-
-Mitgelieferte Fremdkomponenten behalten ihre Lizenzen:
-
-* **TBX-Schema Office XP und Statusleiste:** Yury Plashenkov und weitere TBX-Autoren, MIT
-  (`src/VCL/tbxthemes/LICENSE`). `ToolbarU.pas` folgt beim Zeichnen den Regeln von TBX und nennt
-  das in seinem Kopf.
 
 Die Schnittstellen-Units `FlexnetApiU.pas` und `PGPApiU.pas` folgen den C-Headern von FlexNet
 (DK7WJ) bzw. der PGPsdk. `Ax25U.pas` bildet das Schicht-2-Verhalten von TheFirmware 2.7b

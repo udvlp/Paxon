@@ -8,27 +8,22 @@
 //  SPDX-License-Identifier: MIT
 //  PAXON is licensed under the MIT License; see LICENSE.md in the project root.
 //
-//  The drawing routines for items, bar frames, popup frames and
-//  dock background follow TBX.pas (TBX 2.5, Copyright 2001-2013 Alex A.
-//  Denisov and contributors, MIT license, see VCL\tbxthemes\LICENSE),
-//  so that the TBX theme fits unchanged.
-//
 
 
 unit ToolbarU;
 
 
-// Bars and menus for the main window.
+// Bars and menus of the main window.
 //
 //   TToolbarDock        Area at the top of the window or in a splitter bar; arranges the
 //                       bars in rows one below the other and adjusts its height.
-//   TPaxonToolbar       Command, menu or channel bar at a fixed position (not
-//                       movable); wrapping or chevron if there is not enough space.
-//   TToolbarElement     Button or menu item, can also be bound to an action;
+//   TPaxonToolbar       Command, menu or channel bar at a fixed position in a dock;
+//                       wrapping or chevron if there is not enough space.
+//   TToolbarElement     Button or menu item, can be bound to an action;
 //   TToolbarSubmenu  with subitems; TToolbarSeparator separator line.
 //   TToolbarPopupMenu   Context menu (Popup returns only after a selection).
 //
-// Drawing uses the TBX theme Office XP (TBXCore.CurrentTheme).
+// Drawing: ToolbarPaintU.
 
 
 interface
@@ -36,7 +31,7 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, ImgList, ActnList,
-  Menus, TBXThemes, TBXCore;
+  Menus, ToolbarPaintU;
 
 
 type
@@ -44,25 +39,21 @@ type
   TToolbarDock = class;
   TPaxonToolbar = class;
   TToolbarElement = class;
-  TToolbarPopupMenu = class;
 
 
   // What an item shows in a bar (in a menu always image and text)
   TToolbarDisplay = (anStandard,       // image, text only without image
-                     anImageAndText,
-                     anTextOnly,
-                     anImageOnly);
+                     anImageAndText);
 
   // Behaviour of a bar when its space is not sufficient
   TToolbarShrink = (lkChevron,       // surplus items behind a chevron
-                      lkWrap);      // items on several lines
+                    lkWrap);         // items on several lines
 
 
   TToolbarElementActionLink = class (TActionLink)
   protected
     FClient: TToolbarElement;
     procedure   AssignClient (AClient: TObject); override;
-    function    IsAutoCheckLinked: Boolean; virtual;
     function    IsCaptionLinked: Boolean; override;
     function    IsCheckedLinked: Boolean; override;
     function    IsEnabledLinked: Boolean; override;
@@ -72,7 +63,6 @@ type
     function    IsShortCutLinked: Boolean; override;
     function    IsVisibleLinked: Boolean; override;
     function    IsOnExecuteLinked: Boolean; override;
-    procedure   SetAutoCheck (Value: Boolean); override;
     procedure   SetCaption (const Value: String); override;
     procedure   SetChecked (Value: Boolean); override;
     procedure   SetEnabled (Value: Boolean); override;
@@ -89,8 +79,6 @@ type
   private
     FActionLink: TToolbarElementActionLink;
     FDisplayMode: TToolbarDisplay;
-    FAutoCheck: Boolean;
-    FToolbarImages: TCustomImageList;
     FCaption: String;
     FChecked: Boolean;
     FParentElement: TToolbarElement;
@@ -100,7 +88,6 @@ type
     FHint: String;
     FImageIndex: TImageIndex;
     FChildren: TList;
-    FRadioItem: Boolean;
     FShortCut: TShortCut;
     FVisible: Boolean;
     FRootOf: TComponent;      // bar or popup menu if this is its root
@@ -116,17 +103,14 @@ type
     function    IsOnClickStored: Boolean;
     function    IsShortCutStored: Boolean;
     function    IsVisibleStored: Boolean;
-    function    IsAutoCheckStored: Boolean;
     procedure   SetAction (Value: TBasicAction);
     procedure   SetDisplayMode (Value: TToolbarDisplay);
-    procedure   SetToolbarImages (Value: TCustomImageList);
     procedure   SetCaption (const Value: String);
     procedure   SetChecked (Value: Boolean);
     procedure   SetEnabled (Value: Boolean);
     procedure   SetBoldText (Value: Boolean);
     procedure   SetGroupIndex (Value: Integer);
     procedure   SetImageIndex (Value: TImageIndex);
-    procedure   SetRadioItem (Value: Boolean);
     procedure   SetShortCut (Value: TShortCut);
     procedure   SetVisible (Value: Boolean);
     procedure   DoActionChange (Sender: TObject);
@@ -146,7 +130,6 @@ type
     procedure   Add (Element: TToolbarElement);
     procedure   Insert (Index: Integer; Element: TToolbarElement);
     procedure   Remove (Element: TToolbarElement);
-    procedure   Clear;
     function    IndexOf (Element: TToolbarElement): Integer;
     procedure   Click; virtual;
     procedure   InitiateAction; virtual;
@@ -154,7 +137,6 @@ type
     function    IsSeparator: Boolean; virtual;
     function    TreeRoot: TToolbarElement;
     function    OwnerToolbar: TPaxonToolbar;
-    function    EffectiveImages: TCustomImageList;
     function    ShortcutLabel: String;
     function    AcceleratorChar: Char;
     property    Count: Integer read GetCount;
@@ -163,8 +145,6 @@ type
   published
     property    Action: TBasicAction read GetAction write SetAction;
     property    DisplayMode: TToolbarDisplay read FDisplayMode write SetDisplayMode default anStandard;
-    property    AutoCheck: Boolean read FAutoCheck write FAutoCheck stored IsAutoCheckStored default false;
-    property    ToolbarImages: TCustomImageList read FToolbarImages write SetToolbarImages;
     property    Caption: String read FCaption write SetCaption stored IsCaptionStored;
     property    Checked: Boolean read FChecked write SetChecked stored IsCheckedStored default false;
     property    Enabled: Boolean read FEnabled write SetEnabled stored IsEnabledStored default true;
@@ -172,7 +152,6 @@ type
     property    GroupIndex: Integer read FGroupIndex write SetGroupIndex default 0;
     property    Hint: String read FHint write FHint stored IsHintStored;
     property    ImageIndex: TImageIndex read FImageIndex write SetImageIndex stored IsImageIndexStored default -1;
-    property    RadioItem: Boolean read FRadioItem write SetRadioItem default false;
     property    ShortCut: TShortCut read FShortCut write SetShortCut stored IsShortCutStored default 0;
     property    Visible: Boolean read FVisible write SetVisible stored IsVisibleStored default true;
     property    OnClick: TNotifyEvent read FOnClick write FOnClick stored IsOnClickStored;
@@ -191,13 +170,12 @@ type
   end;
 
 
-  // How an item is drawn
+  // How the items of a bar or popup are drawn
   TElementView = record
-    ViewType: Integer;
-    IsToolbarStyle: Boolean;
+    Place: TItemPlace;
     ImageOverText: Boolean;
-    ToolbarImages: TCustomImageList;
-    PopupBorder: Integer;
+    Images: TCustomImageList;
+    PopupBorder: Integer;       // width of the image strip in menus
     HidePrefix: Boolean;
   end;
 
@@ -212,14 +190,9 @@ type
 
   TToolbarDock = class (TCustomControl)
   private
-    FBackgroundOnToolbars: Boolean;
     FArranging: Boolean;
-    procedure   SetBackgroundOnToolbars (Value: Boolean);
     procedure   CMColorChanged (var Message: TMessage); message CM_COLORCHANGED;
-    procedure   TBMGetEffectiveColor (var Message: TMessage); message TBM_GETEFFECTIVECOLOR;
-    procedure   TBMThemeChange (var Message: TMessage); message TBM_THEMECHANGE;
     procedure   WMEraseBkgnd (var Message: TWMEraseBkgnd); message WM_ERASEBKGND;
-    procedure   WMMove (var Message: TWMMove); message WM_MOVE;
   protected
     procedure   AlignControls (AControl: TControl; var Rect: TRect); override;
     procedure   Loaded; override;
@@ -227,14 +200,9 @@ type
     procedure   Resize; override;
   public
     constructor Create (AOwner: TComponent); override;
-    destructor  Destroy; override;
     procedure   ArrangeElements;
-    procedure   DrawBackground (DC: HDC; const DrawRect: TRect);
     function    EffectiveColor: TColor;
-    function    UsingBackground: Boolean;
-    function    ToolbarCount: Integer;
   published
-    property    BackgroundOnToolbars: Boolean read FBackgroundOnToolbars write SetBackgroundOnToolbars default true;
     property    Color default clNone;
     property    Cursor;
     property    Visible;
@@ -252,13 +220,12 @@ type
     FChevronHot: Boolean;
     FChevronOpen: Boolean;
     FImageOverText: Boolean;
-    FToolbarImages: TCustomImageList;
-    FAssignedImagesLink: TChangeLink;
+    FImages: TCustomImageList;
+    FImagesLink: TChangeLink;
     FChevron: TRect;
     FDockRow: Integer;
     FPressedElement: TToolbarElement;
     FHotElement: TToolbarElement;
-    FShowElementHints: Boolean;
     FShrink: TToolbarShrink;
     FMenuBar: Boolean;
     FOpenElement: TToolbarElement;        // item whose popup is currently open
@@ -270,30 +237,23 @@ type
     FUpdateActions: Boolean;
     FHiddenElements: TList;              // items behind the chevron
     FRootElement: TToolbarElement;
-    FContentWidth, FContentHeight: Integer;   // most recently arranged content
-    procedure   ToolbarImagesChanged (Sender: TObject);
+    procedure   ImagesChanged (Sender: TObject);
     function    GetCurrentDock: TToolbarDock;
     procedure   SetImageOverText (Value: Boolean);
-    procedure   SetToolbarImages (Value: TCustomImageList);
+    procedure   SetImages (Value: TCustomImageList);
     procedure   SetDockRow (Value: Integer);
-    procedure   SetShowElementHints (Value: Boolean);
     procedure   SetShrink (Value: TToolbarShrink);
     procedure   SetMenuBar (Value: Boolean);
     procedure   SetStretch (Value: Boolean);
     procedure   CMHintShow (var Message: TCMHintShow); message CM_HINTSHOW;
     procedure   CMMouseLeave (var Message: TMessage); message CM_MOUSELEAVE;
     procedure   CMVisibleChanged (var Message: TMessage); message CM_VISIBLECHANGED;
-    procedure   TBMGetEffectiveColor (var Message: TMessage); message TBM_GETEFFECTIVECOLOR;
-    procedure   TBMGetViewType (var Message: TMessage); message TBM_GETVIEWTYPE;
-    procedure   TBMThemeChange (var Message: TMessage); message TBM_THEMECHANGE;
     procedure   WMEraseBkgnd (var Message: TWMEraseBkgnd); message WM_ERASEBKGND;
     procedure   WMNCCalcSize (var Message: TWMNCCalcSize); message WM_NCCALCSIZE;
     procedure   WMNCHitTest (var Message: TWMNCHitTest); message WM_NCHITTEST;
     procedure   WMNCPaint (var Message: TMessage); message WM_NCPAINT;
     function    CalculateLayout (LengthValue: Integer; ApplyLayout: Boolean): TPoint;
     procedure   SetElements;
-    procedure   ToolbarInfo (var TI: TTBXToolbarInfo);
-    procedure   PaintToolbarBackground (DC: HDC);
     procedure   DrawNC (Clip: HRGN);
   protected
     procedure   CreateParams (var Params: TCreateParams); override;
@@ -317,29 +277,23 @@ type
     function    ElementAt (const P: TPoint): TToolbarElement;
     function    ElementRect (Element: TToolbarElement): TRect;
     procedure   InvalidateElementArea (Element: TToolbarElement);
-    function    Docked: Boolean;
-    function    Embedded: Boolean;
     function    EffectiveColor: TColor;
-    function    ViewType: Integer;
-    function    NonClientBorders: TRect;             // non-client area (left, top, right, bottom)
+    function    NonClientBorder: Integer;
     function    ContentSize (LengthValue: Integer): TPoint;
     function    MinimumLength: Integer;
     procedure   ArrangeElements;
-    procedure   FitInto (WidthPx, FitHeight: Integer);
     function    IsShortCut (ShortcutKey: TShortCut): Boolean;
     function    OpenMenu (Element: TToolbarElement; ByKeyboard: Boolean): Boolean;
     procedure   KeyboardMode;
     function    SearchAccelerator (C: Char): TToolbarElement;
     function    ElementView: TElementView;
     property    CurrentDock: TToolbarDock read GetCurrentDock;
+    property    ImageOverText: Boolean read FImageOverText write SetImageOverText;
     property    Items: TToolbarElement read FRootElement;
   published
-    property    ImageOverText: Boolean read FImageOverText write SetImageOverText default false;
     property    Caption;
-    property    Color default clNone;
     property    DockRow: Integer read FDockRow write SetDockRow default 0;
-    property    ShowElementHints: Boolean read FShowElementHints write SetShowElementHints default false;
-    property    Images: TCustomImageList read FToolbarImages write SetToolbarImages;
+    property    Images: TCustomImageList read FImages write SetImages;
     property    Shrink: TToolbarShrink read FShrink write SetShrink default lkChevron;
     property    MenuBar: Boolean read FMenuBar write SetMenuBar default false;
     property    ParentShowHint;
@@ -353,9 +307,9 @@ type
 
   TToolbarPopupMenu = class (TComponent)
   private
-    FToolbarImages: TCustomImageList;
+    FImages: TCustomImageList;
     FRootElement: TToolbarElement;
-    procedure   SetToolbarImages (Value: TCustomImageList);
+    procedure   SetImages (Value: TCustomImageList);
   protected
     procedure   GetChildren (Proc: TGetChildProc; Root: TComponent); override;
     procedure   Notification (AComponent: TComponent; Operation: TOperation); override;
@@ -366,7 +320,7 @@ type
     procedure   Popup (X, Y: Integer);
     property    Items: TToolbarElement read FRootElement;
   published
-    property    Images: TCustomImageList read FToolbarImages write SetToolbarImages;
+    property    Images: TCustomImageList read FImages write SetImages;
   end;
 
 
@@ -377,11 +331,10 @@ implementation
 
 
 uses
-  MultiMon, MMSystem, TBXUtils, TBXStatusBars, ToolbarHelpU;
+  MultiMon, MMSystem;
 
 
 const
-  CS_DROPSHADOW = $00020000;
   SPI_GETKEYBOARDCUES = $100A;
   SPI_GETMENUSHOWDELAY_ = 106;
   ChevronSize = 13;
@@ -406,22 +359,21 @@ type
     FParentRect: TRect;           // screen: the item the popup belongs to
     FParentToolbarStyle: Boolean;
     FOpposite: Boolean;         // submenu to the left of the parent (deeper ones follow)
-    FViewType: Integer;
     FView: TElementView;
-    FDropShadows: TShadows;
+    FShadow: TPopupShadow;
     procedure   CMHintShow (var Message: TCMHintShow); message CM_HINTSHOW;
     procedure   WMEraseBkgnd (var Message: TWMEraseBkgnd); message WM_ERASEBKGND;
     procedure   WMMouseActivate (var Message: TWMMouseActivate); message WM_MOUSEACTIVATE;
     procedure   WMNCCalcSize (var Message: TWMNCCalcSize); message WM_NCCALCSIZE;
     procedure   WMNCPaint (var Message: TMessage); message WM_NCPAINT;
     procedure   WMTimer (var Message: TWMTimer); message WM_TIMER;
-    procedure   TBMGetViewType (var Message: TMessage); message TBM_GETVIEWTYPE;
   protected
     procedure   CreateParams (var Params: TCreateParams); override;
     procedure   Paint; override;
   public
     constructor Create (ALoop: TMenuLoop; AElementContent: TToolbarElement; AElements: TList); reintroduce;
     destructor  Destroy; override;
+    function    Border: TPoint;
     procedure   ArrangeElements;
     procedure   ShowPopup (const ParentBounds: TRect; AsSubmenu, ParentToolbarStyle: Boolean; X, Y: Integer);
     function    ElementIndexAt (const P: TPoint): Integer;
@@ -429,8 +381,6 @@ type
     procedure   InvalidateSlot (Index: Integer);
     function    IsSelectable (Index: Integer): Boolean;
     function    NextIndex (Index, StepDirection: Integer): Integer;
-    procedure   CreatePopupShadow;
-    procedure   DrawNC (DC: HDC);
   end;
 
 
@@ -439,7 +389,6 @@ type
   TMenuLoop = class
   private
     FOwnerToolbar: TPaxonToolbar;
-    FPopupMenu: TToolbarPopupMenu;
     FWindows: TList;
     FClick: TToolbarElement;
     FEndRequested: Boolean;
@@ -463,7 +412,7 @@ type
     procedure   SwitchToolbar (StepDirection: Integer);
     procedure   QuitLoop;
   public
-    constructor Create (AOwnerToolbar: TPaxonToolbar; APopupMenu: TToolbarPopupMenu; AOwningForm: TCustomForm);
+    constructor Create (AOwnerToolbar: TPaxonToolbar; AOwningForm: TCustomForm);
     destructor  Destroy; override;
     procedure   ExecuteLoop;
     procedure   OpenChevron;
@@ -474,7 +423,7 @@ type
 
 
   // Hooks into the window procedure of a form: Alt, F10 and Alt+letter
-  // for the menu bar and bars, application activation, system settings.
+  // for the menu bar and bars, system settings.
   TFormHook = class (TComponent)
   private
     FForm: TCustomForm;
@@ -488,6 +437,9 @@ type
     destructor  Destroy; override;
     function    MenuBarToolbar: TPaxonToolbar;
   end;
+
+
+  TControlAccess = class (TControl);
 
 
 var
@@ -583,14 +535,50 @@ end;
 
 
 function    KeyboardCuesOn: Boolean;
+var
+  B: BOOL;
 begin
-  result := GetSystemParametersInfoBool (SPI_GETKEYBOARDCUES, true);
+  B := true;
+  if (SystemParametersInfo (SPI_GETKEYBOARDCUES, 0, @B, 0)) then result := B else result := true;
 end;
 
 
 procedure   MenuSound (const Name: String);
 begin
   PlaySound (PChar(Name), 0, SND_ALIAS or SND_ASYNC or SND_NODEFAULT or SND_NOSTOP);
+end;
+
+
+// Text without prefix characters; index (1-based) of the underlined character in UnderlinePos
+// (0: none). '&&' becomes '&'.
+function    WithoutPrefix (const Text: String; var UnderlinePos: Integer): String;
+var
+  I: Integer;
+begin
+  result := '';
+  UnderlinePos := 0;
+  I := 1;
+  while (I <= Length (Text)) do begin
+    if (Text[I] = '&') and (I < Length (Text)) then begin
+      inc (I);
+      if (Text[I] <> '&') and (UnderlinePos = 0) then UnderlinePos := Length (result) + 1;
+    end;
+    result := result + Text[I];
+    inc (I);
+  end;
+end;
+
+
+// Width of a text without prefix characters in the DC's font
+function    TextWidthWithoutPrefix (DC: HDC; S: String): Integer;
+var
+  U: Integer;
+  SizeValue: TSize;
+begin
+  S := WithoutPrefix (S, U);
+  SizeValue.cx := 0;
+  GetTextExtentPoint32 (DC, PChar(S), Length (S), SizeValue);
+  result := SizeValue.cx;
 end;
 
 
@@ -606,10 +594,15 @@ begin
 end;
 
 
+function    IsToolbarStyle (const A: TElementView): Boolean;
+begin
+  result := A.Place in [plToolbar, plMenuBar];
+end;
+
+
 function    IsImageShown (E: TToolbarElement; const A: TElementView): Boolean;
 begin
-  result := (E.ImageIndex >= 0) and assigned (A.ToolbarImages) and (E.ImageIndex < A.ToolbarImages.Count) and
-            (E.DisplayMode in [anStandard, anImageAndText, anImageOnly]);
+  result := (E.ImageIndex >= 0) and assigned (A.Images) and (E.ImageIndex < A.Images.Count);
 end;
 
 
@@ -617,27 +610,20 @@ function    TextShown (E: TToolbarElement; const A: TElementView): Boolean;
 begin
   if (E.Caption = '') then begin
     result := false;
-  end else if (not A.IsToolbarStyle) then begin
-    result := true;
-  end else if (A.ImageOverText) then begin
+  end else if (not IsToolbarStyle (A)) or (A.ImageOverText) or (E.DisplayMode = anImageAndText) then begin
     // image above text always shows the text
     result := true;
   end else begin
-    case E.DisplayMode of
-      anImageAndText, anTextOnly: result := true;
-      anImageOnly: result := not IsImageShown (E, A);
-    else
-      result := not IsImageShown (E, A);
-    end;
+    result := not IsImageShown (E, A);
   end;
 end;
 
 
 function    ImageExtent (const A: TElementView): TSize;
 begin
-  if (assigned (A.ToolbarImages)) then begin
-    result.cx := A.ToolbarImages.Width;
-    result.cy := A.ToolbarImages.Height;
+  if (assigned (A.Images)) then begin
+    result.cx := A.Images.Width;
+    result.cy := A.Images.Height;
   end else begin
     result.cx := 0;
     result.cy := 0;
@@ -668,28 +654,26 @@ begin
 end;
 
 
-// Width of the image strip on the left in menus (like GetPopupMargin in TBX.pas)
-function    CalculatePopupBorder (ToolbarImages: TCustomImageList): Integer;
+// Width of the image strip on the left in menus
+function    CalculatePopupBorder (Images: TCustomImageList): Integer;
 var
   Sz: TSize;
   TM: TTextMetric;
   H, M2: Integer;
-  Margins: TTBXMargins;
 begin
   Sz.cx := 0;
   Sz.cy := 0;
-  if (assigned (ToolbarImages)) then begin
-    Sz.cx := ToolbarImages.Width;
-    Sz.cy := ToolbarImages.Height;
+  if (assigned (Images)) then begin
+    Sz.cx := Images.Width;
+    Sz.cy := Images.Height;
   end;
   if (Sz.cx = 0) or (Sz.cy = 0) then begin
     Sz.cx := 16;
     Sz.cy := 16;
   end;
-  StockBitmap1.Canvas.Font := ToolbarFont;
-  GetTextMetrics (StockBitmap1.Canvas.Handle, TM);
-  CurrentTheme.GetMargins (MID_MENUITEM, Margins);
-  M2 := Margins.TopHeight + Margins.BottomHeight;
+  MeasureCanvas.Font := ToolbarFont;
+  GetTextMetrics (MeasureCanvas.Handle, TM);
+  M2 := 2 * MenuItemMarginY;
   result := TM.tmHeight + TM.tmExternalLeading + M2;
   H := Sz.cy + M2;
   if (H > result) then result := H;
@@ -699,56 +683,52 @@ end;
 
 function    MeasureElement (Canvas: TCanvas; E: TToolbarElement; const A: TElementView): TPoint;
 var
-  Img: TSize;
-  ImageOnTop, WithText: Boolean;
+  Img, T: TSize;
+  WithText: Boolean;
   S: String;
   Flags: Cardinal;
-  T: TSize;
   TM: TTextMetric;
-  Margins: TTBXMargins;
-  SZ: Integer;
 begin
 
   if (E.IsSeparator) then begin
-    if (A.IsToolbarStyle) then SZ := CurrentTheme.TlbrSeparatorSize else SZ := CurrentTheme.MenuSeparatorSize;
-    // if the theme gives no value: menus 10 (Office 2000), bars 6
-    if (SZ < 0) then begin
-      if (A.IsToolbarStyle) then SZ := 6 else SZ := 10;
-    end;
-    if (A.IsToolbarStyle) then result := Point (SZ, SZ) else result := Point (0, SZ);
+    if (IsToolbarStyle (A)) then result := Point (ToolbarSeparatorWidth, ToolbarSeparatorWidth)
+    else result := Point (0, MenuSeparatorHeight);
     exit;
   end;
 
-  if (IsImageShown (E, A)) then Img := ImageExtent (A) else Img := ImageExtent (A);
+  Img := ImageExtent (A);
   if (Img.cx <= 0) or (Img.cy <= 0) then begin
     Img.cx := 0;
     Img.cy := 0;
   end;
 
-  ImageOnTop := A.ImageOverText;
   WithText := TextShown (E, A);
   SelectFont (Canvas, E);
 
   if (WithText) then begin
-    if (A.IsToolbarStyle) then S := ToolbarCaption (E.Caption) else S := E.Caption;
-    if (not A.IsToolbarStyle) then Flags := DT_SINGLELINE else Flags := 0;
+    if (IsToolbarStyle (A)) then begin
+      S := ToolbarCaption (E.Caption);
+      Flags := 0;
+    end else begin
+      S := E.Caption;
+      Flags := DT_SINGLELINE;
+    end;
     T := CalcTextSize (Canvas, S, Flags);
   end else begin
     T.cx := 0;
     T.cy := 0;
   end;
 
-  if (A.IsToolbarStyle) then begin
+  if (IsToolbarStyle (A)) then begin
 
     result.X := 6;
     result.Y := 6;
     if (WithText) then begin
-      inc (result.X, T.cx);
+      inc (result.X, T.cx + 4);
       inc (result.Y, T.cy);
-      inc (result.X, 4);
     end;
     if (IsImageShown (E, A)) and (Img.cx > 0) then begin
-      if (not ImageOnTop) then begin
+      if (not A.ImageOverText) then begin
         inc (result.X, Img.cx + 1);
         if (result.Y < Img.cy + 6) then result.Y := Img.cy + 6;
       end else begin
@@ -765,13 +745,10 @@ begin
     result.Y := T.cy;
     if (Img.cy = 0) then Img.cy := 16;
     if (result.Y < Img.cy) then result.Y := Img.cy;
-    CurrentTheme.GetMargins (MID_MENUITEM, Margins);
-    inc (result.X, Margins.LeftWidth + Margins.RightWidth);
-    inc (result.Y, Margins.TopHeight + Margins.BottomHeight);
-    inc (result.X, A.PopupBorder + CurrentTheme.MenuImageTextSpace +
-                   CurrentTheme.MenuLeftCaptionMargin + CurrentTheme.MenuRightCaptionMargin);
+    inc (result.X, 2 * MenuItemMarginX + A.PopupBorder + MenuImageTextSpace + 2 * MenuCaptionMargin);
+    inc (result.Y, 2 * MenuItemMarginY);
     S := E.ShortcutLabel;
-    if (S <> '') then inc (result.X, (result.Y - 6) + GetTextWidth (Canvas.Handle, S, true));
+    if (S <> '') then inc (result.X, (result.Y - 6) + TextWidthWithoutPrefix (Canvas.Handle, S));
     inc (result.X, result.Y);
 
   end;
@@ -779,94 +756,59 @@ begin
 end;
 
 
-procedure   DrawSeparatorLine (Canvas: TCanvas; const A: TElementView; const R: TRect);
-var
-  Info: TTBXItemInfo;
-  IsHorizontal: Boolean;
-begin
-  FillChar (Info, SizeOf (Info), 0);
-  Info.ViewType := A.ViewType;
-  if (A.IsToolbarStyle) then Info.ItemOptions := IO_TOOLBARSTYLE;
-  Info.Enabled := true;
-  if (not A.IsToolbarStyle) then Info.PopupMargin := A.PopupBorder;
-  IsHorizontal := not A.IsToolbarStyle;
-  CurrentTheme.PaintSeparator (Canvas, R, Info, IsHorizontal, false);
-end;
-
-
-// Draws an item (like TTBXItemViewer.Paint in TBX.pas, without split buttons).
-// The area starts at (0,0); PaintElement moves the origin beforehand.
+// Draws an item. The area starts at (0,0); PaintElement moves the origin beforehand.
 procedure   DrawElementInner (Canvas: TCanvas; E: TToolbarElement; const A: TElementView;
-                                  const AreaRect: TRect; IsHot, KeyboardHot, IsPressed, PopupOpen: Boolean);
-const
-  CToolbarStyle: array [Boolean] of Integer = (0, IO_TOOLBARSTYLE);
-  CSubmenuItem: array [Boolean] of Integer = (0, IO_SUBMENUITEM);
-  CAppActive: array [Boolean] of Integer = (0, IO_APPACTIVE);
+                              const AreaRect: TRect; IsHot, KeyboardHot, IsPressed, PopupOpen: Boolean);
 var
-  Info: TTBXItemInfo;
+  Info: TItemInfo;
   R, TextR, ImageR: TRect;
-  Img: TSize;
-  HasImage, WithText, ImageOnTop: Boolean;
+  Img, T: TSize;
+  HasImage, WithText, ToolbarStyle: Boolean;
   S: String;
   Flags: Cardinal;
-  T: TSize;
   TM: TTextMetric;
-  Margins: TTBXMargins;
+  MarginBottom: Integer;
   C: TColor;
 begin
 
+  ToolbarStyle := IsToolbarStyle (A);
+
   if (E.IsSeparator) then begin
-    DrawSeparatorLine (Canvas, A, AreaRect);
+    DrawSeparator (Canvas.Handle, AreaRect, A.Place, A.PopupBorder);
     exit;
   end;
 
   HasImage := IsImageShown (E, A);
-  if (HasImage) then Img := ImageExtent (A) else begin
-    Img.cx := 0;
-    Img.cy := 0;
-  end;
-  if (Img.cx <= 0) or (Img.cy <= 0) then begin
+  if (HasImage) then Img := ImageExtent (A);
+  if (not HasImage) or (Img.cx <= 0) or (Img.cy <= 0) then begin
     HasImage := false;
     Img.cx := 0;
     Img.cy := 0;
   end;
 
-  FillChar (Info, SizeOf (Info), 0);
-  Info.ViewType := A.ViewType;
-  Info.ItemOptions := CToolbarStyle[A.IsToolbarStyle] or CSubmenuItem[E.IsSubmenu and (E.Count > 0) or E.IsSubmenu] or
-                      CAppActive[Application.Active];
+  Info.Place := A.Place;
   Info.Enabled := E.Enabled;
+  Info.Checked := E.Checked;
   Info.Pushed := IsPressed;
-  Info.Selected := E.Checked;
-  Info.ImageShown := HasImage;
-  Info.ImageWidth := Img.cx;
-  Info.ImageHeight := Img.cy;
-  // as in TBX: disabled items only show the keyboard selection
-  if (IsHot) or (KeyboardHot) then begin
-    if (not Info.Enabled) and (not IsHot) then begin
-      Info.HoverKind := hkKeyboardHover;
-    end else if (Info.Enabled) then begin
-      Info.HoverKind := hkMouseHover;
-    end else begin
-      Info.HoverKind := hkNone;
-    end;
-  end else begin
-    Info.HoverKind := hkNone;
-  end;
-  Info.IsPopupParent := A.IsToolbarStyle and PopupOpen;
+  Info.PopupParent := ToolbarStyle and PopupOpen;
+  Info.Submenu := E.IsSubmenu;
   Info.PopupMargin := A.PopupBorder;
-
-  ImageOnTop := A.ImageOverText;
+  // disabled items only show the keyboard selection
+  Info.Hover := hvNone;
+  if (IsHot) or (KeyboardHot) then begin
+    if (Info.Enabled) then Info.Hover := hvMouse
+    else if (not IsHot) then Info.Hover := hvKeyboard;
+  end;
 
   SelectFont (Canvas, E);
-  Canvas.Font.Color := CurrentTheme.GetItemTextColor (Info);
-  C := Canvas.Font.Color;
+  C := ItemTextColor (Info);
+  Canvas.Font.Color := C;
 
   if (A.HidePrefix) then Flags := DT_HIDEPREFIX else Flags := 0;
   WithText := TextShown (E, A);
   if (WithText) then begin
-    if (A.IsToolbarStyle) then S := ToolbarCaption (E.Caption) else S := E.Caption;
-    if (not A.IsToolbarStyle) then Flags := Flags or DT_SINGLELINE;
+    if (ToolbarStyle) then S := ToolbarCaption (E.Caption) else S := E.Caption;
+    if (not ToolbarStyle) then Flags := Flags or DT_SINGLELINE;
     T := CalcTextSize (Canvas, S, Flags);
   end else begin
     S := '';
@@ -875,25 +817,23 @@ begin
   end;
 
   R := AreaRect;
-  if (A.IsToolbarStyle) then begin
-    CurrentTheme.GetMargins (MID_TOOLBARITEM, Margins);
-    CurrentTheme.PaintButton (Canvas, R, Info);
+  if (ToolbarStyle) then begin
+    DrawToolbarButton (Canvas, R, Info);
+    InflateRect (R, -ToolbarItemMargin, -ToolbarItemMargin);
+    MarginBottom := ToolbarItemMargin;
   end else begin
-    CurrentTheme.GetMargins (MID_MENUITEM, Margins);
-    CurrentTheme.PaintMenuItem (Canvas, R, Info);
+    DrawMenuItem (Canvas, R, Info);
+    InflateRect (R, -MenuItemMarginX, -MenuItemMarginY);
+    MarginBottom := MenuItemMarginY;
   end;
-  inc (R.Left, Margins.LeftWidth);
-  dec (R.Right, Margins.RightWidth);
-  inc (R.Top, Margins.TopHeight);
-  dec (R.Bottom, Margins.BottomHeight);
 
   // Text
   if (WithText) then begin
-    if (A.IsToolbarStyle) then begin
+    if (ToolbarStyle) then begin
       TextR := R;
       Flags := Flags or DT_CENTER or DT_VCENTER;
       if (HasImage) then begin
-        if (not ImageOnTop) then begin
+        if (not A.ImageOverText) then begin
           inc (TextR.Left, Img.cx + 3);
           TextR.Top := (TextR.Top + TextR.Bottom - T.cy) div 2;
           TextR.Bottom := TextR.Top + T.cy;
@@ -914,44 +854,42 @@ begin
         TextR.Right := TextR.Left + T.cx;
         TextR.Bottom := TextR.Top + T.cy;
       end;
-      Canvas.Font.Color := C;
-      CurrentTheme.PaintCaption (Canvas, TextR, Info, S, Flags, false);
     end else begin
       Flags := DT_LEFT or DT_VCENTER or Flags;
       GetTextMetrics (Canvas.Handle, TM);
       TextR := R;
-      inc (TextR.Left, Info.PopupMargin + CurrentTheme.MenuImageTextSpace + CurrentTheme.MenuLeftCaptionMargin);
-      if ((TextR.Bottom - TextR.Top) - (TM.tmHeight + TM.tmExternalLeading) = Margins.BottomHeight) then dec (TextR.Bottom);
+      inc (TextR.Left, A.PopupBorder + MenuImageTextSpace + MenuCaptionMargin);
+      if ((TextR.Bottom - TextR.Top) - (TM.tmHeight + TM.tmExternalLeading) = MarginBottom) then dec (TextR.Bottom);
       inc (TextR.Top, TM.tmExternalLeading);
       TextR.Right := TextR.Left + T.cx;
-      Canvas.Font.Color := C;
-      CurrentTheme.PaintCaption (Canvas, TextR, Info, S, Flags, false);
     end;
+    Canvas.Font.Color := C;
+    DrawItemText (Canvas, TextR, S, Flags);
   end;
 
   // Shortcut (menus only)
-  if (not A.IsToolbarStyle) then begin
+  if (not ToolbarStyle) then begin
     S := E.ShortcutLabel;
     if (S <> '') then begin
       GetTextMetrics (Canvas.Handle, TM);
       TextR := R;
-      TextR.Left := TextR.Right - (TextR.Bottom - TextR.Top) - GetTextWidth (Canvas.Handle, S, true);
-      if ((TextR.Bottom - TextR.Top) - (TM.tmHeight + TM.tmExternalLeading) = Margins.BottomHeight) then dec (TextR.Bottom);
+      TextR.Left := TextR.Right - (TextR.Bottom - TextR.Top) - TextWidthWithoutPrefix (Canvas.Handle, S);
+      if ((TextR.Bottom - TextR.Top) - (TM.tmHeight + TM.tmExternalLeading) = MarginBottom) then dec (TextR.Bottom);
       inc (TextR.Top, TM.tmExternalLeading);
       Canvas.Font.Color := C;
-      CurrentTheme.PaintCaption (Canvas, TextR, Info, S, DT_LEFT or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX, false);
+      DrawItemText (Canvas, TextR, S, DT_LEFT or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX);
     end;
   end;
 
   // Image or check mark
-  if (HasImage) or ((not A.IsToolbarStyle) and E.Checked) then begin
+  if (HasImage) or ((not ToolbarStyle) and E.Checked) then begin
     ImageR := R;
-    if (A.IsToolbarStyle) then begin
-      if (not ImageOnTop) then begin
-        ImageR.Right := ImageR.Left + Img.cx + Margins.LeftWidth;
+    if (ToolbarStyle) then begin
+      if (not A.ImageOverText) then begin
+        ImageR.Right := ImageR.Left + Img.cx + ToolbarItemMargin;
       end else begin
         ImageR.Top := (ImageR.Top + ImageR.Bottom - Img.cy - 2 - T.cy) div 2;
-        ImageR.Bottom := ImageR.Top + Img.cy + Margins.TopHeight;
+        ImageR.Bottom := ImageR.Top + Img.cy + ToolbarItemMargin;
       end;
     end else begin
       ImageR.Right := ImageR.Left + AreaRect.Bottom - AreaRect.Top;
@@ -961,21 +899,19 @@ begin
       ImageR.Top := ImageR.Top + ((ImageR.Bottom - ImageR.Top) - Img.cy) div 2;
       ImageR.Right := ImageR.Left + Img.cx;
       ImageR.Bottom := ImageR.Top + Img.cy;
-      CurrentTheme.PaintImage (Canvas, ImageR, Info, A.ToolbarImages, E.ImageIndex);
+      DrawItemImage (Canvas, ImageR, Info, A.Images, E.ImageIndex);
     end else begin
-      if (E.RadioItem) then Info.ItemOptions := Info.ItemOptions or IO_RADIO;
-      CurrentTheme.PaintCheckMark (Canvas, ImageR, Info);
+      DrawCheckMark (Canvas, ImageR, Info);
     end;
   end;
 
 end;
 
 
-// Origin at the top left corner of the item,
-// clipped to the item, brush origin adjusted. The themes expect
-// rectangles starting at (0,0) and partly calculate without R.Left/R.Top.
+// Origin at the top left corner of the item, clipped to the item, brush origin
+// adjusted: the drawing routines expect rectangles starting at (0,0).
 procedure   PaintElement (Canvas: TCanvas; E: TToolbarElement; const A: TElementView;
-                             const AreaRect: TRect; IsHot, KeyboardHot, IsPressed, PopupOpen: Boolean);
+                          const AreaRect: TRect; IsHot, KeyboardHot, IsPressed, PopupOpen: Boolean);
 var
   DC: HDC;
   Marker: Integer;
@@ -991,7 +927,7 @@ begin
     SetWindowOrgEx (DC, Org.X - AreaRect.Left, Org.Y - AreaRect.Top, nil);
     if (GetWindowOrgEx (DC, Org)) then SetBrushOrgEx (DC, -Org.X, -Org.Y, nil);
     DrawElementInner (Canvas, E, A, Rect (0, 0, AreaRect.Right - AreaRect.Left, AreaRect.Bottom - AreaRect.Top),
-                          IsHot, KeyboardHot, IsPressed, PopupOpen);
+                      IsHot, KeyboardHot, IsPressed, PopupOpen);
   finally
     Canvas.Refresh;
     RestoreDC (DC, Marker);
@@ -1007,12 +943,6 @@ end;
 procedure   TToolbarElementActionLink.AssignClient (AClient: TObject);
 begin
   FClient := AClient as TToolbarElement;
-end;
-
-
-function    TToolbarElementActionLink.IsAutoCheckLinked: Boolean;
-begin
-  result := FClient.AutoCheck = (Action as TCustomAction).AutoCheck;
 end;
 
 
@@ -1067,12 +997,6 @@ end;
 function    TToolbarElementActionLink.IsOnExecuteLinked: Boolean;
 begin
   result := inherited IsOnExecuteLinked and (@FClient.OnClick = @Action.OnExecute);
-end;
-
-
-procedure   TToolbarElementActionLink.SetAutoCheck (Value: Boolean);
-begin
-  if (IsAutoCheckLinked) then FClient.AutoCheck := Value;
 end;
 
 
@@ -1213,14 +1137,6 @@ begin
 end;
 
 
-procedure   TToolbarElement.Clear;
-var
-  I: Integer;
-begin
-  for I := FChildren.Count - 1 downto 0 do TToolbarElement(FChildren[I]).Free;
-end;
-
-
 function    TToolbarElement.IndexOf (Element: TToolbarElement): Integer;
 begin
   result := FChildren.IndexOf (Element);
@@ -1240,31 +1156,6 @@ var
 begin
   W := TreeRoot;
   if (W.FRootOf is TPaxonToolbar) then result := TPaxonToolbar(W.FRootOf) else result := nil;
-end;
-
-
-function    TToolbarElement.EffectiveImages: TCustomImageList;
-var
-  E: TToolbarElement;
-begin
-  // Images of the parent items, otherwise of the bar or popup menu
-  result := nil;
-  E := FParentElement;
-  while (assigned (E)) do begin
-    if (assigned (E.FToolbarImages)) then begin
-      result := E.FToolbarImages;
-      exit;
-    end;
-    if (E.FRootOf is TPaxonToolbar) then begin
-      result := TPaxonToolbar(E.FRootOf).Images;
-      exit;
-    end;
-    if (E.FRootOf is TToolbarPopupMenu) then begin
-      result := TToolbarPopupMenu(E.FRootOf).Images;
-      exit;
-    end;
-    E := E.FParentElement;
-  end;
 end;
 
 
@@ -1307,6 +1198,7 @@ begin
 end;
 
 
+// Items with the same GroupIndex behave like radio buttons
 procedure   TToolbarElement.DeselectGroup;
 var
   I: Integer;
@@ -1323,10 +1215,6 @@ end;
 procedure   TToolbarElement.Click;
 begin
   if (not FEnabled) then exit;
-  if (FAutoCheck) and not (assigned (FActionLink) and (FActionLink.Action is TCustomAction) and
-                           TCustomAction(FActionLink.Action).AutoCheck) then begin
-    if (FGroupIndex <> 0) then Checked := true else Checked := not FChecked;
-  end;
   if (assigned (FOnClick)) and ((Action = nil) or (@FOnClick <> @Action.OnExecute)) then begin
     FOnClick (self);
   end else if (not (csDesigning in ComponentState)) and (assigned (FActionLink)) then begin
@@ -1372,7 +1260,6 @@ end;
 procedure   TToolbarElement.ActionChange (Sender: TObject; CheckDefaults: Boolean);
 begin
   if (Sender is TCustomAction) then with TCustomAction(Sender) do begin
-    if (not CheckDefaults) or (self.AutoCheck = false) then self.AutoCheck := AutoCheck;
     if (not CheckDefaults) or (self.Caption = '') then self.Caption := Caption;
     if (not CheckDefaults) or (self.Checked = false) then self.Checked := Checked;
     if (not CheckDefaults) or (self.Enabled = true) then self.Enabled := Enabled;
@@ -1389,16 +1276,7 @@ end;
 procedure   TToolbarElement.Notification (AComponent: TComponent; Operation: TOperation);
 begin
   inherited Notification (AComponent, Operation);
-  if (Operation = opRemove) then begin
-    if (AComponent = Action) then Action := nil;
-    if (AComponent = FToolbarImages) then FToolbarImages := nil;
-  end;
-end;
-
-
-function    TToolbarElement.IsAutoCheckStored: Boolean;
-begin
-  result := (FActionLink = nil) or not FActionLink.IsAutoCheckLinked;
+  if (Operation = opRemove) and (AComponent = Action) then Action := nil;
 end;
 
 
@@ -1459,16 +1337,6 @@ begin
 end;
 
 
-procedure   TToolbarElement.SetToolbarImages (Value: TCustomImageList);
-begin
-  if (FToolbarImages <> Value) then begin
-    FToolbarImages := Value;
-    if (assigned (Value)) then Value.FreeNotification (self);
-    SignalChange (true);
-  end;
-end;
-
-
 procedure   TToolbarElement.SetCaption (const Value: String);
 begin
   if (FCaption <> Value) then begin
@@ -1520,15 +1388,6 @@ begin
   if (FImageIndex <> Value) then begin
     FImageIndex := Value;
     SignalChange (true);
-  end;
-end;
-
-
-procedure   TToolbarElement.SetRadioItem (Value: Boolean);
-begin
-  if (FRadioItem <> Value) then begin
-    FRadioItem := Value;
-    SignalChange (false);
   end;
 end;
 
@@ -1620,74 +1479,28 @@ constructor TToolbarDock.Create (AOwner: TComponent);
 begin
   inherited Create (AOwner);
   ControlStyle := ControlStyle + [csAcceptsControls] - [csOpaque];
-  FBackgroundOnToolbars := true;
   Color := clNone;
   Align := alTop;
   Height := 9;
-  AddThemeNotification (self);
 end;
 
 
-destructor  TToolbarDock.Destroy;
-begin
-  RemoveThemeNotification (self);
-  inherited Destroy;
-end;
-
-
-procedure   TToolbarDock.SetBackgroundOnToolbars (Value: Boolean);
-begin
-  if (FBackgroundOnToolbars <> Value) then begin
-    FBackgroundOnToolbars := Value;
-    if (HandleAllocated) then RedrawWindow (Handle, nil, 0, RDW_FRAME or RDW_INVALIDATE or RDW_ERASE or RDW_ALLCHILDREN);
-  end;
-end;
-
-
+// own color, otherwise that of the parent
 function    TToolbarDock.EffectiveColor: TColor;
 begin
   if (Color <> clNone) then begin
     result := Color;
   end else if (assigned (Parent)) then begin
-    result := GetEffectiveColor (Parent);
+    result := TControlAccess(Parent).Color;
   end else begin
     result := clBtnFace;
   end;
 end;
 
 
-function    TToolbarDock.UsingBackground: Boolean;
-begin
-  result := (Color = clNone) and CurrentTheme.PaintDockBackground;
-end;
-
-
-procedure   TToolbarDock.DrawBackground (DC: HDC; const DrawRect: TRect);
-var
-  Canvas: TCanvas;
-  R: TRect;
-begin
-  if (UsingBackground) then begin
-    Canvas := TCanvas.Create;
-    try
-      Canvas.Handle := DC;
-      R := BoundsRect;
-      // The theme receives the position of the dock via PenPos (as in TBX)
-      Canvas.MoveTo (Integer(PointToSmallPoint (R.TopLeft)), Integer(PointToSmallPoint (R.BottomRight)));
-      CurrentTheme.PaintDock (Canvas, ClientRect, DrawRect, DP_TOP);
-    finally
-      Canvas.Handle := 0;
-      Canvas.Free;
-    end;
-  end else begin
-    FillRectEx (DC, DrawRect, EffectiveColor);
-  end;
-end;
-
-
 procedure   TToolbarDock.WMEraseBkgnd (var Message: TWMEraseBkgnd);
 begin
-  DrawBackground (Message.DC, ClientRect);
+  FillRectEx (Message.DC, ClientRect, EffectiveColor);
   Message.Result := 1;
 end;
 
@@ -1702,36 +1515,11 @@ begin
 end;
 
 
-procedure   TToolbarDock.WMMove (var Message: TWMMove);
-begin
-  inherited;
-  // Background gradients depend on the position
-  if (UsingBackground) and (HandleAllocated) then begin
-    RedrawWindow (Handle, nil, 0, RDW_INVALIDATE or RDW_ERASE or RDW_ALLCHILDREN or RDW_FRAME);
-  end;
-end;
-
-
+// the frames of the bars show the color of the dock
 procedure   TToolbarDock.CMColorChanged (var Message: TMessage);
 begin
   inherited;
   if (HandleAllocated) then RedrawWindow (Handle, nil, 0, RDW_FRAME or RDW_INVALIDATE or RDW_ERASE or RDW_ALLCHILDREN);
-end;
-
-
-procedure   TToolbarDock.TBMGetEffectiveColor (var Message: TMessage);
-begin
-  Message.WParam := EffectiveColor;
-  Message.Result := 1;
-end;
-
-
-procedure   TToolbarDock.TBMThemeChange (var Message: TMessage);
-begin
-  if (Message.WParam = TSC_AFTERVIEWCHANGE) then begin
-    ArrangeElements;
-    if (HandleAllocated) then RedrawWindow (Handle, nil, 0, RDW_FRAME or RDW_INVALIDATE or RDW_ERASE or RDW_ALLCHILDREN);
-  end;
 end;
 
 
@@ -1746,9 +1534,6 @@ procedure   TToolbarDock.Resize;
 begin
   inherited Resize;
   ArrangeElements;
-  if (UsingBackground) and (HandleAllocated) then begin
-    RedrawWindow (Handle, nil, 0, RDW_INVALIDATE or RDW_ERASE or RDW_ALLCHILDREN or RDW_FRAME);
-  end;
 end;
 
 
@@ -1756,17 +1541,6 @@ procedure   TToolbarDock.AlignControls (AControl: TControl; var Rect: TRect);
 begin
   // The bars are arranged by ArrangeElements, not by the VCL
   ArrangeElements;
-end;
-
-
-function    TToolbarDock.ToolbarCount: Integer;
-var
-  I: Integer;
-begin
-  result := 0;
-  for I := 0 to ControlCount - 1 do begin
-    if (Controls[I] is TPaxonToolbar) and (Controls[I].Visible) then inc (result);
-  end;
 end;
 
 
@@ -1898,14 +1672,12 @@ begin
   ControlStyle := ControlStyle + [csCaptureMouse, csClickEvents, csDoubleClicks] - [csOpaque, csAcceptsControls];
   FRootElement := TToolbarElement.Create (nil);
   FRootElement.FRootOf := self;
-  FAssignedImagesLink := TChangeLink.Create;
-  FAssignedImagesLink.OnChange := ToolbarImagesChanged;
+  FImagesLink := TChangeLink.Create;
+  FImagesLink.OnChange := ImagesChanged;
   FHiddenElements := TList.Create;
   FUpdateActions := true;
-  Color := clNone;
   Width := 23;
   Height := 22;
-  AddThemeNotification (self);
   RegisterToolbar (self);
 end;
 
@@ -1914,12 +1686,11 @@ destructor  TPaxonToolbar.Destroy;
 var
   H: TFormHook;
 begin
-  RemoveThemeNotification (self);
   H := HookFor (OwnerFormOf (self), false);
   if (assigned (H)) then H.FToolbars.Remove (self);
   FreeAndNil (FRootElement);
   FreeAndNil (FHiddenElements);
-  FreeAndNil (FAssignedImagesLink);
+  FreeAndNil (FImagesLink);
   inherited Destroy;
 end;
 
@@ -1934,7 +1705,6 @@ end;
 procedure   TPaxonToolbar.Loaded;
 begin
   inherited Loaded;
-  if (FShowElementHints) then ShowHint := true;
   RegisterToolbar (self);
   ArrangeElements;
 end;
@@ -1955,9 +1725,7 @@ end;
 procedure   TPaxonToolbar.Notification (AComponent: TComponent; Operation: TOperation);
 begin
   inherited Notification (AComponent, Operation);
-  if (Operation = opRemove) then begin
-    if (AComponent = FToolbarImages) then Images := nil;
-  end;
+  if (Operation = opRemove) and (AComponent = FImages) then Images := nil;
 end;
 
 
@@ -1983,71 +1751,33 @@ begin
 end;
 
 
-function    TPaxonToolbar.Docked: Boolean;
-begin
-  result := Parent is TToolbarDock;
-end;
-
-
-function    TPaxonToolbar.Embedded: Boolean;
-begin
-  result := not Docked;
-end;
-
-
-function    TPaxonToolbar.ViewType: Integer;
-begin
-  if (FMenuBar) then result := TVT_MENUBAR else result := TVT_NORMALTOOLBAR;
-  if (Embedded) then result := result or TVT_EMBEDDED;
-end;
-
-
 function    TPaxonToolbar.EffectiveColor: TColor;
 begin
-  if (Color <> clNone) then begin
-    result := Color;
-  end else if (Embedded) and (assigned (Parent)) then begin
-    result := GetEffectiveColor (Parent);
-  end else begin
-    result := CurrentTheme.GetViewColor (ViewType);
-  end;
+  result := BarColor (FMenuBar);
 end;
 
 
-function    TPaxonToolbar.NonClientBorders: TRect;
-var
-  B: TPoint;
+// Width of the frame in the non-client area (only in a dock)
+function    TPaxonToolbar.NonClientBorder: Integer;
 begin
-  result := Rect (0, 0, 0, 0);
-  if (Docked) then begin
-    CurrentTheme.GetViewBorder (ViewType, B);
-    result := Rect (B.X, B.Y, B.X, B.Y);
-  end;
+  if (Parent is TToolbarDock) then result := ToolbarBorder else result := 0;
 end;
 
 
 function    TPaxonToolbar.MinimumLength: Integer;
 var
-  R: TRect;
-  M: TTBXMargins;
   I, A: Integer;
   G: TPoint;
   ElemView: TElementView;
 begin
-  R := NonClientBorders;
-  CurrentTheme.GetViewMargins (ViewType, M);
-  result := R.Left + R.Right + M.LeftWidth + M.RightWidth;
+  result := 2 * NonClientBorder;
   if (FShrink = lkWrap) then begin
     // widest item
-    FillChar (ElemView, SizeOf (ElemView), 0);
-    ElemView.ViewType := ViewType;
-    ElemView.IsToolbarStyle := true;
-    ElemView.ImageOverText := FImageOverText;
-    ElemView.ToolbarImages := FToolbarImages;
+    ElemView := ElementView;
     A := 0;
     for I := 0 to FRootElement.Count - 1 do begin
       if (FRootElement[I].Visible) then begin
-        G := MeasureElement (StockBitmap1.Canvas, FRootElement[I], ElemView);
+        G := MeasureElement (MeasureCanvas, FRootElement[I], ElemView);
         if (G.X > A) then A := G.X;
       end;
     end;
@@ -2073,18 +1803,11 @@ var
   LayoutLines: array of TLayoutLine;
   TextLine: array of Integer;
   ElemView: TElementView;
-  M: TTBXMargins;
   N, I, Z, Interior, P, Q, MaxL, Displayable, A, Dk: Integer;
   WrapRow, Chevron: Boolean;
-  R: TRect;
 begin
 
-  FillChar (ElemView, SizeOf (ElemView), 0);
-  ElemView.ViewType := ViewType;
-  ElemView.IsToolbarStyle := true;
-  ElemView.ImageOverText := FImageOverText;
-  ElemView.ToolbarImages := FToolbarImages;
-  CurrentTheme.GetViewMargins (ViewType, M);
+  ElemView := ElementView;
 
   N := 0;
   SetLength (ItemList, FRootElement.Count);
@@ -2100,15 +1823,11 @@ begin
   SetLength (Pos, N);
   SetLength (TextLine, N);
   for I := 0 to N - 1 do begin
-    Gr[I] := MeasureElement (StockBitmap1.Canvas, ItemList[I], ElemView);
+    Gr[I] := MeasureElement (MeasureCanvas, ItemList[I], ElemView);
     Along[I] := Gr[I].X;
   end;
 
-  if (LengthValue > 0) then begin
-    Interior := LengthValue - M.LeftWidth - M.RightWidth;
-  end else begin
-    Interior := MaxInt div 2;
-  end;
+  if (LengthValue > 0) then Interior := LengthValue else Interior := MaxInt div 2;
   WrapRow := FShrink = lkWrap;
   Chevron := false;
   Displayable := N;
@@ -2151,8 +1870,8 @@ begin
   end;
   for Z := 0 to High (LayoutLines) do begin
     if (LayoutLines[Z].Thickness = 0) then begin
-      StockBitmap1.Canvas.Font := ToolbarFont;
-      LayoutLines[Z].Thickness := StockBitmap1.Canvas.TextHeight ('Ag') + 10;
+      MeasureCanvas.Font := ToolbarFont;
+      LayoutLines[Z].Thickness := MeasureCanvas.TextHeight ('Ag') + 10;
     end;
   end;
 
@@ -2167,13 +1886,13 @@ begin
     if (Displayable > 0) and (LayoutLines[Z].SpanStart < Displayable) then inc (Q, LayoutLines[Z].Thickness);
   end;
   if (N = 0) then begin
-    StockBitmap1.Canvas.Font := ToolbarFont;
-    Q := StockBitmap1.Canvas.TextHeight ('Ag') + 10;
+    MeasureCanvas.Font := ToolbarFont;
+    Q := MeasureCanvas.TextHeight ('Ag') + 10;
     MaxL := 8;
   end;
 
-  result.X := MaxL + M.LeftWidth + M.RightWidth;
-  result.Y := Q + M.TopHeight + M.BottomHeight;
+  result.X := MaxL;
+  result.Y := Q;
 
   if (ApplyLayout) then begin
     SetLength (FElementSlots, Displayable);
@@ -2185,45 +1904,37 @@ begin
       A := LayoutLines[Z].Thickness;
       // Without wrapping, the single line fills the whole thickness of the bar
       if (not WrapRow) and (Length (LayoutLines) = 1) then begin
-        A := ClientHeight - M.TopHeight - M.BottomHeight;
+        A := ClientHeight;
         if (A < LayoutLines[Z].Thickness) then A := LayoutLines[Z].Thickness;
       end;
       for I := LayoutLines[Z].SpanStart to LayoutLines[Z].SpanEnd do begin
         if (I >= Displayable) then break;
-        R := Rect (M.LeftWidth + Pos[I], M.TopHeight + Q, M.LeftWidth + Pos[I] + Along[I], M.TopHeight + Q + A);
         FElementSlots[I].Element := ItemList[I];
-        FElementSlots[I].R := R;
+        FElementSlots[I].R := Rect (Pos[I], Q, Pos[I] + Along[I], Q + A);
       end;
       inc (Q, A);
     end;
-    if (Chevron) then begin
-      FChevron := Rect (ClientWidth - M.RightWidth - ChevronSize, M.TopHeight,
-                        ClientWidth - M.RightWidth, ClientHeight - M.BottomHeight);
-    end else begin
-      FChevron := Rect (0, 0, 0, 0);
-    end;
-    FContentWidth := result.X;
-    FContentHeight := result.Y;
+    if (Chevron) then FChevron := Rect (ClientWidth - ChevronSize, 0, ClientWidth, ClientHeight)
+    else FChevron := Rect (0, 0, 0, 0);
   end;
 
 end;
 
 
+// Total size of the window (with border) for a window width (0: unlimited)
 function    TPaxonToolbar.ContentSize (LengthValue: Integer): TPoint;
 var
-  R: TRect;
-  L: Integer;
+  B, L: Integer;
 begin
-  // Total size of the window (with border) for a window width (0: unlimited)
-  R := NonClientBorders;
+  B := NonClientBorder;
   L := LengthValue;
   if (L > 0) then begin
-    dec (L, R.Left + R.Right);
+    dec (L, 2 * B);
     if (L < 1) then L := 1;
   end;
   result := CalculateLayout (L, false);
-  inc (result.X, R.Left + R.Right);
-  inc (result.Y, R.Top + R.Bottom);
+  inc (result.X, 2 * B);
+  inc (result.Y, 2 * B);
 end;
 
 
@@ -2242,34 +1953,15 @@ begin
 end;
 
 
+// The dock determines position and size of the bar
 procedure   TPaxonToolbar.ArrangeElements;
-var
-  G: TPoint;
 begin
   if (csLoading in ComponentState) or (csDestroying in ComponentState) then exit;
   if (FUpdateLevel > 0) then begin
     FArrangeNeeded := true;
     exit;
   end;
-  if (Docked) then begin
-    CurrentDock.ArrangeElements;
-  end else if (Parent = nil) and (ParentWindow = 0) then begin
-    // not yet placed: nothing can be measured without a window
-    exit;
-  end else begin
-    G := CalculateLayout (0, false);
-    if (ClientWidth <> G.X) or (ClientHeight <> G.Y) then begin
-      ClientWidth := G.X;
-      ClientHeight := G.Y;
-    end;
-  end;
-  SetElements;
-end;
-
-
-procedure   TPaxonToolbar.FitInto (WidthPx, FitHeight: Integer);
-begin
-  SetBounds (Left, Top, WidthPx, FitHeight);
+  if (assigned (CurrentDock)) then CurrentDock.ArrangeElements;
   SetElements;
 end;
 
@@ -2305,20 +1997,20 @@ begin
 end;
 
 
-procedure   TPaxonToolbar.ToolbarImagesChanged (Sender: TObject);
+procedure   TPaxonToolbar.ImagesChanged (Sender: TObject);
 begin
   ArrangeElements;
 end;
 
 
-procedure   TPaxonToolbar.SetToolbarImages (Value: TCustomImageList);
+procedure   TPaxonToolbar.SetImages (Value: TCustomImageList);
 begin
-  if (FToolbarImages <> Value) then begin
-    if (assigned (FToolbarImages)) then FToolbarImages.UnRegisterChanges (FAssignedImagesLink);
-    FToolbarImages := Value;
-    if (assigned (FToolbarImages)) then begin
-      FToolbarImages.RegisterChanges (FAssignedImagesLink);
-      FToolbarImages.FreeNotification (self);
+  if (FImages <> Value) then begin
+    if (assigned (FImages)) then FImages.UnRegisterChanges (FImagesLink);
+    FImages := Value;
+    if (assigned (FImages)) then begin
+      FImages.RegisterChanges (FImagesLink);
+      FImages.FreeNotification (self);
     end;
     ArrangeElements;
   end;
@@ -2338,15 +2030,8 @@ procedure   TPaxonToolbar.SetDockRow (Value: Integer);
 begin
   if (FDockRow <> Value) then begin
     FDockRow := Value;
-    if (Docked) and not (csLoading in ComponentState) then CurrentDock.ArrangeElements;
+    if (assigned (CurrentDock)) and not (csLoading in ComponentState) then CurrentDock.ArrangeElements;
   end;
-end;
-
-
-procedure   TPaxonToolbar.SetShowElementHints (Value: Boolean);
-begin
-  FShowElementHints := Value;
-  if (Value) and not (csLoading in ComponentState) then ShowHint := true;
 end;
 
 
@@ -2363,14 +2048,6 @@ procedure   TPaxonToolbar.SetMenuBar (Value: Boolean);
 begin
   if (FMenuBar <> Value) then begin
     FMenuBar := Value;
-    // when set at runtime, the defaults of a menu bar apply
-    if not (csLoading in ComponentState) then begin
-      if (Value) then FShrink := lkWrap else FShrink := lkChevron;
-      FProcessShortCuts := Value;
-    end;
-    if (HandleAllocated) then begin
-      SetWindowPos (Handle, 0, 0, 0, 0, 0, SWP_FRAMECHANGED or SWP_NOACTIVATE or SWP_NOZORDER or SWP_NOMOVE or SWP_NOSIZE);
-    end;
     ArrangeElements;
   end;
 end;
@@ -2389,7 +2066,7 @@ procedure   TPaxonToolbar.CMVisibleChanged (var Message: TMessage);
 begin
   inherited;
   if (csLoading in ComponentState) or (csDestroying in ComponentState) then exit;
-  if (Docked) then CurrentDock.ArrangeElements;
+  if (assigned (CurrentDock)) then CurrentDock.ArrangeElements;
 end;
 
 
@@ -2447,61 +2124,10 @@ end;
 function    TPaxonToolbar.ElementView: TElementView;
 begin
   FillChar (result, SizeOf (result), 0);
-  result.ViewType := ViewType;
-  result.IsToolbarStyle := true;
+  if (FMenuBar) then result.Place := plMenuBar else result.Place := plToolbar;
   result.ImageOverText := FImageOverText;
-  result.ToolbarImages := FToolbarImages;
+  result.Images := FImages;
   result.HidePrefix := FMenuBar and not KeyboardCuesOn and not FKeyboardChars;
-end;
-
-
-procedure   TPaxonToolbar.ToolbarInfo (var TI: TTBXToolbarInfo);
-begin
-  FillChar (TI, SizeOf (TI), 0);
-  TI.WindowHandle := Handle;
-  TI.ViewType := ViewType;
-  // no grip (AllowDrag false): the bars cannot be moved
-  TI.ClientWidth := ClientWidth;
-  TI.ClientHeight := ClientHeight;
-  TI.BorderStyle := bsSingle;
-  CurrentTheme.GetViewBorder (TI.ViewType, TI.BorderSize);
-  TI.Caption := PChar(Caption);
-  TI.EffectiveColor := EffectiveColor;
-end;
-
-
-procedure   TPaxonToolbar.PaintToolbarBackground (DC: HDC);
-var
-  Dock: TToolbarDock;
-  CR, DockR, DockPosR: TRect;
-  Transparent: Boolean;
-  Canvas: TCanvas;
-begin
-  CR := ClientRect;
-  Transparent := Color = clNone;
-  if (Docked) then begin
-    Dock := CurrentDock;
-    DockR := Dock.ClientRect;
-    MapWindowPoints (Dock.Handle, Handle, DockR, 2);
-    DockPosR := BoundsRect;
-    Transparent := Transparent and Dock.UsingBackground and Dock.BackgroundOnToolbars and
-                   not CurrentTheme.SolidToolbarClientArea;
-    if (Transparent) then Dock.DrawBackground (DC, DockR);
-  end else begin
-    SetRectEmpty (DockR);
-    DockPosR := CR;
-    Transparent := Transparent and Embedded;
-    if (Transparent) then DrawParentBackground (self, DC, CR);
-  end;
-  Canvas := TCanvas.Create;
-  try
-    Canvas.Handle := DC;
-    Canvas.MoveTo (Integer(PointToSmallPoint (DockPosR.TopLeft)), Integer(PointToSmallPoint (DockPosR.BottomRight)));
-    CurrentTheme.PaintBackgnd (Canvas, DockR, CR, CR, EffectiveColor, Transparent, ViewType);
-  finally
-    Canvas.Handle := 0;
-    Canvas.Free;
-  end;
 end;
 
 
@@ -2521,16 +2147,16 @@ var
   ElemView: TElementView;
   I: Integer;
   E: TToolbarElement;
-  Info: TTBXItemInfo;
+  Info: TItemInfo;
   IsHot, IsPressed: Boolean;
 begin
   if (ClientWidth <= 0) or (ClientHeight <= 0) then exit;
-  PaintToolbarBackground (Canvas.Handle);
+  FillRectEx (Canvas.Handle, ClientRect, EffectiveColor);
   ElemView := ElementView;
   for I := 0 to High (FElementSlots) do begin
     if (not RectVisible (Canvas.Handle, FElementSlots[I].R)) then continue;
     E := FElementSlots[I].Element;
-    // as in TBX: the item with an open popup is selected and pressed
+    // the item with an open popup is selected and pressed
     IsHot := ((E = FHotElement) and ((FPressedElement = nil) or (FPressedElement = E)) and (FOpenElement = nil)) or
              (E = FOpenElement);
     IsPressed := ((E = FPressedElement) and (E = FHotElement)) or (E = FOpenElement);
@@ -2538,48 +2164,38 @@ begin
   end;
   if (not IsRectEmpty (FChevron)) then begin
     FillChar (Info, SizeOf (Info), 0);
-    Info.ViewType := ViewType;
-    Info.ItemOptions := IO_TOOLBARSTYLE;
+    Info.Place := ElemView.Place;
     Info.Enabled := true;
     Info.Pushed := FChevronOpen;
-    Info.IsPopupParent := FChevronOpen;
-    if (FChevronHot) or (FChevronOpen) then Info.HoverKind := hkMouseHover;
-    CurrentTheme.PaintChevron (Canvas, FChevron, Info);
+    Info.PopupParent := FChevronOpen;
+    if (FChevronHot) or (FChevronOpen) then Info.Hover := hvMouse;
+    DrawChevron (Canvas, FChevron, Info);
   end;
 end;
 
 
 procedure   TPaxonToolbar.WMNCCalcSize (var Message: TWMNCCalcSize);
-var
-  R: TRect;
 begin
-  R := NonClientBorders;
-  with Message.CalcSize_Params^.rgrc[0] do begin
-    inc (Left, R.Left);
-    inc (Top, R.Top);
-    dec (Right, R.Right);
-    dec (Bottom, R.Bottom);
-  end;
+  InflateRect (Message.CalcSize_Params^.rgrc[0], -NonClientBorder, -NonClientBorder);
   Message.Result := 0;
 end;
 
 
 procedure   TPaxonToolbar.DrawNC (Clip: HRGN);
 var
-  WndDC, DC: HDC;
-  BufDCRec: TBufDCRec;
+  WndDC, DC, BufDC: HDC;
+  BufBitmap: HBITMAP;
   R, R2: TRect;
   Canvas: TCanvas;
-  TI: TTBXToolbarInfo;
-  Dock: TToolbarDock;
 begin
-  if (not Docked) or (not HandleAllocated) then exit;
-  Dock := CurrentDock;
-  ToolbarInfo (TI);
+  if (not assigned (CurrentDock)) or (not HandleAllocated) then exit;
   GetWindowRect (Handle, R);
   WndDC := GetWindowDC (Handle);
   try
-    DC := CreateBufDC (WndDC, R.Right - R.Left, R.Bottom - R.Top, BufDCRec);
+    BufDC := CreateCompatibleDC (WndDC);
+    BufBitmap := CreateCompatibleBitmap (WndDC, R.Right - R.Left, R.Bottom - R.Top);
+    SelectObject (BufDC, BufBitmap);
+    DC := BufDC;
     try
       SelectNCUpdateRgn (Handle, WndDC, Clip);
       R2 := ClientRect;
@@ -2590,28 +2206,15 @@ begin
       Canvas := TCanvas.Create;
       try
         Canvas.Handle := DC;
-        if (CurrentTheme.SolidToolbarNCArea) then begin
-          Canvas.Brush.Color := TI.EffectiveColor;
-          Canvas.Brush.Style := bsSolid;
-        end else if (Dock.UsingBackground) then begin
-          Canvas.Brush.Color := TI.EffectiveColor;
-          R2 := Dock.ClientRect;
-          OffsetRect (R2, -Left, -Top);
-          Dock.DrawBackground (DC, R2);
-          if (Color = clNone) and (Dock.BackgroundOnToolbars) then Canvas.Brush.Style := bsClear;
-        end else begin
-          FillRectEx (DC, R, Dock.EffectiveColor);
-          Canvas.Brush.Color := TI.EffectiveColor;
-          Canvas.Brush.Style := bsSolid;
-        end;
-        CurrentTheme.PaintToolbarNCArea (Canvas, R, TI);
+        DrawToolbarFrame (Canvas, R, CurrentDock.EffectiveColor, FMenuBar);
       finally
         Canvas.Handle := 0;
         Canvas.Free;
       end;
       BitBlt (WndDC, 0, 0, R.Right, R.Bottom, DC, 0, 0, SRCCOPY);
     finally
-      DeleteBufDC (BufDCRec);
+      DeleteDC (BufDC);
+      DeleteObject (BufBitmap);
     end;
   finally
     ReleaseDC (Handle, WndDC);
@@ -2730,37 +2333,6 @@ begin
 end;
 
 
-procedure   TPaxonToolbar.TBMGetEffectiveColor (var Message: TMessage);
-begin
-  Message.WParam := EffectiveColor;
-  Message.Result := 1;
-end;
-
-
-procedure   TPaxonToolbar.TBMGetViewType (var Message: TMessage);
-begin
-  Message.Result := ViewType;
-end;
-
-
-procedure   TPaxonToolbar.TBMThemeChange (var Message: TMessage);
-begin
-  case Message.WParam of
-    TSC_BEFOREVIEWCHANGE: BeginUpdate;
-    TSC_AFTERVIEWCHANGE: begin
-      UpdateToolbarFont;
-      EndUpdate;
-      if (HandleAllocated) then begin
-        SetWindowPos (Handle, 0, 0, 0, 0, 0, SWP_FRAMECHANGED or SWP_NOACTIVATE or SWP_NOZORDER or SWP_NOMOVE or SWP_NOSIZE);
-      end;
-      ArrangeElements;
-      Invalidate;
-    end;
-    TSC_APPACTIVATE, TSC_APPDEACTIVATE: if (FMenuBar) then Invalidate;
-  end;
-end;
-
-
 function    TPaxonToolbar.IsShortCut (ShortcutKey: TShortCut): Boolean;
 
   function  SearchElement (W: TToolbarElement): TToolbarElement;
@@ -2812,6 +2384,7 @@ begin
 end;
 
 
+// Element nil: the chevron
 function    TPaxonToolbar.OpenMenu (Element: TToolbarElement; ByKeyboard: Boolean): Boolean;
 var
   S: TMenuLoop;
@@ -2819,11 +2392,10 @@ var
 begin
   result := false;
   if (assigned (ActiveLoop)) then exit;
-  S := TMenuLoop.Create (self, nil, OwnerFormOf (self));
+  S := TMenuLoop.Create (self, OwnerFormOf (self));
   try
     S.FKeyboard := ByKeyboard;
     if (Element = nil) then begin
-      // Chevron
       FChevronOpen := true;
       Invalidate;
       S.OpenChevron;
@@ -2850,7 +2422,7 @@ var
   I: Integer;
 begin
   if (assigned (ActiveLoop)) or (Length (FElementSlots) = 0) then exit;
-  S := TMenuLoop.Create (self, nil, OwnerFormOf (self));
+  S := TMenuLoop.Create (self, OwnerFormOf (self));
   try
     S.FKeyboard := true;
     FKeyboardChars := true;
@@ -2881,6 +2453,7 @@ end;
 constructor TPopupWindow.Create (ALoop: TMenuLoop; AElementContent: TToolbarElement; AElements: TList);
 var
   B: TCustomImageList;
+  E: TToolbarElement;
 begin
   inherited Create (nil);
   FLoop := ALoop;
@@ -2889,22 +2462,21 @@ begin
   FSelectedSlot := -1;
   FChildIndex := -1;
   Visible := false;
-  if (assigned (FChevronElements)) then FViewType := PVT_CHEVRONMENU else FViewType := PVT_POPUPMENU;
   if (assigned (FLoop.FLoopForm)) and (FLoop.FLoopForm.HandleAllocated) then begin
     ParentWindow := FLoop.FLoopForm.Handle;
   end;
+  // the images of the bar or popup menu the items belong to
   B := nil;
   if (assigned (FChevronElements)) then begin
     if (assigned (FLoop.FOwnerToolbar)) then B := FLoop.FOwnerToolbar.Images;
   end else if (assigned (FContentElement)) then begin
-    if (assigned (FContentElement.FToolbarImages)) then B := FContentElement.FToolbarImages
-    else if (FContentElement.Count > 0) then B := FContentElement[0].EffectiveImages
-    else if (FContentElement.FRootOf is TToolbarPopupMenu) then B := TToolbarPopupMenu(FContentElement.FRootOf).Images;
+    E := FContentElement.TreeRoot;
+    if (E.FRootOf is TPaxonToolbar) then B := TPaxonToolbar(E.FRootOf).Images
+    else if (E.FRootOf is TToolbarPopupMenu) then B := TToolbarPopupMenu(E.FRootOf).Images;
   end;
   FillChar (FView, SizeOf (FView), 0);
-  FView.ViewType := FViewType;
-  FView.IsToolbarStyle := false;
-  FView.ToolbarImages := B;
+  if (assigned (FChevronElements)) then FView.Place := plChevron else FView.Place := plPopup;
+  FView.Images := B;
   FView.PopupBorder := CalculatePopupBorder (B);
   FView.HidePrefix := (not KeyboardCuesOn) and (not FLoop.FKeyboard);
 end;
@@ -2913,7 +2485,7 @@ end;
 destructor  TPopupWindow.Destroy;
 begin
   if (HandleAllocated) then KillTimer (Handle, TimerSubmenu);
-  FreeAndNil (FDropShadows);
+  FreeAndNil (FShadow);
   inherited Destroy;
 end;
 
@@ -2923,11 +2495,14 @@ begin
   inherited CreateParams (Params);
   Params.Style := WS_POPUP or WS_CLIPSIBLINGS;
   Params.ExStyle := WS_EX_TOPMOST or WS_EX_TOOLWINDOW;
-  Params.WindowClass.style := (Params.WindowClass.style or CS_SAVEBITS) and not (CS_DROPSHADOW or CS_DBLCLKS);
-  if (CurrentTheme.GetPopupShadowType = PST_WINDOWSXP) and (IsWindowsXP) then begin
-    Params.WindowClass.style := Params.WindowClass.style or CS_DROPSHADOW;
-    StrPCopy (Params.WinClassName, ClassName + 'S');
-  end;
+  Params.WindowClass.style := (Params.WindowClass.style or CS_SAVEBITS) and not CS_DBLCLKS;
+end;
+
+
+function    TPopupWindow.Border: TPoint;
+begin
+  result.X := PopupBorderX (FView.Place = plChevron);
+  result.Y := PopupBorderY;
 end;
 
 
@@ -2943,68 +2518,46 @@ begin
 end;
 
 
-procedure   TPopupWindow.TBMGetViewType (var Message: TMessage);
-begin
-  Message.Result := FViewType;
-end;
-
-
 procedure   TPopupWindow.WMNCCalcSize (var Message: TWMNCCalcSize);
 var
   B: TPoint;
 begin
-  CurrentTheme.GetViewBorder (FViewType, B);
-  with Message.CalcSize_Params^.rgrc[0] do begin
-    inc (Left, B.X);
-    inc (Top, B.Y);
-    dec (Right, B.X);
-    dec (Bottom, B.Y);
-  end;
+  B := Border;
+  InflateRect (Message.CalcSize_Params^.rgrc[0], -B.X, -B.Y);
   Message.Result := 0;
-end;
-
-
-// Border (like TBXPopupNCPaintProc in TBX.pas)
-procedure   TPopupWindow.DrawNC (DC: HDC);
-var
-  R, R2: TRect;
-  Canvas: TCanvas;
-  PI: TTBXPopupInfo;
-begin
-  Canvas := TCanvas.Create;
-  try
-    Canvas.Handle := DC;
-    FillChar (PI, SizeOf (PI), 0);
-    PI.WindowHandle := Handle;
-    PI.ViewType := FViewType;
-    GetWindowRect (Handle, R2);
-    if (FParentToolbarStyle) and not (IsRectEmpty (FParentRect)) then begin
-      R := FParentRect;
-      OffsetRect (R, -R2.Left, -R2.Top);
-      PI.ParentRect := R;
-    end;
-    R := R2;
-    OffsetRect (R, -R.Left, -R.Top);
-    CurrentTheme.GetViewBorder (PI.ViewType, PI.BorderSize);
-    R2 := R;
-    InflateRect (R2, -PI.BorderSize.X, -PI.BorderSize.Y);
-    ExcludeClipRect (Canvas.Handle, R2.Left, R2.Top, R2.Right, R2.Bottom);
-    CurrentTheme.PaintPopupNCArea (Canvas, R, PI);
-  finally
-    Canvas.Handle := 0;
-    Canvas.Free;
-  end;
 end;
 
 
 procedure   TPopupWindow.WMNCPaint (var Message: TMessage);
 var
   DC: HDC;
+  R, R2, PR: TRect;
+  B: TPoint;
+  Canvas: TCanvas;
 begin
   DC := GetWindowDC (Handle);
   try
     SelectNCUpdateRgn (Handle, DC, HRGN(Message.WParam));
-    DrawNC (DC);
+    Canvas := TCanvas.Create;
+    try
+      Canvas.Handle := DC;
+      GetWindowRect (Handle, R2);
+      SetRectEmpty (PR);
+      if (FParentToolbarStyle) and not (IsRectEmpty (FParentRect)) then begin
+        PR := FParentRect;
+        OffsetRect (PR, -R2.Left, -R2.Top);
+      end;
+      R := R2;
+      OffsetRect (R, -R.Left, -R.Top);
+      B := Border;
+      R2 := R;
+      InflateRect (R2, -B.X, -B.Y);
+      ExcludeClipRect (Canvas.Handle, R2.Left, R2.Top, R2.Right, R2.Bottom);
+      DrawPopupFrame (Canvas, R, PR);
+    finally
+      Canvas.Handle := 0;
+      Canvas.Free;
+    end;
   finally
     ReleaseDC (Handle, DC);
   end;
@@ -3021,17 +2574,15 @@ end;
 // directly into the window (see TPaxonToolbar.Paint)
 procedure   TPopupWindow.Paint;
 var
-  R: TRect;
   I: Integer;
 begin
   if (ClientWidth <= 0) or (ClientHeight <= 0) then exit;
-  R := ClientRect;
-  CurrentTheme.PaintBackgnd (Canvas, R, R, R, CurrentTheme.GetViewColor (FViewType), false, FViewType);
+  FillRectEx (Canvas.Handle, ClientRect, PopupColor);
   for I := 0 to High (FElementSlots) do begin
     if (not RectVisible (Canvas.Handle, FElementSlots[I].R)) then continue;
     PaintElement (Canvas, FElementSlots[I].Element, FView, FElementSlots[I].R,
-                     (I = FSelectedSlot) and (FByMouse), (I = FSelectedSlot) and (not FByMouse),
-                     (I = FChildIndex), false);
+                  (I = FSelectedSlot) and (FByMouse), (I = FSelectedSlot) and (not FByMouse),
+                  (I = FChildIndex), false);
   end;
 end;
 
@@ -3041,7 +2592,6 @@ var
   ItemList: TList;
   I, Y, W: Integer;
   G: array of TPoint;
-  M: TTBXMargins;
   E: TToolbarElement;
 begin
   ItemList := TList.Create;
@@ -3062,83 +2612,70 @@ begin
     for I := ItemList.Count - 1 downto 1 do begin
       if (TToolbarElement(ItemList[I]).IsSeparator) and (TToolbarElement(ItemList[I - 1]).IsSeparator) then ItemList.Delete (I);
     end;
-    CurrentTheme.GetViewMargins (FViewType, M);
     SetLength (G, ItemList.Count);
     W := 0;
     for I := 0 to ItemList.Count - 1 do begin
       E := TToolbarElement(ItemList[I]);
-      G[I] := MeasureElement (StockBitmap1.Canvas, E, FView);
+      G[I] := MeasureElement (MeasureCanvas, E, FView);
       if (G[I].X > W) then W := G[I].X;
     end;
     if (W < 40) then W := 40;
     SetLength (FElementSlots, ItemList.Count);
-    Y := M.TopHeight;
+    Y := 0;
     for I := 0 to ItemList.Count - 1 do begin
       FElementSlots[I].Element := TToolbarElement(ItemList[I]);
-      FElementSlots[I].R := Rect (M.LeftWidth, Y, M.LeftWidth + W, Y + G[I].Y);
+      FElementSlots[I].R := Rect (0, Y, W, Y + G[I].Y);
       inc (Y, G[I].Y);
     end;
-    ClientWidth := W + M.LeftWidth + M.RightWidth;
-    ClientHeight := Y + M.BottomHeight;
+    ClientWidth := W;
+    ClientHeight := Y;
   finally
     ItemList.Free;
   end;
 end;
 
 
+// Office XP alignment: the popup touches its bar button without overlapping
 procedure   TPopupWindow.ShowPopup (const ParentBounds: TRect; AsSubmenu, ParentToolbarStyle: Boolean; X, Y: Integer);
 var
   B: TPoint;
-  W, H, NCX, NCY, X2: Integer;
-  A: TRect;
-  XP, Against, Again: Boolean;
+  W, H, X2: Integer;
+  A, PR, BR: TRect;
+  Against, Again: Boolean;
 begin
   HandleNeeded;
   ArrangeElements;
-  CurrentTheme.GetViewBorder (FViewType, B);
+  B := Border;
   W := ClientWidth + 2 * B.X;
   H := ClientHeight + 2 * B.Y;
   FParentRect := ParentBounds;
   FParentToolbarStyle := ParentToolbarStyle;
-  XP := CurrentTheme.OfficeXPPopupAlignment;
   A := ScreenWorkArea (ParentBounds.TopLeft);
 
   if (IsRectEmpty (ParentBounds)) and not (AsSubmenu) and not (ParentToolbarStyle) then begin
-    // Context menu at a point (OfficeXP alignment: one pixel up and to the left,
-    // calculated with width and height reduced by one)
-    if (XP) then begin
-      dec (X);
-      dec (Y);
-      dec (W);
-      dec (H);
-    end;
+    // Context menu at a point: one pixel up and to the left,
+    // calculated with width and height reduced by one
+    dec (X);
+    dec (Y);
+    dec (W);
+    dec (H);
     if (Y + H > A.Bottom) and (ParentBounds.Top - H >= A.Top) then Y := ParentBounds.Top - H;
     if (Y + H > A.Bottom) then Y := A.Bottom - H;
     if (X + W > A.Right) then X := X - W;
-    if (XP) then begin
-      inc (W);
-      inc (H);
-    end;
+    inc (W);
+    inc (H);
   end else if (AsSubmenu) then begin
-    // at the right edge of the item, overlapping by the popup's border
-    // (OfficeXP alignment without overlap). If it does not fit on the right, it goes to the
+    // at the right edge of the item. If it does not fit on the right, it goes to the
     // left, and deeper submenus follow this direction until space runs out.
-    if (XP) then begin
-      NCX := 0;
-      NCY := 0;
-    end else begin
-      NCX := B.X;
-      NCY := B.Y;
-    end;
-    X := ParentBounds.Right - NCX;
-    Y := ParentBounds.Top - NCY;
+    X := ParentBounds.Right;
+    Y := ParentBounds.Top;
     Against := FOpposite;
     FOpposite := false;
     repeat
       Again := false;
       X2 := X;
       if (Against) or (X2 + W > A.Right) then begin
-        X2 := ParentBounds.Left + NCX - W;
+        X2 := ParentBounds.Left - W;
         if (not Against) then FOpposite := true
         else if (X2 < A.Left) then begin
           Against := false;
@@ -3150,12 +2687,8 @@ begin
     if (Y + H > A.Bottom) then Y := A.Bottom - H;
   end else begin
     X := ParentBounds.Left;
-    Y := ParentBounds.Bottom;
-    if (XP) then dec (Y);
-    if (Y + H > A.Bottom) then begin
-      Y := ParentBounds.Top - H;
-      if (XP) then inc (Y);
-    end;
+    Y := ParentBounds.Bottom - 1;
+    if (Y + H > A.Bottom) then Y := ParentBounds.Top - H + 1;
     if (X + W > A.Right) then X := A.Right - W;
   end;
   if (X < A.Left) then X := A.Left;
@@ -3163,27 +2696,18 @@ begin
 
   // first position and size, then show without changing the Z order (WS_EX_TOPMOST
   // is already in the style). Done in one step with HWND_TOPMOST, under Windows 11 the
-  // parent popup loses its system shadow (CS_DROPSHADOW).
+  // parent popup loses its system shadow.
   SetWindowPos (Handle, 0, X, Y, W, H, SWP_NOACTIVATE or SWP_NOZORDER or SWP_FRAMECHANGED);
   SetWindowPos (Handle, 0, 0, 0, 0, 0, SWP_NOACTIVATE or SWP_NOZORDER or SWP_NOMOVE or SWP_NOSIZE or SWP_SHOWWINDOW);
-  if (CurrentTheme.GetPopupShadowType in [PST_OFFICEXP, PST_WINDOWS2K]) then CreatePopupShadow;
-  UpdateWindow (Handle);
-end;
 
-
-// Shadow (like TTBXPopupWindow.CreateShadow in TBX.pas)
-procedure   TPopupWindow.CreatePopupShadow;
-var
-  PR, BR: TRect;
-begin
-  if (CurrentTheme.GetPopupShadowType = PST_WINDOWS2K) and
-     not ((Win32Platform = VER_PLATFORM_WIN32_NT) and (Win32MajorVersion >= 5)) then exit;
+  // Shadow; below a bar button it also runs around the button
   SetRectEmpty (PR);
-  if (CurrentTheme.GetPopupShadowType = PST_OFFICEXP) and (FParentToolbarStyle) then PR := FParentRect;
+  if (FParentToolbarStyle) then PR := FParentRect;
   GetWindowRect (Handle, BR);
-  FreeAndNil (FDropShadows);
-  FDropShadows := TShadows.Create (PR, BR, 4, 61, TBXLoColor);
-  FDropShadows.Show (Handle);
+  FreeAndNil (FShadow);
+  FShadow := TPopupShadow.Create (PR, BR);
+  FShadow.Show (Handle);
+  UpdateWindow (Handle);
 end;
 
 
@@ -3209,13 +2733,12 @@ end;
 
 function    TPopupWindow.NextIndex (Index, StepDirection: Integer): Integer;
 var
-  N, I: Integer;
+  N, I, K: Integer;
 begin
   result := Index;
   N := Length (FElementSlots);
-  if (N = 0) then exit;
   I := Index;
-  repeat
+  for K := 1 to N do begin
     I := I + StepDirection;
     if (I < 0) then I := N - 1;
     if (I >= N) then I := 0;
@@ -3223,8 +2746,7 @@ begin
       result := I;
       exit;
     end;
-  until (I = Index) or ((Index < 0) and (I = N - 1) and (StepDirection < 0)) or
-        ((Index < 0) and (I = 0) and (StepDirection > 0) and false);
+  end;
 end;
 
 
@@ -3274,11 +2796,10 @@ end;
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
-constructor TMenuLoop.Create (AOwnerToolbar: TPaxonToolbar; APopupMenu: TToolbarPopupMenu; AOwningForm: TCustomForm);
+constructor TMenuLoop.Create (AOwnerToolbar: TPaxonToolbar; AOwningForm: TCustomForm);
 begin
   inherited Create;
   FOwnerToolbar := AOwnerToolbar;
-  FPopupMenu := APopupMenu;
   FLoopForm := AOwningForm;
   if (not assigned (FLoopForm)) then FLoopForm := Screen.ActiveCustomForm;
   FWindows := TList.Create;
@@ -3568,14 +3089,9 @@ begin
         OpenToolbarElement (E, false);
         exit;
       end;
-      if (PtInRect (FOwnerToolbar.FChevron, FOwnerToolbar.ScreenToClient (P))) and not (FOwnerToolbar.FChevronOpen) then begin
-        // Chevron while a menu is open: new menu
-        QuitLoop;
-        exit;
-      end;
     end;
   end;
-  // Click on the open item or outside: close the menu
+  // Click on the open item, the chevron or outside: close the menu
   QuitLoop;
 end;
 
@@ -3843,13 +3359,13 @@ end;
 procedure   TToolbarPopupMenu.Notification (AComponent: TComponent; Operation: TOperation);
 begin
   inherited Notification (AComponent, Operation);
-  if (Operation = opRemove) and (AComponent = FToolbarImages) then FToolbarImages := nil;
+  if (Operation = opRemove) and (AComponent = FImages) then FImages := nil;
 end;
 
 
-procedure   TToolbarPopupMenu.SetToolbarImages (Value: TCustomImageList);
+procedure   TToolbarPopupMenu.SetImages (Value: TCustomImageList);
 begin
-  FToolbarImages := Value;
+  FImages := Value;
   if (assigned (Value)) then Value.FreeNotification (self);
 end;
 
@@ -3862,7 +3378,7 @@ var
 begin
   if (assigned (ActiveLoop)) then exit;
   if (not HasVisibleChildren (FRootElement)) then exit;
-  S := TMenuLoop.Create (nil, self, OwnerFormOf (self));
+  S := TMenuLoop.Create (nil, OwnerFormOf (self));
   try
     F := TPopupWindow.Create (S, FRootElement, nil);
     S.FWindows.Add (F);
@@ -3982,19 +3498,14 @@ begin
       end;
     end;
 
-    WM_ACTIVATEAPP: begin
+    // colors and font come from the system settings
+    WM_SETTINGCHANGE, WM_SYSCOLORCHANGE, WM_THEMECHANGED, WM_DISPLAYCHANGE: begin
       SavedWndProc (Message);
-      for I := 0 to FToolbars.Count - 1 do begin
-        L := TPaxonToolbar(FToolbars[I]);
-        if (L.MenuBar) and (L.HandleAllocated) then L.Invalidate;
-      end;
-      exit;
-    end;
-
-    WM_SETTINGCHANGE, WM_SYSCOLORCHANGE: begin
-      SavedWndProc (Message);
-      UpdateToolbarFont;
+      UpdateToolbarLook;
       for I := 0 to FToolbars.Count - 1 do TPaxonToolbar(FToolbars[I]).ArrangeElements;
+      if (assigned (FForm)) and (FForm.HandleAllocated) then begin
+        RedrawWindow (FForm.Handle, nil, 0, RDW_INVALIDATE or RDW_ERASE or RDW_FRAME or RDW_ALLCHILDREN);
+      end;
       exit;
     end;
 
@@ -4007,8 +3518,7 @@ end;
 
 procedure   Register;
 begin
-  // the status bar comes from TBX (VCL\tbxthemes) and belongs to the bars
-  RegisterComponents ('Paxon', [TToolbarDock, TPaxonToolbar, TToolbarPopupMenu, TTBXStatusBar]);
+  RegisterComponents ('Paxon', [TToolbarDock, TPaxonToolbar, TToolbarPopupMenu]);
 end;
 
 

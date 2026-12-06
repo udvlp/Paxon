@@ -39,7 +39,6 @@ contains
   ComboBoxUlfU in 'src\ComboBoxUlfU.pas',
   ConsoleU in 'src\ConsoleU.pas',
   DragTextU in 'src\DragTextU.pas',
-  ToolbarHelpU in 'src\ToolbarHelpU.pas',
   ToolbarU in 'src\ToolbarU.pas',
   ListView4StateCheckU in 'src\ListView4StateCheckU.pas',
   MemoUlfU in 'src\MemoUlfU.pas',
@@ -47,12 +46,7 @@ contains
   PageControlUlf in 'src\PageControlUlf.pas',
   PanelUlfU in 'src\PanelUlfU.pas',
   RicheditPaxonU in 'src\RicheditPaxonU.pas',
-  TBXConsts in '..\tbxthemes\TBXConsts.pas',
-  TBXCore in '..\tbxthemes\TBXCore.pas',
-  TBXOfficeXPTheme in '..\tbxthemes\TBXOfficeXPTheme.pas',
-  TBXStatusBars in '..\tbxthemes\TBXStatusBars.pas',
-  TBXThemes in '..\tbxthemes\TBXThemes.pas',
-  TBXUtils in '..\tbxthemes\TBXUtils.pas',
-  TBXUxThemes in '..\tbxthemes\TBXUxThemes.pas';
+  StatusbarU in 'src\StatusbarU.pas',
+  ToolbarPaintU in 'src\ToolbarPaintU.pas';
 
 end.

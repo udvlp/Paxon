@@ -77,7 +77,6 @@ of this repository.
 | `src/Paxon.dpr`              | Project file (Delphi 7), with `Paxon.dof` and `Paxon.cfg`         |
 | `src/Paxon.bpg`              | Project group: program and both language DLLs                     |
 | `src/VCL/paxon/`             | Own components (`src/`) and the package `PaxonComponents.dpk`     |
-| `src/VCL/tbxthemes/`         | Office XP theme and status bar from TBX (MIT license)             |
 | `src/ENU/`, `src/FRA/`       | Sources of the language DLLs (English, French)                    |
 | `src/Resources/`             | Bitmaps, icons, images, RTF texts and the application manifest    |
 | `src/*.rc`, `src/MakeRes.cmd`| Resource scripts and the script that builds the `.res` from them  |
@@ -116,8 +115,8 @@ To build only the program by hand, create `Bin/` and `Temp/` first (dcc32 does n
 them), run `dcc32 -B -Q Paxon.dpr` in `src/` and copy `src/Font/Paxon.fon` next to
 `Paxon.exe`; Paxon does not start without it.
 
-For the Delphi IDE, `src/VCL/paxon/PaxonComponents.dpk` contains the own components and the
-TBX theme. The package must be installed to open the forms in the designer.
+For the Delphi IDE, `src/VCL/paxon/PaxonComponents.dpk` contains the own components. The
+package must be installed to open the forms in the designer.
 
 **Resources:** The `.res` files are in the repository. After changing `src/*.rc` or files
 under `src/Resources/`, `src/MakeRes.cmd` rebuilds them (`brcc32` from Delphi 7 must be on the
@@ -163,12 +162,6 @@ in the project options (*Project | Options | Version Info*) of `Paxon`, `Paxon.E
 ## License
 
 Paxon is licensed under the **MIT License**, see [LICENSE.md](LICENSE.md).
-
-Bundled third-party components keep their licenses:
-
-* **TBX Office XP theme and status bar:** Yury Plashenkov and other TBX authors, MIT
-  (`src/VCL/tbxthemes/LICENSE`). `ToolbarU.pas` follows the drawing rules of TBX and says so in
-  its header.
 
 The interface units `FlexnetApiU.pas` and `PGPApiU.pas` follow the C headers of FlexNet
 (DK7WJ) and the PGPsdk. `Ax25U.pas` reproduces the layer 2 behavior of TheFirmware 2.7b
