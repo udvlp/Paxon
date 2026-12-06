@@ -285,24 +285,36 @@ begin
 end;
 
 
-// The last lines that gpg wrote to stderr, for an error message
+// The last lines that gpg wrote to stderr, for an error message. Lines naming Paxon's temporary
+// files ("gpg: C:\\...\\pxgB662.tmp: clear-sign failed") repeat the line before them; they are left
+// out unless nothing else is there. gpg doubles the backslashes in file names.
 function    ErrorText (const StdErr: string; ExitCode: Cardinal): string;
 var
   SL: TStringList;
   I, N: Integer;
   S: string;
+  Pass: Integer;
+
+  function  NamesTempFile (const Line: string): Boolean;
+  begin
+    Result := (Pos ('\pxg', LowerCase (Line)) > 0) and (Pos ('.tmp', LowerCase (Line)) > 0);
+  end;
+
 begin
   Result := '';
   SL := TStringList.Create;
   try
-    SL.Text := SafeUtf8ToAnsi (StdErr);
-    N := 0;
-    for I := SL.Count - 1 downto 0 do begin
-      S := Trim (SL[I]);
-      if (S = '') then continue;
-      if (Result = '') then Result := S else Result := S + #13 + Result;
-      Inc (N);
-      if (N >= 4) then break;
+    SL.Text := StringReplace (SafeUtf8ToAnsi (StdErr), '\\', '\', [rfReplaceAll]);
+    for Pass := 1 to 2 do begin
+      N := 0;
+      for I := SL.Count - 1 downto 0 do begin
+        S := Trim (SL[I]);
+        if (S = '') or ((Pass = 1) and NamesTempFile (S)) then continue;
+        if (Result = '') then Result := S else Result := S + #13 + Result;
+        Inc (N);
+        if (N >= 4) then break;
+      end;
+      if (Result <> '') then break;
     end;
   finally
     SL.Free;
@@ -346,7 +358,8 @@ var
   function  TryFile (const FileName: string): Boolean;
   begin
     Result := (FileName <> '') and FileExists (FileName);
-    if (Result) then Found := FileName;
+    // ExpandFileName resolves "Gpg4win\..\GnuPG" from the registry entry of Gpg4win
+    if (Result) then Found := ExpandFileName (FileName);
   end;
 
   function  ProgramFolder (const EnvName: string): string;
