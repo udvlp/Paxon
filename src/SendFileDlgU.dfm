@@ -678,13 +678,16 @@ object SendFileDlg: TSendFileDlg
           Caption = 'Privater S&chl'#252'ssel:'
           Enabled = False
         end
-        object PGPPasswordLabel: TLabel
+        object PGPPassphraseLabel: TLabel
           Left = 12
           Top = 87
-          Width = 46
-          Height = 13
-          Caption = '&Passwort:'
+          Width = 448
+          Height = 30
+          Anchors = [akLeft, akTop, akRight]
+          AutoSize = False
+          Caption = 'Die Passphrase fragt GnuPG beim Senden in einem eigenen Fenster ab.'
           Enabled = False
+          WordWrap = True
         end
         object PGPCheckBox: TCheckBox
           Left = 12
@@ -705,17 +708,6 @@ object SendFileDlg: TSendFileDlg
           Enabled = False
           ItemHeight = 0
           TabOrder = 1
-          OnKeyDown = TextMemoKeyDown
-        end
-        object PGPPasswordEdit: TEdit
-          Left = 12
-          Top = 102
-          Width = 448
-          Height = 21
-          Anchors = [akLeft, akTop, akRight]
-          Enabled = False
-          PasswordChar = ' '
-          TabOrder = 2
           OnKeyDown = TextMemoKeyDown
         end
       end

@@ -88,7 +88,6 @@ uses
   MyCallsU in 'MyCallsU.pas',
   MyCallU in 'MyCallU.pas',
   FolderU in 'FolderU.pas',
-  PGPApiU in 'PGPApiU.pas',
   PGPClassU in 'PGPClassU.pas',
   PublisherU in 'PublisherU.pas',
   QueueU in 'QueueU.pas',

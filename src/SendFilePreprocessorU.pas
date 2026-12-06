@@ -34,8 +34,7 @@ type
     FPacketConnection: IConnection;
     FTransferProtocol: TSendFileProtocol;
     FPGPEnabled: Boolean;
-    FPGPPassword: string;
-    FPGPKey: Pointer;
+    FPGPKey: string;
     FPGPCommentText: string;
     FPGP: TPGP;
     FSizePerPart: Integer;
@@ -49,7 +48,7 @@ type
     procedure   DontSplit;
     function    InsertValues (Text, PartFile: string; PartNo, PartCnt: Integer): string;
     procedure   ProcessText;
-    procedure   PGPSign (InStream: TStream; OutStream: TStream; aKey: Pointer; aPwd: String; aComment: String = '');
+    procedure   PGPSign (InStream: TStream; OutStream: TStream; const aKey, aComment: string);
     procedure   SetTextAfter (const Value: string);
     procedure   SetTextBefore (const Value: string);
     procedure   SetPartsCount (const Value: Integer);
@@ -70,8 +69,7 @@ type
     property    PartItems[I: Integer]: Boolean read GetPartItems write SetPartItems;
     property    AllParts: Boolean read FAllParts write SetAllParts;
     property    PGPEnabled: Boolean read FPGPEnabled write FPGPEnabled;
-    property    PGPPassword: string read FPGPPassword write FPGPPassword;
-    property    PGPKey: Pointer read FPGPKey write FPGPKey;
+    property    PGPKey: string read FPGPKey write FPGPKey;
     property    PGPCommentText: string read FPGPCommentText write FPGPCommentText;
     property    PGP: TPGP read FPGP write FPGP;
     procedure   AfterConstruction; override;
@@ -117,8 +115,7 @@ procedure   TSendFilePreprocessor.AfterConstruction;
 begin
   inherited;
   FPGPEnabled := False;
-  FPGPPassword := '';
-  FPGPKey := nil;
+  FPGPKey := '';
 end;
 
 
@@ -518,7 +515,7 @@ begin
   if (FPGPEnabled) then begin
     OutStream := TMemoryStream.create;
     try
-      PGPSign (FStream, OutStream, FPGPKey, FPGPPassword, PGPCommentText);
+      PGPSign (FStream, OutStream, FPGPKey, PGPCommentText);
     except
       // Signing failed: send neither empty nor unsigned. The exception
       // goes to the caller (message); the transfer is aborted.
@@ -545,8 +542,7 @@ begin
 end;
 
 
-procedure   TSendFilePreprocessor.PGPSign (InStream: TStream; OutStream: TStream; aKey: Pointer; aPwd: String;
-                                           aComment: String = '');
+procedure   TSendFilePreprocessor.PGPSign (InStream: TStream; OutStream: TStream; const aKey, aComment: string);
 const
   MethodName = 'PGPSign';
 
@@ -557,59 +553,31 @@ resourcestring
   SPGPSignError = 'Die Nachricht konnte nicht mit PGP signiert werden und wurde nicht gesendet:'#13'%s';
 
 var
-  I: Integer;
-  SrcStream, DstStream: TMemoryStream;
+  S, T: string;
 
 begin
 
-  // The key (aKey) comes from the PGP context of FPGP, so sign with FPGP as well.
-
   if (not assigned (FPGP)) then raise Exception.CreateFmt (SPGPSignError, [SPGPNotAvailable]);
-  if (not assigned (aKey)) then raise Exception.CreateFmt (SPGPSignError, [SNoPGPKey]);
+  if (aKey = '') then raise Exception.CreateFmt (SPGPSignError, [SNoPGPKey]);
 
-  SrcStream := nil;
-  DstStream := nil;
+  InStream.Position := 0;
+  SetLength (S, InStream.Size);
+  if (Length (S) > 0) then InStream.ReadBuffer (S[1], Length (S));
 
+  // gpg-agent asks for the passphrase here (pinentry window)
   try
-
-    if (InStream is TMemoryStream) then begin
-      SrcStream := InStream as TMemoryStream;
-    end else begin
-      SrcStream := TMemoryStream.create;
-      SrcStream.LoadFromStream (InStream);
+    T := FPGP.Sign (aKey, aComment, S);
+  except
+    on E: Exception do begin
+      DebOut (self, MethodName, E.Message);
+      raise Exception.CreateFmt (SPGPSignError, [E.Message]);
     end;
-
-    SrcStream.Seek (0, soFromEnd);
-    I := 0;
-    SrcStream.Write (I, 1);
-
-    DstStream := TMemoryStream.create;
-    DstStream.Size := SrcStream.Size + 65536;
-
-    try
-      I := FPGP.Sign (aKey, aPwd, aComment, SrcStream.Memory, SrcStream.Size - 1, DstStream.Memory, DstStream.Size);
-    except
-      on E: Exception do begin
-        DebOut (self, MethodName, E.Message);
-        raise Exception.CreateFmt (SPGPSignError, [E.Message]);
-      end;
-    end;
-
-    if (I <= 0) or (I > DstStream.Size) then begin
-      raise Exception.CreateFmt (SPGPSignError, [SNoResult]);
-    end;
-
-    DstStream.Size := I;
-
-    OutStream.Position := 0;
-    OutStream.CopyFrom (DstStream, 0);
-
-  finally
-
-    if (assigned (SrcStream)) and (SrcStream <> InStream) then SrcStream.free;
-    DstStream.free;
-
   end;
+
+  if (T = '') then raise Exception.CreateFmt (SPGPSignError, [SNoResult]);
+
+  OutStream.Size := 0;
+  OutStream.WriteBuffer (T[1], Length (T));
 
 end;
 

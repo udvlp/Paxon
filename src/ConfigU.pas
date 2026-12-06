@@ -103,6 +103,8 @@ type
 
     function    GetPGPComment: string;
     procedure   SetPGPComment (const Value: string);
+    function    GetPGPKey: string;
+    procedure   SetPGPKey (const Value: string);
 
     function    GetSendSID: Boolean;
     procedure   SetSendSID (const Value: Boolean);
@@ -172,6 +174,8 @@ type
     property    PGPCollectPublicKeys: Boolean read GetPGPCollectPublicKeys write SetPGPCollectPublicKeys;
     property    PGPDetailedOutput: Boolean read GetPGPDetailedOutput write SetPGPDetailedOutput;
     property    PGPComment: string read GetPGPComment write SetPGPComment;
+    // Fingerprint of the GnuPG key last used for signing
+    property    PGPKey: string read GetPGPKey write SetPGPKey;
     property    SendSID: Boolean read GetSendSID write SetSendSID;
     property    HideSentSID: Boolean read GetHideSentSID write SetHideSentSID;
     property    HideReceivedSID: Boolean read GetHideReceivedSID write SetHideReceivedSID;
@@ -817,6 +821,28 @@ begin
   FCriticalSection.Enter;
   try
     WriteString (HKCU, '\PGP', 'Comment', Value);
+  finally
+    FCriticalSection.Leave;
+  end;
+end;
+
+
+function    TConfig.GetPGPKey: string;
+begin
+  FCriticalSection.Enter;
+  try
+    result := ReadString (HKCU, '\PGP', 'Key');
+  finally
+    FCriticalSection.Leave;
+  end;
+end;
+
+
+procedure   TConfig.SetPGPKey (const Value: string);
+begin
+  FCriticalSection.Enter;
+  try
+    WriteString (HKCU, '\PGP', 'Key', Value);
   finally
     FCriticalSection.Leave;
   end;

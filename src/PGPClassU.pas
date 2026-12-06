@@ -12,12 +12,17 @@
 
 unit PGPClassU;
 
+// OpenPGP signatures with GnuPG. Paxon starts gpg.exe for every operation and reads its
+// status lines (--status-file); it does not load a GnuPG library, so a 64-bit GnuPG
+// works with the 32-bit Paxon. Passphrases are never handled here: gpg-agent asks for
+// them with its pinentry window and may keep them for a while.
+
 
 interface
 
 
 uses
-  Windows, PGPApiU, Classes, InterfacesU;
+  Windows, Classes, SysUtils;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -25,34 +30,42 @@ uses
 
 type
 
+  EPGP = class (Exception);
+
   TPGP = class
   private
 
-    FLoaded: boolean;
-    FVersion: string;
-    Context: pPGPContext;
-    DefaultKeyset: pPGPKeyset;
-    FCheckResult: string;
-    MyThreadID: Cardinal;
-    FCallbackException: TObject;
+    FGpgPath: string;
+    FKeyFingerprints: TStringList;
 
-    function    EventHandler (context: pPGPContext; event: pPGPEvent): PGPError;
-    function    CallbackResult (aResult: PGPError): PGPError;
-    procedure   DoCheckSignature (Data: PChar; Len: Integer);
-    procedure   SignatureEvent (SignatureData: TPGPEventSignatureData);
+    function    GetVersion: string;
+    function    RunGpg (const Args: string; Interactive: Boolean; out StdOut, StdErr: string): Cardinal;
 
   public
 
     constructor create;
     destructor  Destroy; override;
-    property    Version: string read FVersion write FVersion;
-    function    GetPrivateKeys (SL: TStrings): Integer;
-    function    Sign (aKey: pPGPKey; aPassPhrase: string; aComment: string; Source: PChar; SourceSize: Cardinal; Dest: PChar;
-                      DestSize: Cardinal): Integer;
-    function    CheckPassword (aKey: pPGPKey; aPassPhrase: string): Boolean;
+
+    // Version line of gpg.exe and its path, for display
+    property    Version: string read GetVersion;
+    property    GpgPath: string read FGpgPath;
+
+    // Fills SL with the secret keys that can sign. Result: index of the key with the fingerprint
+    // Preferred, otherwise 0; -1 if there is no such key.
+    function    GetPrivateKeys (SL: TStrings; const Preferred: string): Integer;
+    // Fingerprint of the key with this index in the last result of GetPrivateKeys
+    function    KeyFingerprint (Index: Integer): string;
+
+    // Clear-signs Source (CR, LF or CRLF line ends) with the key aKey (fingerprint). The result
+    // has CR line ends. Raises EPGP with the message of gpg if signing fails or is cancelled.
+    function    Sign (const aKey, aComment, Source: string): string;
+    // Checks a clear-signed message and returns the text for the channel window
     function    CheckSignature (Data: PChar; Len: Integer): string;
+    // Adds the keys of a public key block to the key ring and returns the text for the channel window
+    function    ImportKeys (Data: PChar; Len: Integer): string;
 
   end;
+
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -61,261 +74,700 @@ implementation
 
 
 uses
-  DebOutU, SysUtils, Dialogs, GlobalU, ConfigU, SoundsU, SoundsConstsU,
-  UnhandledExceptionU;
+  DebOutU, Forms, GlobalU, ConfigU, SoundsU, SoundsConstsU;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+
+resourcestring
+  SGpgNotFound = 'GnuPG (gpg.exe) wurde nicht gefunden.';
+  SGpgNotStarted = 'gpg.exe kann nicht gestartet werden: %s';
+  SGpgTimeout = 'gpg.exe antwortet nicht und wurde beendet.';
+  SGpgExitCode = 'gpg.exe wurde mit dem Code %d beendet.';
+
+
+const
+  // Not declared in the Windows unit of Delphi 7
+  KEY_WOW64_64KEY = $0100;
+  KEY_WOW64_32KEY = $0200;
+  CREATE_NO_WINDOW = $08000000;
+  EXTENDED_STARTUPINFO_PRESENT = $00080000;
+  PROC_THREAD_ATTRIBUTE_HANDLE_LIST = $00020002;
+  ASFW_ANY = Cardinal (-1);
+
+  TimeoutBatch = 60000;            // checking, listing
+  TimeoutInteractive = 600000;     // signing: the pinentry window waits for the user
 
 
 type
-  EPGP = class (Exception);
+  TStartupInfoEx = record
+    StartupInfo: TStartupInfo;
+    lpAttributeList: Pointer;
+  end;
+
+  TInitializeProcThreadAttributeList = function (lpAttributeList: Pointer; dwAttributeCount, dwFlags: DWORD;
+                                                 var lpSize: DWORD): BOOL; stdcall;
+  TUpdateProcThreadAttribute = function (lpAttributeList: Pointer; dwFlags, Attribute: DWORD; lpValue: Pointer;
+                                         cbSize: DWORD; lpPreviousValue, lpReturnSize: Pointer): BOOL; stdcall;
+  TDeleteProcThreadAttributeList = procedure (lpAttributeList: Pointer); stdcall;
+  TAllowSetForegroundWindow = function (dwProcessId: DWORD): BOOL; stdcall;
+
+  // What gpg reports about the (last) signature of a message
+  TSigInfo = record
+    Found: Boolean;            // there was a signature
+    Checked: Boolean;          // gpg had the key and checked the signature
+    Verified: Boolean;         // the signature is correct
+    KeyRevoked: Boolean;
+    KeyExpired: Boolean;
+    Validity: Integer;         // 0 unknown, 1 invalid, 2 marginal, 3 complete
+    KeyID: string;
+    Signer: string;
+    Created: Integer;          // Unix time, 0 = unknown
+  end;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Helpers
+
+
+function    SafeUtf8ToAnsi (const S: string): string;
+begin
+  // gpg writes user IDs and messages in UTF-8. Old keys may have Latin-1 user IDs, which
+  // Utf8ToAnsi rejects with an empty string: keep those unchanged.
+  Result := Utf8ToAnsi (S);
+  if (Result = '') and (S <> '') then Result := S;
+end;
+
+
+function    Quote (const S: string): string;
+var
+  T: string;
+begin
+  // Windows command line: no quotes inside, and a backslash before the closing quote doubled
+  T := StringReplace (S, '"', '''', [rfReplaceAll]);
+  if (Length (T) > 0) and (T[Length (T)] = '\') then T := T + '\';
+  Result := '"' + T + '"';
+end;
+
+
+function    NewTempFile: string;
+var
+  P, F: array[0..MAX_PATH] of Char;
+begin
+  if (GetTempPath (MAX_PATH, P) = 0) or (GetTempFileName (P, 'pxg', 0, F) = 0) then begin
+    raise EPGP.Create (SysErrorMessage (GetLastError));
+  end;
+  Result := F;
+end;
+
+
+procedure   DeleteTempFile (const FileName: string);
+begin
+  if (FileName <> '') then DeleteFile (FileName);
+end;
+
+
+function    ReadFileStr (const FileName: string): string;
+var
+  FS: TFileStream;
+begin
+  Result := '';
+  if (not FileExists (FileName)) then exit;
+  FS := TFileStream.Create (FileName, fmOpenRead or fmShareDenyNone);
+  try
+    SetLength (Result, FS.Size);
+    if (FS.Size > 0) then FS.ReadBuffer (Result[1], FS.Size);
+  finally
+    FS.Free;
+  end;
+end;
+
+
+procedure   WriteFileStr (const FileName, S: string);
+var
+  FS: TFileStream;
+begin
+  FS := TFileStream.Create (FileName, fmCreate);
+  try
+    if (Length (S) > 0) then FS.WriteBuffer (S[1], Length (S));
+  finally
+    FS.Free;
+  end;
+end;
+
+
+function    BufferToString (Data: PChar; Len: Integer): string;
+begin
+  // The received message ends with #0 (see PGPCheckU)
+  if (Len > 0) then SetString (Result, Data, Len) else Result := '';
+  while (Length (Result) > 0) and (Result[Length (Result)] = #0) do SetLength (Result, Length (Result) - 1);
+end;
+
+
+function    ToCRLF (const S: string): string;
+begin
+  // CR (packet radio), LF and CRLF to CRLF: gpg splits lines at LF only
+  Result := AdjustLineBreaks (S);
+end;
+
+
+function    ToCR (const S: string): string;
+begin
+  Result := StringReplace (AdjustLineBreaks (S), #13#10, #13, [rfReplaceAll]);
+end;
+
+
+// gpg writes the comment header in UTF-8. Packet radio stations show Windows-1252, as the old PGP
+// wrote it; the armor headers are not part of the signature, so this does not change it.
+function    AnsiArmorHeaders (const S: string): string;
+const
+  // In the signed text, such a line would be dash-escaped ("- -----BEGIN ...")
+  Marker = #13'-----BEGIN PGP SIGNATURE-----'#13;
+var
+  I, J: Integer;
+  Head: string;
+begin
+  Result := S;
+  I := Pos (Marker, Result);
+  if (I = 0) then exit;
+  I := I + Length (Marker);
+  // The header lines end with an empty line
+  J := Pos (#13#13, Copy (Result, I - 1, MaxInt));
+  if (J <= 1) then exit;
+  Head := Copy (Result, I, J - 1);
+  Result := Copy (Result, 1, I - 1) + SafeUtf8ToAnsi (Head) + Copy (Result, I + Length (Head), MaxInt);
+end;
+
+
+// Splits a line at blanks; the last part (Count) keeps the rest of the line
+function    SplitWords (const S: string; Count: Integer): TStringList;
+var
+  I: Integer;
+  T: string;
+begin
+  Result := TStringList.Create;
+  T := S;
+  while (T <> '') do begin
+    if (Result.Count = Count - 1) then begin
+      Result.Add (T);
+      break;
+    end;
+    I := Pos (' ', T);
+    if (I = 0) then begin
+      Result.Add (T);
+      break;
+    end;
+    Result.Add (Copy (T, 1, I - 1));
+    T := Copy (T, I + 1, MaxInt);
+  end;
+end;
+
+
+// The lines of the gpg status file without the prefix "[GNUPG:] "
+function    StatusLines (const Status: string): TStringList;
+const
+  Prefix = '[GNUPG:] ';
+var
+  SL: TStringList;
+  I: Integer;
+begin
+  Result := TStringList.Create;
+  SL := TStringList.Create;
+  try
+    SL.Text := Status;
+    for I := 0 to SL.Count - 1 do begin
+      if (Copy (SL[I], 1, Length (Prefix)) = Prefix) then Result.Add (Copy (SL[I], Length (Prefix) + 1, MaxInt));
+    end;
+  finally
+    SL.Free;
+  end;
+end;
+
+
+// The last lines that gpg wrote to stderr, for an error message
+function    ErrorText (const StdErr: string; ExitCode: Cardinal): string;
+var
+  SL: TStringList;
+  I, N: Integer;
+  S: string;
+begin
+  Result := '';
+  SL := TStringList.Create;
+  try
+    SL.Text := SafeUtf8ToAnsi (StdErr);
+    N := 0;
+    for I := SL.Count - 1 downto 0 do begin
+      S := Trim (SL[I]);
+      if (S = '') then continue;
+      if (Result = '') then Result := S else Result := S + #13 + Result;
+      Inc (N);
+      if (N >= 4) then break;
+    end;
+  finally
+    SL.Free;
+  end;
+  if (Result = '') then Result := Format (SGpgExitCode, [ExitCode]);
+end;
+
+
+function    RegistryString (Root: HKEY; Access: REGSAM; const Key, Name: string): string;
+var
+  H: HKEY;
+  T, L: DWORD;
+  Buf: array[0..MAX_PATH] of Char;
+begin
+  Result := '';
+  if (RegOpenKeyEx (Root, PChar (Key), 0, KEY_READ or Access, H) = ERROR_SUCCESS) then begin
+    try
+      L := SizeOf (Buf) - 1;
+      FillChar (Buf, SizeOf (Buf), 0);
+      if (RegQueryValueEx (H, PChar (Name), nil, @T, @Buf, @L) = ERROR_SUCCESS) and
+         ((T = REG_SZ) or (T = REG_EXPAND_SZ)) then begin
+        Result := Buf;
+      end;
+    finally
+      RegCloseKey (H);
+    end;
+  end;
+end;
+
+
+function    FindGpg: string;
+const
+  Views: array[0..1] of REGSAM = (KEY_WOW64_64KEY, KEY_WOW64_32KEY);
+  Roots: array[0..1] of HKEY = (HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER);
+var
+  I, J: Integer;
+  D, Found: string;
+  Buf: array[0..MAX_PATH] of Char;
+  P: PChar;
+
+  function  TryFile (const FileName: string): Boolean;
+  begin
+    Result := (FileName <> '') and FileExists (FileName);
+    if (Result) then Found := FileName;
+  end;
+
+  function  ProgramFolder (const EnvName: string): string;
+  var
+    E: array[0..MAX_PATH] of Char;
+  begin
+    Result := '';
+    if (GetEnvironmentVariable (PChar (EnvName), E, MAX_PATH) > 0) then begin
+      Result := IncludeTrailingPathDelimiter (E) + 'GnuPG\bin\gpg.exe';
+    end;
+  end;
+
+begin
+
+  Found := '';
+
+  // Gpg4win and the GnuPG installer write their folder to the registry (64-bit view for 64-bit GnuPG)
+  for I := Low (Roots) to High (Roots) do begin
+    for J := Low (Views) to High (Views) do begin
+      if (Found = '') then begin
+        D := RegistryString (Roots[I], Views[J], 'Software\GnuPG', 'Install Directory');
+        if (D <> '') then begin
+          D := IncludeTrailingPathDelimiter (D);
+          if (not TryFile (D + 'bin\gpg.exe')) then TryFile (D + 'gpg.exe');
+        end;
+      end;
+    end;
+  end;
+
+  // Paxon is a 32-bit program: %ProgramFiles% is the x86 folder, %ProgramW6432% the 64-bit one
+  if (Found = '') then begin
+    if (not TryFile (ProgramFolder ('ProgramW6432'))) and (not TryFile (ProgramFolder ('ProgramFiles'))) then begin
+      TryFile (ProgramFolder ('ProgramFiles(x86)'));
+    end;
+  end;
+
+  // Finally any gpg.exe on the path
+  if (Found = '') and (SearchPath (nil, 'gpg.exe', nil, MAX_PATH, Buf, P) > 0) then TryFile (Buf);
+
+  Result := Found;
+
+end;
+
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// TPGP
 
 
 constructor TPGP.create;
 const
   MethodName = 'create';
-
-var
-  V: PGPString;
-  LoadError: PGPError;
-
 begin
-
   inherited create;
-
-  MyThreadID := GetCurrentThreadID;
-
-  if (not PGPDLLLoaded) then begin
-    if (Length (PGPDLLError) > 0) then begin
-      raise EPGP.create ('PGP DLL not loaded: ' + PGPDLLError);
-    end else begin
-      raise EPGP.create ('PGP DLL not loaded');
-    end;
-  end else begin
-    LoadError := PGPsdkInit;
-    if (LoadError <> kPGPError_NoError) then begin
-      raise EPGP.create (PGPErrorMsg (LoadError));
-    end;
-  end;
-
-  FLoaded := true;
-
-  PGPCheckResult (PGPGetSDKString (V), 'Loading Version');
-  FVersion := V;
-  DebOut (self, MethodName, FVersion);
-
-  PGPCheckResult (PGPNewContext (kPGPsdkAPIVersion, Context), 'Getting Context');
-
-  PGPCheckResult (PGPOpenDefaultKeyRings (Context, 0, DefaultKeyset), 'Opening Default-Keyring');
-
+  FKeyFingerprints := TStringList.Create;
+  FGpgPath := FindGpg;
+  DebOut (self, MethodName, 'gpg.exe: ' + FGpgPath);
+  if (FGpgPath = '') then raise EPGP.Create (SGpgNotFound);
 end;
 
 
 destructor  TPGP.destroy;
+begin
+  FKeyFingerprints.Free;
+  inherited;
+end;
+
+
+// Starts gpg.exe with Args and waits for it. stdout and stderr go to temporary files, which are the
+// only handles gpg inherits: Paxon's sockets must not end up in gpg or in a gpg-agent it starts.
+// Interactive: gpg may show the pinentry window; the windows of Paxon are disabled meanwhile, but
+// messages are still processed.
+function    TPGP.RunGpg (const Args: string; Interactive: Boolean; out StdOut, StdErr: string): Cardinal;
 const
-  MethodName = 'destroy';
+  MethodName = 'RunGpg';
+var
+  SA: TSecurityAttributes;
+  SIX: TStartupInfoEx;
+  PI: TProcessInformation;
+  OutName, ErrName, CmdLine: string;
+  Handles: array[0..2] of THandle;
+  InitList: TInitializeProcThreadAttributeList;
+  UpdateAttr: TUpdateProcThreadAttribute;
+  DeleteList: TDeleteProcThreadAttributeList;
+  AllowForeground: TAllowSetForegroundWindow;
+  AttrList: Pointer;
+  AttrSize, Flags, Start, R, Timeout: DWORD;
+  I: Integer;
+  Ok, Finished: Boolean;
+  WindowList: Pointer;
+  ActiveWnd: HWND;
 
 begin
 
-  assert (MyThreadID = GetCurrentThreadID);
+  StdOut := '';
+  StdErr := '';
+  Result := Cardinal (-1);
 
-  DebOut (self, MethodName, 'begin...');
+  for I := Low (Handles) to High (Handles) do Handles[I] := INVALID_HANDLE_VALUE;
+  AttrList := nil;
+  OutName := '';
+  ErrName := '';
 
-  if (FLoaded) then begin
-    try
-      PGPFreeKeyset (DefaultKeyset);
-      PGPFreeContext (Context);
-      PGPsdkCleanup;
-    except
+  try
+
+    OutName := NewTempFile;
+    ErrName := NewTempFile;
+
+    FillChar (SA, SizeOf (SA), 0);
+    SA.nLength := SizeOf (SA);
+    SA.bInheritHandle := true;
+
+    Handles[0] := CreateFile ('NUL', GENERIC_READ, FILE_SHARE_READ or FILE_SHARE_WRITE, @SA, OPEN_EXISTING, 0, 0);
+    Handles[1] := CreateFile (PChar (OutName), GENERIC_WRITE, FILE_SHARE_READ, @SA, CREATE_ALWAYS, FILE_ATTRIBUTE_TEMPORARY, 0);
+    Handles[2] := CreateFile (PChar (ErrName), GENERIC_WRITE, FILE_SHARE_READ, @SA, CREATE_ALWAYS, FILE_ATTRIBUTE_TEMPORARY, 0);
+    for I := Low (Handles) to High (Handles) do begin
+      if (Handles[I] = INVALID_HANDLE_VALUE) then raise EPGP.CreateFmt (SGpgNotStarted, [SysErrorMessage (GetLastError)]);
     end;
+
+    FillChar (SIX, SizeOf (SIX), 0);
+    SIX.StartupInfo.cb := SizeOf (TStartupInfo);
+    SIX.StartupInfo.dwFlags := STARTF_USESTDHANDLES or STARTF_USESHOWWINDOW;
+    SIX.StartupInfo.wShowWindow := SW_HIDE;
+    SIX.StartupInfo.hStdInput := Handles[0];
+    SIX.StartupInfo.hStdOutput := Handles[1];
+    SIX.StartupInfo.hStdError := Handles[2];
+    Flags := CREATE_NO_WINDOW;
+
+    // Windows Vista and later: let gpg inherit only these three handles
+    @InitList := GetProcAddress (GetModuleHandle (kernel32), 'InitializeProcThreadAttributeList');
+    @UpdateAttr := GetProcAddress (GetModuleHandle (kernel32), 'UpdateProcThreadAttribute');
+    @DeleteList := GetProcAddress (GetModuleHandle (kernel32), 'DeleteProcThreadAttributeList');
+    if (assigned (InitList)) and (assigned (UpdateAttr)) and (assigned (DeleteList)) then begin
+      AttrSize := 0;
+      InitList (nil, 1, 0, AttrSize);
+      GetMem (AttrList, AttrSize);
+      if (InitList (AttrList, 1, 0, AttrSize)) then begin
+        if (UpdateAttr (AttrList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, @Handles, SizeOf (Handles), nil, nil)) then begin
+          SIX.StartupInfo.cb := SizeOf (TStartupInfoEx);
+          SIX.lpAttributeList := AttrList;
+          Flags := Flags or EXTENDED_STARTUPINFO_PRESENT;
+        end else begin
+          DeleteList (AttrList);
+          FreeMem (AttrList);
+          AttrList := nil;
+        end;
+      end else begin
+        FreeMem (AttrList);
+        AttrList := nil;
+      end;
+    end;
+
+    CmdLine := Quote (FGpgPath) + ' ' + Args;
+    UniqueString (CmdLine);
+    DebOut (self, MethodName, CmdLine);
+
+    if (Interactive) then begin
+      // pinentry is started by gpg-agent: allow it to come to the front
+      @AllowForeground := GetProcAddress (GetModuleHandle (user32), 'AllowSetForegroundWindow');
+      if (assigned (AllowForeground)) then AllowForeground (ASFW_ANY);
+    end;
+
+    Ok := CreateProcess (nil, PChar (CmdLine), nil, nil, true, Flags, nil, nil, SIX.StartupInfo, PI);
+    if (not Ok) then raise EPGP.CreateFmt (SGpgNotStarted, [SysErrorMessage (GetLastError)]);
+
+    // gpg has its own copies now; close ours so that the files can be read
+    for I := Low (Handles) to High (Handles) do begin
+      CloseHandle (Handles[I]);
+      Handles[I] := INVALID_HANDLE_VALUE;
+    end;
+
+    try
+
+      if (Interactive) then Timeout := TimeoutInteractive else Timeout := TimeoutBatch;
+      Start := GetTickCount;
+
+      if (Interactive) and (GetCurrentThreadID = MainThreadID) then begin
+        ActiveWnd := GetActiveWindow;
+        WindowList := DisableTaskWindows (0);
+        try
+          repeat
+            R := MsgWaitForMultipleObjects (1, PI.hProcess, false, 100, QS_ALLINPUT);
+            Finished := (R = WAIT_OBJECT_0);
+            if (not Finished) then Application.ProcessMessages;
+          until (Finished) or (GetTickCount - Start > Timeout);
+        finally
+          EnableTaskWindows (WindowList);
+          if (ActiveWnd <> 0) and (IsWindow (ActiveWnd)) then SetForegroundWindow (ActiveWnd);
+        end;
+      end else begin
+        Finished := (WaitForSingleObject (PI.hProcess, Timeout) = WAIT_OBJECT_0);
+      end;
+
+      if (not Finished) then begin
+        TerminateProcess (PI.hProcess, 1);
+        WaitForSingleObject (PI.hProcess, 5000);
+        raise EPGP.Create (SGpgTimeout);
+      end;
+
+      GetExitCodeProcess (PI.hProcess, Result);
+
+    finally
+      CloseHandle (PI.hThread);
+      CloseHandle (PI.hProcess);
+    end;
+
+    StdOut := ReadFileStr (OutName);
+    StdErr := ReadFileStr (ErrName);
+    DebOut (self, MethodName, 'exit code %d', [Result]);
+
+  finally
+
+    for I := Low (Handles) to High (Handles) do begin
+      if (Handles[I] <> INVALID_HANDLE_VALUE) then CloseHandle (Handles[I]);
+    end;
+    if (assigned (AttrList)) then begin
+      DeleteList (AttrList);
+      FreeMem (AttrList);
+    end;
+    DeleteTempFile (OutName);
+    DeleteTempFile (ErrName);
+
   end;
-
-  FCallbackException.free;
-  FCallbackException := nil;
-
-  inherited;
-
-  DebOut (self, MethodName, 'end.');
 
 end;
 
 
-function    TPGP.GetPrivateKeys (SL: TStrings): Integer;
+function    TPGP.GetVersion: string;
+var
+  StdOut, StdErr: string;
+  SL: TStringList;
+  S: string;
+begin
+  Result := '';
+  try
+    if (RunGpg ('--version', false, StdOut, StdErr) = 0) then begin
+      SL := TStringList.Create;
+      try
+        SL.Text := StdOut;
+        if (SL.Count > 0) then begin
+          // "gpg (GnuPG) 2.4.9" -> "GnuPG 2.4.9"
+          S := Trim (SL[0]);
+          while (Pos (' ', S) > 0) do S := Copy (S, Pos (' ', S) + 1, MaxInt);
+          if (S <> '') then Result := 'GnuPG ' + S;
+        end;
+      finally
+        SL.Free;
+      end;
+    end;
+  except
+  end;
+  if (Result = '') then Result := 'GnuPG';
+  Result := Result + #13 + FGpgPath;
+end;
+
+
+function    TPGP.GetPrivateKeys (SL: TStrings; const Preferred: string): Integer;
 const
   MethodName = 'GetPrivateKeys';
 
 var
-  keyList: pPGPKeyList;
-  iter: pPGPKeyIter;
-  n: PGPUInt32;
-  E: PGPError;
-  Key, DefaultKey: pPGPKey;
-  T, S: string;
-  I, Q: Cardinal;
-  M: Integer;
-  B: Byte;
+  StdOut, StdErr: string;
+  Lines, F: TStringList;
+  I: Integer;
+  Code: Cardinal;
+  InKey, CanSign: Boolean;
+  Algo, KeyID, Fpr, Name: string;
 
-begin
-
-  assert (MyThreadID = GetCurrentThreadID);
-
-  result := -1;
-
-  try
-
-    SL.Clear;
-
-    PGPCheckResult (PGPCountKeys (DefaultKeyset, N), 'PGPCountKeys');
-    DebOut (self, MethodName, 'PGPCountKeys = ' + IntToStr (N));
-
-    if (N >= 1) then begin
-
-      result := 0;
-
-      if (PGPGetDefaultPrivateKey (DefaultKeyset, DefaultKey) <> kPGPError_NoError) then DefaultKey := nil;
-
-      PGPCheckResult (PGPOrderKeyset (DefaultKeyset, kPGPAnyOrdering, KeyList), 'PGPOrderKeyset');
-
-      // Fehler zwischen dem Anlegen und dem Freigeben von KeyList und Iter
-      // dürfen keine Ausnahme werfen, sonst blieben beide belegt.
-      E := PGPNewKeyIter (Keylist, Iter);
-      if (E <> kPGPError_NoError) then begin
-        PGPFreeKeyList (KeyList);
-        PGPCheckResult (E, 'PGPNewKeyIter');
-      end;
-
-      while true do begin
-
-        E := PGPKeyIterNext (Iter, Key);
-
-
-        if (E <> kPGPError_NoError) or (not assigned (Key)) then break;
-
-        // Einen Schlüssel, dessen Eigenschaften nicht lesbar sind, überspringen
-        if (PGPGetKeyBoolean (Key, kPGPKeyPropIsSecret, B) <> kPGPError_NoError) then continue;
-
-        M := 0;
-        if (PGPGetKeyNumber (Key, kPGPKeyPropAlgID, M) <> kPGPError_NoError) then M := 0;
-
-        if B <> 0 then begin
-
-          SetLength (S, 512);
-          FillChar (S[1], 512, 0);
-          PGPGetPrimaryUserIDNameBuffer (Key, 512, PChar(S), Q);
-          SetLength (S, StrLen(PChar(S)));
-
-          case M of
-            kPGPPublicKeyAlgorithm_RSA: T := 'RSA';
-            kPGPPublicKeyAlgorithm_ElGamal: T := 'ElGamal';
-            kPGPPublicKeyAlgorithm_DSA: T := 'DH/DSS';
-            else T := IntToStr(M) + '?';
-          end;
-
-          S := S + ' [' + T + ']';
-
-          I := SL.Add (S);
-          SL.Objects[I] := Key;
-          if (Key = DefaultKey) then begin
-            result := I;
-          end;
-
-        end;
-
-      end;
-
-      PGPCheckResult (PGPFreeKeyIter (iter), 'PGPFreeKeyIter');
-
-      PGPCheckResult (PGPFreeKeyList (keylist), 'PGPFreeKeyList');
-
+  procedure AddKey;
+  begin
+    if (InKey) and (CanSign) and (Fpr <> '') then begin
+      SL.Add (Format ('%s [%s, %s]', [Name, Algo, KeyID]));
+      FKeyFingerprints.Add (Fpr);
     end;
-
-  except
-    on E: Exception do begin
-      ShowUnhandledException (E, ClassName, MethodName);
-      SL.Clear;
-    end;
+    InKey := false;
   end;
 
-end;
-
-
-function    TPGP.EventHandler (context: pPGPContext; event: pPGPEvent): PGPError;
-const
-  MethodName = 'EventHandler';
-
-begin
-
-  assert (MyThreadID = GetCurrentThreadID);
-
-  DebOut (self, MethodName, PGPDescribeEvent (event^.etype) + #13);
-
-  result := kPGPError_NoError;
-
-  case (event^.etype) of
-
-    kPGPEvent_SignatureEvent: begin
-      SignatureEvent (event^.data.signatureData);
-    end;
-
-    kPGPEvent_ErrorEvent: begin
-      DebOut (self, MethodName, 'ERROR: ' + PGPErrorMsg (event^.data.errorData.error));
-    end;
-
-    kPGPEvent_WarningEvent: begin
-      DebOut (self, MethodName, 'WARNING: ' + PGPErrorMsg (event^.data.warningData.warning));
-    end;
-
-  end;
-
-end;
-
-
-function    MyEventHandler (context: pPGPContext; event: pPGPEvent; UserValue: PGPUserValue): PGPError; cdecl;
-var
-  PGP: TPGP;
-  E: TObject;
-begin
-  PGP := TPGP(UserValue);
-  try
-    assert (PGP.MyThreadID = GetCurrentThreadID);
-    result := PGP.EventHandler(Context, event);
-  except
-    // Do not let a Delphi exception run through the stack frames of the PGP DLL:
-    // remember it, report an error to the SDK and re-raise it in CallbackResult
-    // after returning from the SDK function.
-    E := TObject (AcquireExceptionObject);
-    if (assigned (PGP.FCallbackException)) then begin
-      E.free;
+  function  AlgoName (const Number, Bits, Curve: string): string;
+  begin
+    if (Curve <> '') then begin
+      Result := Curve;
     end else begin
-      PGP.FCallbackException := E;
+      case StrToIntDef (Number, 0) of
+        1, 2, 3: Result := 'RSA';
+        16, 20:  Result := 'ElGamal';
+        17:      Result := 'DSA';
+        18:      Result := 'ECDH';
+        19:      Result := 'ECDSA';
+        22:      Result := 'EdDSA';
+        else     Result := Number + '?';
+      end;
+      if (Bits <> '') then Result := Result + ' ' + Bits;
     end;
-    result := kPGPError_UserAbort;
   end;
-end;
 
+  function  Unescape (const S: string): string;
+  var
+    K: Integer;
+  begin
+    // --with-colons escapes ':' and control characters as \xHH
+    Result := '';
+    K := 1;
+    while (K <= Length (S)) do begin
+      if (S[K] = '\') and (K + 3 <= Length (S)) and (S[K + 1] = 'x') and (StrToIntDef ('$' + Copy (S, K + 2, 2), -1) >= 0) then begin
+        Result := Result + Chr (StrToInt ('$' + Copy (S, K + 2, 2)));
+        Inc (K, 4);
+      end else begin
+        Result := Result + S[K];
+        Inc (K);
+      end;
+    end;
+  end;
 
-function    TPGP.CallbackResult (aResult: PGPError): PGPError;
-var
-  E: TObject;
 begin
-  // Call after PGPEncode/PGPDecode: re-raise an exception caught in the callback
-  // now (in Delphi code), otherwise pass the result through.
-  E := FCallbackException;
-  if (assigned (E)) then begin
-    FCallbackException := nil;
-    raise E;
+
+  Result := -1;
+  SL.Clear;
+  FKeyFingerprints.Clear;
+
+  Code := RunGpg ('--batch --with-colons --fixed-list-mode --list-secret-keys', false, StdOut, StdErr);
+  if (Code <> 0) then raise EPGP.Create (ErrorText (StdErr, Code));
+
+  Lines := TStringList.Create;
+  F := TStringList.Create;
+  try
+
+    Lines.Text := StdOut;
+    InKey := false;
+    CanSign := false;
+
+    for I := 0 to Lines.Count - 1 do begin
+
+      // Fields are 1-based in the GnuPG documentation (doc/DETAILS), 0-based here
+      F.Text := StringReplace (Lines[I], ':', #13#10, [rfReplaceAll]);
+      while (F.Count < 20) do F.Add ('');
+
+      if (F[0] = 'sec') then begin
+        AddKey;
+        InKey := true;
+        // Capital S: the key as a whole can sign (not revoked, not expired)
+        CanSign := (Pos ('S', F[11]) > 0);
+        Algo := AlgoName (F[3], F[2], F[16]);
+        KeyID := F[4];
+        Fpr := '';
+        Name := '';
+      end else if (InKey) and (F[0] = 'fpr') and (Fpr = '') then begin
+        Fpr := F[9];
+      end else if (InKey) and (F[0] = 'uid') and (Name = '') then begin
+        Name := SafeUtf8ToAnsi (Unescape (F[9]));
+      end;
+
+    end;
+    AddKey;
+
+  finally
+    F.Free;
+    Lines.Free;
   end;
-  result := aResult;
+
+  DebOut (self, MethodName, '%d keys', [SL.Count]);
+
+  if (SL.Count > 0) then begin
+    Result := FKeyFingerprints.IndexOf (Preferred);
+    if (Result < 0) then Result := 0;
+  end;
+
 end;
 
 
-procedure   TPGP.SignatureEvent (SignatureData: TPGPEventSignatureData);
+function    TPGP.KeyFingerprint (Index: Integer): string;
+begin
+  if (Index >= 0) and (Index < FKeyFingerprints.Count) then Result := FKeyFingerprints[Index] else Result := '';
+end;
+
+
+function    TPGP.Sign (const aKey, aComment, Source: string): string;
+var
+  InName, OutName, StatusName, Args, StdOut, StdErr, Status: string;
+  Code: Cardinal;
+begin
+
+  Result := '';
+  InName := '';
+  OutName := '';
+  StatusName := '';
+
+  try
+
+    InName := NewTempFile;
+    OutName := NewTempFile;
+    StatusName := NewTempFile;
+
+    WriteFileStr (InName, ToCRLF (Source));
+
+    Args := '--batch --yes --status-file ' + Quote (StatusName) + ' --output ' + Quote (OutName) +
+            ' --local-user ' + Quote (aKey);
+    if (Trim (aComment) <> '') then Args := Args + ' --comment ' + Quote (Trim (aComment));
+    Args := Args + ' --clearsign ' + Quote (InName);
+
+    Code := RunGpg (Args, true, StdOut, StdErr);
+    Status := ReadFileStr (StatusName);
+
+    if (Code <> 0) or (Pos ('[GNUPG:] SIG_CREATED', Status) = 0) then begin
+      raise EPGP.Create (ErrorText (StdErr, Code));
+    end;
+
+    Result := AnsiArmorHeaders (ToCR (ReadFileStr (OutName)));
+
+  finally
+
+    DeleteTempFile (InName);
+    DeleteTempFile (OutName);
+    DeleteTempFile (StatusName);
+
+  end;
+
+end;
+
+
+function    TPGP.CheckSignature (Data: PChar; Len: Integer): string;
 const
-  MethodName = 'SignatureEvent';
+  MethodName = 'CheckSignature';
 
 resourcestring
   SSignatureNotChecked = 'Die Unterschrift wurde nicht überprüft.';
@@ -325,426 +777,263 @@ resourcestring
   SSignatureNotVerified = 'Die Unterschrift ist ungültig, die Nachricht wurde verändert.';
   SCreationTime = '"Unterzeichnet am" dd.mm.yyyy "um" hh:nn:ss "utc."';
   SKeyRevoked = 'Der Schlüssel wurde zurückgezogen.';
-  SKeyDisabled = 'Der Schlüssel wurde deaktiviert.';
   SKeyExpired = 'Der Schlüssel ist abgelaufen.';
   SSigner = 'Unterzeichner:';
 
-type
-  PPGPChar = ^PGPChar;
-
 var
-  S, T: string;
-  N: Cardinal;
-  P: PPGPChar;
+  InName, StatusName, StdOut, StdErr, S, T: string;
+  Code: Cardinal;
+  Lines, W: TStringList;
+  I: Integer;
+  Info: TSigInfo;
   DT: TDateTime;
-  Y, M, D: Word;
   Details: Boolean;
+
+  procedure ResetInfo;
+  begin
+    Info.Found := false;
+    Info.Checked := false;
+    Info.Verified := false;
+    Info.KeyRevoked := false;
+    Info.KeyExpired := false;
+    Info.Validity := 0;
+    Info.KeyID := '';
+    Info.Signer := '';
+    Info.Created := 0;
+  end;
+
+  function  YesNo (B: Boolean): string;
+  begin
+    if (B) then Result := 'true' else Result := 'false';
+  end;
+
+  procedure PlaySound (Event: TSoundEvent);
+  begin
+    // Sounds is nil while Paxon shuts down
+    if (assigned (Sounds)) then Sounds.PlayEvent (Event, nil);
+  end;
 
 begin
 
+  Result := '';
+  if (Len <= 0) then exit;
+
+  InName := '';
+  StatusName := '';
+  ResetInfo;
+
+  try
+
+    InName := NewTempFile;
+    StatusName := NewTempFile;
+
+    WriteFileStr (InName, ToCRLF (BufferToString (Data, Len)));
+
+    // No key server: checking must not wait for the network
+    Code := RunGpg ('--batch --no-auto-key-retrieve --status-file ' + Quote (StatusName) + ' --verify ' + Quote (InName),
+                    false, StdOut, StdErr);
+
+    Lines := StatusLines (ReadFileStr (StatusName));
+    try
+      for I := 0 to Lines.Count - 1 do begin
+        W := SplitWords (Lines[I], 3);
+        try
+          if (W.Count = 0) then continue;
+          if (W[0] = 'NEWSIG') then begin
+            // Several signatures: report the last one
+            ResetInfo;
+          end else if (W[0] = 'GOODSIG') or (W[0] = 'EXPSIG') or (W[0] = 'EXPKEYSIG') or (W[0] = 'REVKEYSIG') or
+                      (W[0] = 'BADSIG') then begin
+            Info.Found := true;
+            Info.Checked := true;
+            Info.Verified := (W[0] <> 'BADSIG');
+            Info.KeyExpired := (W[0] = 'EXPKEYSIG');
+            Info.KeyRevoked := (W[0] = 'REVKEYSIG');
+            if (W.Count > 1) then Info.KeyID := W[1];
+            if (W.Count > 2) then Info.Signer := SafeUtf8ToAnsi (W[2]);
+          end else if (W[0] = 'ERRSIG') then begin
+            // ERRSIG <keyid> <pkalgo> <hashalgo> <class> <time> <rc> [<fpr>]
+            Info.Found := true;
+            Info.Checked := false;
+            if (W.Count > 1) then Info.KeyID := W[1];
+            W.Free;
+            W := SplitWords (Lines[I], 8);
+            if (W.Count > 5) then Info.Created := StrToIntDef (W[5], 0);
+          end else if (W[0] = 'VALIDSIG') then begin
+            // VALIDSIG <fpr> <date> <timestamp> ...
+            W.Free;
+            W := SplitWords (Lines[I], 5);
+            if (W.Count > 3) then Info.Created := StrToIntDef (W[3], 0);
+          end else if (W[0] = 'TRUST_UNDEFINED') then begin
+            Info.Validity := 0;
+          end else if (W[0] = 'TRUST_NEVER') then begin
+            Info.Validity := 1;
+          end else if (W[0] = 'TRUST_MARGINAL') then begin
+            Info.Validity := 2;
+          end else if (W[0] = 'TRUST_FULLY') or (W[0] = 'TRUST_ULTIMATE') then begin
+            Info.Validity := 3;
+          end;
+        finally
+          W.Free;
+        end;
+      end;
+    finally
+      Lines.Free;
+    end;
+
+  finally
+
+    DeleteTempFile (InName);
+    DeleteTempFile (StatusName);
+
+  end;
+
+  if (not Info.Found) then begin
+    DebOut (self, MethodName, 'no signature, exit code %d', [Code]);
+    raise EPGP.Create (ErrorText (StdErr, Code));
+  end;
+
   Details := Config.PGPDetailedOutput;
 
-  if (Details) then begin
-    T := 'Signer: ';
-  end else begin
-    T := SSigner + ' ';
-  end;
+  if (Details) then T := 'Signer: ' else T := SSigner + ' ';
 
-  FCheckResult := T;
-  if (not assigned (SignatureData.SigningKey)) then begin
-    SetLength (S, kPGPMaxKeyIDStringSize);
-    P := Pointer (PChar(S));
-    PGPGetKeyIDString (SignatureData.signingKeyID, kPGPKeyIDString_Abbreviated, P^);
-    SetLength (S, StrLen(PChar(S)));
-    if (Details) then begin
-      S := Format ('Unknown, ID=%s', [S]);
-    end else begin
-      S := Format (SUnknownKey, [S]);
-    end;
+  Result := T;
+  if (not Info.Checked) then begin
+    if (Details) then S := Format ('Unknown, ID=%s', [Info.KeyID]) else S := Format (SUnknownKey, ['0x' + Info.KeyID]);
   end else begin
-    SetLength (S, 512);
-    FillChar (S[1], 512, 0);
-    PGPCheckResult (PGPGetPrimaryUserIDNameBuffer (SignatureData.signingKey, 512, PChar(S), N), 'examining key');
-    SetLength (S, StrLen(PChar(S)));
-    S := '"' + S + '"';
+    S := '"' + Info.Signer + '"';
   end;
-  assert (Length (T) > 0);
   FillChar (T[1], Length (T), ' ');
   T := T + ' ';
-  FCheckResult := FCheckResult + WrapTextUlf (S, #13 + T, ['.', ' ', #9, '-', '@', ','], 72 - Length (RemotePrompt) - Length (T)) +
-                  #13;
+  Result := Result + WrapTextUlf (S, #13 + T, ['.', ' ', #9, '-', '@', ','], 72 - Length (RemotePrompt) - Length (T)) + #13;
 
-  if (Details) or (SignatureData.Checked = PGPTrue) then begin
-
-    if (Details) then begin
-      FCheckResult := FCheckResult + 'Checked: ';
-      if (SignatureData.Checked = PGPTrue) then FCheckResult := FCheckResult + 'true' else FCheckResult := FCheckResult + 'false';
-      FCheckResult := FCheckResult + '.'#13;
-    end;
+  if (Details) or (Info.Checked) then begin
 
     if (Details) then begin
-      FCheckResult := FCheckResult + 'Verified: ';
-      if (SignatureData.Verified = PGPTrue) then FCheckResult := FCheckResult + 'true' else FCheckResult := FCheckResult + 'false';
-      FCheckResult := FCheckResult + '.'#13;
-    end;
-
-    if (Details) then begin
-      FCheckResult := FCheckResult + 'KeyValidity: ';
-      case SignatureData.KeyValidity of
-        kPGPValidity_Unknown: FCheckResult := FCheckResult + 'unknown';
-        kPGPValidity_Invalid: FCheckResult := FCheckResult + 'invalid';
-        kPGPValidity_Marginal: FCheckResult := FCheckResult + 'marginal';
-        kPGPValidity_Complete: FCheckResult := FCheckResult + 'complete';
-        else FCheckResult := FCheckResult + '???';
+      Result := Result + 'Checked: ' + YesNo (Info.Checked) + '.'#13;
+      Result := Result + 'Verified: ' + YesNo (Info.Verified) + '.'#13;
+      Result := Result + 'KeyValidity: ';
+      case Info.Validity of
+        1: Result := Result + 'invalid';
+        2: Result := Result + 'marginal';
+        3: Result := Result + 'complete';
+        else Result := Result + 'unknown';
       end;
-      FCheckResult := FCheckResult + '.'#13;
+      Result := Result + '.'#13;
     end else begin
-      if (SignatureData.KeyValidity < kPGPValidity_Marginal) then begin
-        FCheckResult := FCheckResult + SValidityUnknown + #13;
-      end;
+      // gpg reports the validity of the key only for a correct signature
+      if (Info.Verified) and (Info.Validity < 2) then Result := Result + SValidityUnknown + #13;
+      if (Info.Verified) then Result := Result + SSignatureVerified + #13 else Result := Result + SSignatureNotVerified + #13;
     end;
 
-    if (not Details) then begin
-      if (SignatureData.Verified = PGPTrue) then begin
-        FCheckResult := FCheckResult + SSignatureVerified;
-      end else begin
-        FCheckResult := FCheckResult + SSignatureNotVerified;
-      end;
-      FCheckResult := FCheckResult + #13;
-    end;
-
-    PGPGetYMDFromPGPTime (SignatureData.creationTime, Y, M, D);
-    try
-      DT := UnixTimeToDateTime (PGPGetStdTimeFromPGPTime (SignatureData.creationTime));
-      if (DT >= 0) then begin
+    if (Info.Created > 0) then begin
+      try
+        DT := UnixTimeToDateTime (Info.Created);
         if (Details) then begin
           S := FormatDateTime ('"Date/Time: "yyyy-mm-dd hh:nn:ss" utc."', DT);
         end else begin
           S := FormatDateTime (SCreationTime, DT);
         end;
-        FCheckResult := FCheckResult + S + #13;
-      end;
-    except
-    end;
-
-    if (Details) then begin
-      FCheckResult := FCheckResult + 'KeyRevoked: ';
-      if (SignatureData.KeyRevoked = PGPTrue) then
-        FCheckResult := FCheckResult + 'true'
-      else
-        FCheckResult := FCheckResult + 'false';
-      FCheckResult := FCheckResult + '.'#13;
-    end else begin
-      if (SignatureData.KeyRevoked = PGPTrue) then begin
-        FCheckResult := FCheckResult + SKeyRevoked + #13;
+        Result := Result + S + #13;
+      except
       end;
     end;
 
     if (Details) then begin
-      FCheckResult := FCheckResult + 'KeyDisabled: ';
-      if (SignatureData.KeyDisabled = PGPTrue) then
-        FCheckResult := FCheckResult + 'true'
-      else
-        FCheckResult := FCheckResult + 'false';
-      FCheckResult := FCheckResult + '.'#13;
+      Result := Result + 'KeyRevoked: ' + YesNo (Info.KeyRevoked) + '.'#13;
+      Result := Result + 'KeyExpired: ' + YesNo (Info.KeyExpired) + '.'#13;
     end else begin
-      if (SignatureData.KeyDisabled = PGPTrue) then begin
-        FCheckResult := FCheckResult + SKeyDisabled + #13;
-      end;
-    end;
-
-    if (Details) then begin
-      FCheckResult := FCheckResult + 'KeyExpired: ';
-      if (SignatureData.KeyExpired = PGPTrue) then
-        FCheckResult := FCheckResult + 'true'
-      else
-        FCheckResult := FCheckResult + 'false';
-      FCheckResult := FCheckResult + '.'#13;
-    end else begin
-      if (SignatureData.KeyExpired = PGPTrue) then begin
-        FCheckResult := FCheckResult + SKeyExpired + #13;
-      end;
+      if (Info.KeyRevoked) then Result := Result + SKeyRevoked + #13;
+      if (Info.KeyExpired) then Result := Result + SKeyExpired + #13;
     end;
 
   end else begin
 
-    FCheckResult := FCheckResult + SSignatureNotChecked + #13;
+    Result := Result + SSignatureNotChecked + #13;
 
   end;
 
-  // Nicht geprüft (Schlüssel unbekannt) ist nicht "falsch": Der Text meldet
-  // dann "nicht überprüft", der Klang darf nicht "ungültig" melden.
-  if (SignatureData.Checked <> PGPTrue) then begin
-    Sounds.PlayEvent (se_pgp_unknown, nil);
-  end else if (SignatureData.Verified = PGPTrue) then begin
-    // A revoked, disabled or expired key does not make the signature valid (the text says so)
-    if (assigned (SignatureData.SigningKey)) and (SignatureData.KeyValidity >= kPGPValidity_Marginal) and
-       (SignatureData.KeyRevoked <> PGPTrue) and (SignatureData.KeyDisabled <> PGPTrue) and
-       (SignatureData.KeyExpired <> PGPTrue) then begin
-      Sounds.PlayEvent (se_pgp_valid, nil);
+  // Not checked (key unknown) is not "wrong": the text says "not checked", the sound must not
+  // say "invalid". A revoked or expired key or an unknown validity does not make it valid either.
+  if (not Info.Checked) then begin
+    PlaySound (se_pgp_unknown);
+  end else if (Info.Verified) then begin
+    if (Info.Validity >= 2) and (not Info.KeyRevoked) and (not Info.KeyExpired) then begin
+      PlaySound (se_pgp_valid);
     end else begin
-      Sounds.PlayEvent (se_pgp_unknown, nil);
+      PlaySound (se_pgp_unknown);
     end;
   end else begin
-    Sounds.PlayEvent (se_pgp_wrong, nil);
+    PlaySound (se_pgp_wrong);
   end;
 
 end;
 
 
-function    TPGP.Sign (aKey: pPGPKey; aPassPhrase: string; aComment: string; Source: PChar; SourceSize: Cardinal; Dest: PChar;
-                       DestSize: Cardinal): Integer;
+function    TPGP.ImportKeys (Data: PChar; Len: Integer): string;
+resourcestring
+  SKeysAdded = 'Folgende Schlüssel wurden dem Schlüsselring hinzugefügt:';
+  SKeysKnown = 'Die Schlüssel sind bereits im Schlüsselbund.';
+
 var
-  sop, gop: pPGPOptionsList;
-  PComment: PChar;
+  InName, StatusName, StdOut, StdErr: string;
+  Code: Cardinal;
+  Lines, W: TStringList;
+  I, Processed: Integer;
+  Names: string;
 
 begin
 
-  assert (MyThreadID = GetCurrentThreadID);
+  Result := '';
+  if (Len <= 0) then exit;
 
-  Result := 0;
+  InName := '';
+  StatusName := '';
+  Names := '';
+  Processed := 0;
 
-  if (Length (aComment) > 0) then PComment := PChar(aComment) else PComment := PChar('');
-
-  PGPCheckResult (PGPBuildOptionList(Context, sop,
-    [
-    PGPOClearSign(Context, PGPTrue),
-    PGPOSignWithKey(Context, aKey, [PGPOPassphrase(Context, PChar(aPassPhrase))])
-    ]
-    ), 'building Signing Options');
   try
 
-    PGPCheckResult (PGPBuildOptionList(Context, gop,
-      [
-      PGPOInputBuffer (Context, Source, SourceSize),
-      PGPOOutputBuffer (Context, Dest, DestSize, Cardinal(Result)),
-      PGPOOutputLineEndType (Context, kPGPLineEnd_CR),
-      PGPODataIsASCII (Context, PGPTrue),
-      PGPOVersionString (Context, PChar(ApplicationName + ' ' + GlobalU.Version)),
-      PGPOCommentString (Context, PComment),
-      PGPOEventHandler (Context, MyEventHandler, self)
-      ]
-      ), 'bulding General Options');
+    InName := NewTempFile;
+    StatusName := NewTempFile;
+
+    WriteFileStr (InName, ToCRLF (BufferToString (Data, Len)));
+
+    Code := RunGpg ('--batch --status-file ' + Quote (StatusName) + ' --import ' + Quote (InName), false, StdOut, StdErr);
+
+    Lines := StatusLines (ReadFileStr (StatusName));
     try
-      PGPCheckResult (CallbackResult (PGPEncode (Context, [gop, sop])), 'Encoding');
+      for I := 0 to Lines.Count - 1 do begin
+        W := SplitWords (Lines[I], 3);
+        try
+          if (W.Count >= 3) and (W[0] = 'IMPORTED') then begin
+            // IMPORTED <keyid> <user id>: a new key
+            Names := Names + '"' + SafeUtf8ToAnsi (W[2]) + '"'#13;
+          end else if (W.Count >= 2) and (W[0] = 'IMPORT_RES') then begin
+            // IMPORT_RES <count> ...
+            Processed := StrToIntDef (W[1], 0);
+          end;
+        finally
+          W.Free;
+        end;
+      end;
     finally
-      PGPCheckResult (PGPFreeOptionList (gop), 'Freeing Encoding Options 1');
+      Lines.Free;
     end;
 
   finally
-    PGPCheckResult (PGPFreeOptionList (sop), 'Freeing Encoding Options 3');
+
+    DeleteTempFile (InName);
+    DeleteTempFile (StatusName);
+
   end;
 
-end;
-
-
-function    TPGP.CheckPassword (aKey: pPGPKey; aPassPhrase: string): Boolean;
-var
-  sop, gop: pPGPOptionsList;
-  S: array[0..7] of char;
-
-begin
-
-  assert (MyThreadID = GetCurrentThreadID);
-
-  Result := false;
-  S := 'a'#0;
-  try
-    PGPCheckResult (PGPBuildOptionList(Context, sop,
-      [
-      PGPOClearSign (Context, PGPTrue),
-      PGPOSignWithKey (Context, aKey, [PGPOPassphrase(Context, PChar(aPassPhrase))])
-      ]
-      ), 'building Signing Options');
-    try
-      PGPCheckResult (PGPBuildOptionList(Context, gop,
-        [
-        PGPOInputBuffer (Context, @S, 1),
-        PGPODiscardOutput (Context, PGPTrue),
-        PGPODataIsASCII (Context, PGPTrue),
-        PGPOEventHandler (Context, MyEventHandler, self)
-        ]
-        ), 'bulding General Options');
-      try
-        PGPCheckResult (CallbackResult (PGPEncode (Context, [gop, sop])), 'Encoding');
-        Result := true;
-      finally
-        PGPCheckResult (PGPFreeOptionList(gop), 'Freeing Encoding Options 1');
-      end;
-    finally
-      PGPCheckResult (PGPFreeOptionList(sop), 'Freeing Encoding Options 3');
-    end;
-  except
-  end;
-end;
-
-
-function    TPGP.CheckSignature (Data: PChar; Len: Integer): string;
-begin
-  // Actual work in a procedure: otherwise Delphi 7 wrongly reports W1035
-  // (return value undefined) for this function.
-  DoCheckSignature (Data, Len);
-  Result := FCheckResult;
-end;
-
-
-procedure   TPGP.DoCheckSignature (Data: PChar; Len: Integer);
-resourcestring
-  SShareError = 'Die Schlüssel können nicht zum Schlüsselbund hinzugefügt werden,'#13
-              + 'da eine andere Anwendung (z.B. PGPKeys) auf diesen zugreift.';
-  SKeysAdded = 'Folgende Schlüssel wurden dem Schlüsselring hinzugefügt:';
-  SKeysNotAdded = 'Die Nachricht enthält öffentliche Schlüssel. Sie wurden nicht'#13
-                + 'zum Schlüsselbund hinzugefügt, da das automatische Hinzufügen'#13
-                + 'ausgeschaltet ist.';
-
-const
-  MethodName = 'CheckSignature';
-
-var
-  Options: pPGPOptionsList;
-  Dest: string;
-  N: Cardinal;
-  NewKeyset: pPGPKeyset;
-  DefaultKeysetWriteable: pPGPKeyset;
-  keyList: pPGPKeyList;
-  iter: pPGPKeyIter;
-  E: PGPError;
-  Key: pPGPKey;
-  S: string;
-  Q: Cardinal;
-  HasError: Boolean;
-
-begin
-
-  assert (MyThreadID = GetCurrentThreadID);
-
-  FCheckResult := '';
-
-  if (Len > 0) then begin
-
-    SetLength (Dest, Len + $FFFF);
-    FillChar (Dest[1], Len + $FFFF, 0);
-
-    PGPCheckResult (PGPNewKeyset (Context, NewKeyset), 'PGPNewKeyset');
-
-    try
-
-      PGPCheckResult (PGPBuildOptionList (Context, Options,
-        [
-        PGPOInputBuffer (Context, Data, Len),
-        PGPOOutputBuffer (Context, PChar(Dest), Len + $FFFF, N),
-        PGPOOutputLineEndType (Context, kPGPLineEnd_CR),
-        PGPOEventHandler (Context, MyEventHandler, self),
-        PGPOImportKeysTo (Context, NewKeyset),
-        PGPOKeysetRef (Context, DefaultKeyset)
-        ]
-        ), 'building decoding Options');
-
-      try
-
-        PGPCheckResult (CallbackResult (PGPDecode (Context, [Options])), 'Decoding');
-
-        SetLength (Dest, N);
-
-        PGPCheckResult (PGPCountKeys (NewKeyset, N), 'PGPCountKeys');
-
-        if (N > 0) and (not Config.PGPCollectPublicKeys) then begin
-
-          // "Schlüssel sammeln" (collect keys) is switched off: do not add embedded keys (also from
-          // signed messages) to the keyring.
-          FCheckResult := FCheckResult + SKeysNotAdded;
-
-        end else if (N > 0) then begin
-
-          HasError := true;
-
-          E := PGPOpenDefaultKeyRings (Context, kPGPKeyRingOpenFlags_Mutable, DefaultKeysetWriteable);
-
-          if (E <> kPGPError_NoError) then begin
-
-            DebOut (self, MethodName, 'FEHLER: PGPOpenDefaultKeyRings (Mutable): ' + PGPErrorMsg (E));
-
-          end else begin
-
-            try
-
-              E := PGPAddKeys (NewKeyset, DefaultKeysetWriteable);
-
-              if (E <> kPGPError_NoError) then begin
-
-                DebOut (self, MethodName, 'FEHLER: PGPAddKeys: ' + PGPErrorMsg (E));
-
-              end else begin
-
-                E := PGPCommitKeyRingChanges (DefaultKeysetWriteable);
-
-                if (E <> kPGPError_NoError) then begin
-
-                  DebOut (self, MethodName, 'FEHLER: PGPCommitKeyRingChanges: ' + PGPErrorMsg (E));
-
-                end else begin
-
-                  PGPCheckResult (PGPOrderKeyset (NewKeyset, kPGPAnyOrdering, KeyList), 'PGPOrderKeyset');
-
-                  E := PGPNewKeyIter (Keylist, Iter);
-                  if (E <> kPGPError_NoError) then begin
-                    PGPFreeKeyList (KeyList);
-                    PGPCheckResult (E, 'PGPNewKeyIter');
-                  end;
-
-                  FCheckResult := FCheckResult + SKeysAdded + #13;
-
-                  while true do begin
-
-                    E := PGPKeyIterNext (Iter, Key);
-
-                    if (E <> kPGPError_NoError) or (not assigned (Key)) then break;
-
-                    SetLength (S, 512);
-                    FillChar (S[1], 512, 0);
-                    PGPGetPrimaryUserIDNameBuffer (Key, 512, PChar(S), Q);
-                    SetLength (S, StrLen(PChar(S)));
-
-                    FCheckResult := FCheckResult + '"' + S + '"'#13;
-
-                  end;
-
-                  PGPCheckResult (PGPFreeKeyIter (iter), 'PGPFreeKeyIter');
-
-                  PGPCheckResult (PGPFreeKeyList (keylist), 'PGPFreeKeyList');
-
-                  HasError := false;
-
-                end;
-
-              end;
-
-            finally
-
-              PGPCheckResult (PGPFreeKeyset (DefaultKeysetWriteable), 'Closing Default-Keyring');
-
-            end;
-
-          end;
-
-          if (HasError) then begin
-            FCheckResult := FCheckResult + SShareError;
-          end;
-
-        end;
-
-      finally
-
-        PGPCheckResult (PGPFreeOptionList (Options), 'Freeing Decoding Options');
-
-      end;
-
-    finally
-
-      PGPCheckResult (PGPFreeKeyset (NewKeyset), 'PGPFreeKeyset');
-
-    end;
-
+  if (Names <> '') then begin
+    Result := SKeysAdded + #13 + Names;
+  end else if (Code = 0) and (Processed > 0) then begin
+    Result := SKeysKnown + #13;
+  end else begin
+    raise EPGP.Create (ErrorText (StdErr, Code));
   end;
 
 end;
@@ -754,4 +1043,3 @@ end;
 
 
 end.
-

@@ -36,8 +36,10 @@ Fremdkomponenten mit unklarer Lizenz ersetzt, Quelltext aufgeräumt.
 
 **PGP**
 
-* Signieren und Verschlüsseln über die PGP-SDK, Zugriff auf den Schlüsselbund, Prüfung
-  eingehender Signaturen
+* Klartext-Signatur ausgehender Texte mit GnuPG (`gpg.exe`); die Passphrase fragt GnuPG in
+  seinem eigenen Pinentry-Fenster ab
+* Prüfung eingehender signierter Nachrichten, auf Wunsch Übernahme empfangener öffentlicher
+  Schlüssel
 
 **Anbindung an TNC oder Modem**
 
@@ -61,9 +63,12 @@ Fremdkomponenten mit unklarer Lizenz ersetzt, Quelltext aufgeräumt.
 * Windows (Einstellungen liegen unter `HKEY_CURRENT_USER\Software\Ulf Haueisen\Paxon`)
 * Je nach eingerichtetem Gerät: FlexNet (`flxapi32.dll`), ein serieller TNC im Hostmode,
   mit KISS oder 6PACK, oder eine AXUDP-Gegenstation
-* Für PGP: PGP 6.5.8 (Freeware)
+* Für PGP: GnuPG 2, z. B. aus [Gpg4win](https://www.gpg4win.org/). Paxon findet `gpg.exe`
+  über den Registry-Eintrag der GnuPG-Installation, in `Program Files\GnuPG\bin` oder im
+  Suchpfad. Es startet `gpg.exe` als Programm, deshalb arbeitet das 64-Bit-GnuPG mit dem
+  32-Bit-Paxon zusammen.
 
-FlexNet und PGP sind eigenständige Programme ihrer jeweiligen Autoren. Sie sind nicht Teil
+FlexNet und GnuPG sind eigenständige Programme ihrer jeweiligen Autoren. Sie sind nicht Teil
 dieses Repositorys.
 
 ---
@@ -168,8 +173,8 @@ Alle drei müssen übereinstimmen.
 
 Paxon steht unter der **MIT-Lizenz**, siehe [LICENSE.md](LICENSE.md).
 
-Die Schnittstellen-Units `FlexnetApiU.pas` und `PGPApiU.pas` folgen den C-Headern von FlexNet
-(DK7WJ) bzw. der PGPsdk. `Ax25U.pas` bildet das Schicht-2-Verhalten von TheFirmware 2.7b
+Die Schnittstellen-Unit `FlexnetApiU.pas` folgt den C-Headern von FlexNet (DK7WJ).
+`Ax25U.pas` bildet das Schicht-2-Verhalten von TheFirmware 2.7b
 (NORD><LINK) nach, ohne deren Code zu übernehmen.
 
 ## Autor

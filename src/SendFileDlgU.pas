@@ -74,8 +74,7 @@ type
     PGPKeyCombobox: TComboBox;
     PGPKeyLabel: TLabel;
     PGPLabel1: TLabel;
-    PGPPasswordEdit: TEdit;
-    PGPPasswordLabel: TLabel;
+    PGPPassphraseLabel: TLabel;
     ProtocolGroupbox: TGroupBox;
     ProtocolLabelInfo: TLabel;
     ProtocolLabelInfoHeading: TLabel;
@@ -241,7 +240,7 @@ uses
 
 ResourceString
   SSendTitle = 'Senden - %s';
-  SNeedPGP = 'Um Nachrichten signieren zu können, benötigen Sie PGP 6.5.8 (Freeware).';
+  SNeedPGP = 'Um Nachrichten signieren zu können, benötigen Sie GnuPG (z. B. Gpg4win).';
 
 
 procedure   TSendFileDlg.FormCreate (Sender: TObject);
@@ -315,7 +314,7 @@ begin
     try
       PGPLabel1.Caption := PGP.Version;
       PGPKeyCombobox.Clear;
-      PGPKeyCombobox.ItemIndex := PGP.GetPrivateKeys (PGPKeyCombobox.Items);
+      PGPKeyCombobox.ItemIndex := PGP.GetPrivateKeys (PGPKeyCombobox.Items, Config.PGPKey);
     except
       on E: Exception do begin
         PGPLabel1.Caption := PGPLabel1.Caption + #13 + E.Message;
@@ -664,14 +663,12 @@ begin
 
     SendFilePreprocessor.PGP := PGP;
     SendFilePreprocessor.PGPEnabled := (assigned (PGP)) and (PGPCheckBox.Enabled) and (PGPCheckBox.Checked);
-    SendFilePreprocessor.PGPKey := nil;
-    SendFilePreprocessor.PGPPassword := '';
+    SendFilePreprocessor.PGPKey := '';
     SendFilePreprocessor.PGPCommentText := '';
     if SendFilePreprocessor.PGPEnabled then begin
       I := PGPKeyCombobox.ItemIndex;
       if (I >= 0) and (I < PGPKeyCombobox.Items.Count) then begin
-        SendFilePreprocessor.PGPKey := PGPKeyCombobox.Items.Objects[I];
-        SendFilePreprocessor.PGPPassword := PGPPasswordEdit.Text;
+        SendFilePreprocessor.PGPKey := PGP.KeyFingerprint (I);
         SendFilePreprocessor.PGPCommentText := PGPCommentEdit.Text;
       end;
     end;
@@ -1139,11 +1136,10 @@ begin
   B := (PGPCheckBox.Enabled) and (PGPCheckBox.Checked);
   PGPKeyLabel.enabled := B;
   PGPKeyCombobox.enabled := B;
-  PGPPasswordLabel.enabled := B;
-  PGPPasswordEdit.enabled := B;
+  PGPPassphraseLabel.enabled := B;
   PGPCommentLabel.enabled := B;
   PGPCommentEdit.enabled := B;
-  if (B) and (PGPPasswordEdit.CanFocus) then PGPPasswordEdit.SetFocus;
+  if (B) and (PGPKeyCombobox.CanFocus) then PGPKeyCombobox.SetFocus;
 end;
 
 
@@ -1157,8 +1153,8 @@ end;
 
 procedure   TSendFileDlg.ButtonDoneClick (Sender: TObject);
 resourcestring
-  SInvalidPassword = 'Falsches Passwort.';
-  SInvalidPasswordTitle = 'PGP';
+  SNoPGPKey = 'Es ist kein PGP-Schlüssel ausgewählt.';
+  SNoPGPKeyTitle = 'PGP';
   SFileOpenError = 'Datei konnte nicht geöffnet werden. Noch einmal versuchen?';
   SFileOpenErrorTitle = 'Fehler';
 
@@ -1166,8 +1162,6 @@ const
   MethodName = 'ButtonDoneClick';
 
 var
-  Pwd: string;
-  Key: Pointer;
   I: Integer;
   Ok: Boolean;
   N: Integer;
@@ -1182,35 +1176,17 @@ var
 
 begin
 
-  Ok := false;
-
-  // Same condition as in Send: a checked but disabled box does not sign.
-  if (assigned (PGP)) and (PGPCheckBox.Enabled) and (PGPCheckBox.Checked) then begin
-
-    I := PGPKeyCombobox.ItemIndex;
-    if (I >= 0) and (I < PGPKeyCombobox.Items.Count) then begin
-      Key := PGPKeyCombobox.Items.Objects[I];
-      Pwd := PGPPasswordEdit.Text;
-    end else begin
-      Key := nil;
-      Pwd := '';
+  // Same condition as in Send: a checked but disabled box does not sign. GnuPG asks for the
+  // passphrase itself (pinentry) when the message is signed.
+  Ok := true;
+  if (assigned (PGP)) and (PGPCheckBox.Enabled) and (PGPCheckBox.Checked) and
+     (PGP.KeyFingerprint (PGPKeyCombobox.ItemIndex) = '') then begin
+    Ok := false;
+    with TDlgMessage.create (self) do begin
+      Run (SNoPGPKeyTitle, SNoPGPKey, [mbOk]);
+      Release;
     end;
-
-    if (PGP.CheckPassword (Key, Pwd)) then begin
-      Ok := true;
-    end else begin
-      with TDlgMessage.create (self) do begin
-        Run (SInvalidPasswordTitle, SInvalidPassword, [mbOk]);
-        Release;
-      end;
-      PGPPasswordEdit.SelectAll;
-      if PGPPasswordEdit.CanFocus then PGPPasswordEdit.SetFocus;
-    end;
-
-  end else begin
-
-    Ok := true;
-
+    if PGPKeyCombobox.CanFocus then PGPKeyCombobox.SetFocus;
   end;
 
   if (Ok) then begin
@@ -1234,6 +1210,9 @@ begin
     end;
 
     Config.PGPComment := PGPCommentEdit.Text;
+    if (assigned (PGP)) and (PGPKeyCombobox.ItemIndex >= 0) then begin
+      Config.PGPKey := PGP.KeyFingerprint (PGPKeyCombobox.ItemIndex);
+    end;
 
     if (SendRadiobutton1.Checked) then begin
 
@@ -1332,7 +1311,19 @@ begin
           end;
         end;
       end;
-      Send (Stream, nil, FTransferProtocol);
+      // Signing may fail or be cancelled in the pinentry window: the dialog stays open.
+      try
+        Send (Stream, nil, FTransferProtocol);
+      except
+        on E: Exception do begin
+          DebOut (self, MethodName, 'Fehler: ' + E.Message);
+          with TDlgMessage.create (self) do begin
+            Run (SFileOpenErrorTitle, E.Message, [mbOk]);
+            Release;
+          end;
+          exit;
+        end;
+      end;
 
     end;
 

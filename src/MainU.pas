@@ -269,7 +269,7 @@ implementation
 
 uses
   DebOutU, StationDatabaseDlgU, InfoU, CommandU, ConnectCommandU,
-  DeviceStatusU, PGPClassU, Commctrl, Registry, MultiMon,
+  DeviceStatusU, Commctrl, Registry, MultiMon,
   ReceiveFilePostprocessorU, SoundsU, SoundsConstsU,
   TextsU, TextsConstsU, DropTargetU, LanguagesU,
   RemoteCommandsU, ConnectionsListU, SendFileDlgU;

@@ -38,8 +38,9 @@ The user interface is available in German, English and French.
 
 **PGP**
 
-* Signing and encryption through the PGP SDK, key ring access, verification of incoming
-  signatures
+* Clear-signing of outgoing text with GnuPG (`gpg.exe`); the passphrase is asked by
+  GnuPG's own pinentry window
+* Verification of incoming signed messages, optional import of received public key blocks
 
 **TNC or modem connection**
 
@@ -63,9 +64,11 @@ The user interface is available in German, English and French.
 * Windows (settings are stored under `HKEY_CURRENT_USER\Software\Ulf Haueisen\Paxon`)
 * Depending on the configured device: FlexNet (`flxapi32.dll`), a serial TNC in hostmode,
   KISS or 6PACK, or an AXUDP remote station
-* For PGP: PGP 6.5.8 (freeware)
+* For PGP: GnuPG 2, e.g. from [Gpg4win](https://www.gpg4win.org/). Paxon finds `gpg.exe`
+  through the registry entry of the GnuPG installation, in `Program Files\GnuPG\bin` or on the
+  path. It starts `gpg.exe` as a program, so the 64-bit GnuPG works with the 32-bit Paxon.
 
-FlexNet and PGP are separate programs by their respective authors. They are not part of this
+FlexNet and GnuPG are separate programs by their respective authors. They are not part of this
 repository.
 
 ---
@@ -165,8 +168,8 @@ in the project options (*Project | Options | Version Info*) of `Paxon`, `Paxon.E
 
 Paxon is licensed under the **MIT License**, see [LICENSE.md](LICENSE.md).
 
-The interface units `FlexnetApiU.pas` and `PGPApiU.pas` follow the C headers of FlexNet
-(DK7WJ) and the PGPsdk. `Ax25U.pas` reproduces the layer 2 behavior of TheFirmware 2.7b
+The interface unit `FlexnetApiU.pas` follows the C headers of FlexNet (DK7WJ).
+`Ax25U.pas` reproduces the layer 2 behavior of TheFirmware 2.7b
 (NORD><LINK) without taking over its code.
 
 ## Author

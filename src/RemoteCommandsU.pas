@@ -1351,8 +1351,7 @@ begin
 
               SendFilePreprocessor.PGP := nil;
               SendFilePreprocessor.PGPEnabled := false;
-              SendFilePreprocessor.PGPKey := nil;
-              SendFilePreprocessor.PGPPassword := '';
+              SendFilePreprocessor.PGPKey := '';
               SendFilePreprocessor.PGPCommentText := '';
 
               SendFilePreprocessor.Execute;

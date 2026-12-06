@@ -155,7 +155,7 @@ begin
 
             pca_receivepublickey: begin
               if (Config.PGPCollectPublicKeys) then begin
-                T := PGP.CheckSignature (Stream.Memory, Stream.Size);
+                T := PGP.ImportKeys (Stream.Memory, Stream.Size);
               end else begin
                 T := SNoAutoAddPublicKey;
                 T := WrapTextUlf (T, #13, [], 72 - Length (RemotePrompt));
