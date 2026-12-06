@@ -68,6 +68,8 @@ type
     FSendConnectText: Boolean;
     FThread: TConnectionThread;
     FThreadTerminateEvent: TEvent;
+    FStopping: Boolean;           // a StopThread is waiting for the thread (under FThreadCriticalSection)
+    FThreadStoppedEvent: TEvent;  // reset while it waits, set when it is done
     FReceiveQueue: TStringQueue;
     FSendQueue: TStringQueue;
     FDeviceQueue: TStringQueue;
@@ -336,6 +338,8 @@ begin
 
   FThreadCriticalSection := TCriticalSection.create;
   FThreadTerminateEvent := TEvent.Create (nil, true, true, '');
+  FStopping := false;
+  FThreadStoppedEvent := TEvent.Create (nil, true, true, '');
   FReceiveQueue := TStringQueue.create;
   FSendQueue := TStringQueue.create;
   FDeviceQueue := TStringQueue.create;
@@ -393,6 +397,9 @@ begin
 
   FThreadTerminateEvent.free;
   FThreadTerminateEvent := nil;
+
+  FThreadStoppedEvent.free;
+  FThreadStoppedEvent := nil;
 
   FCriticalSection.free;
   FCriticalSection := nil;
@@ -592,7 +599,7 @@ const
   MethodName = 'Disconnected';
 
 var
-  L: DWord;
+  L, D: DWord;
   H: THandle;
   K: IChannelForConnection;
 
@@ -616,16 +623,20 @@ begin
 
   if (TimerWindow <> 0) then DestroyTimerWindow;
 
+  FOwnerDevice.Alive;
+
   // Let the connection thread finish processing the receive queue; abort
   // if it is not running (any more) or after 4 seconds. The connection
-  // thread itself cannot wait for itself.
+  // thread itself cannot wait for itself. When the device stops, its thread
+  // disconnects all connections one after the other: then only briefly.
+  if (FOwnerDevice.Terminated) then D := 500 else D := 4000;
   if (not InOwnThread) then begin
     L := GetTickCount;
     while (not FReceiveQueue.isEmpty) do begin
       H := ThreadHandle;
       if (H = 0) then break;
       if (WaitForThread (H, 50)) then break;
-      if (GetTickCount - L >= 4000) then break;
+      if (GetTickCount - L >= D) then break;
     end;
   end;
 
@@ -1554,41 +1565,98 @@ end;
 // output, heap) locked forever: the thread object frees itself when the thread ends.
 // The thread keeps a reference to the connection (RunStandard), so the connection
 // stays alive until then.
+//
+// The wait runs outside FThreadCriticalSection: the connection thread takes it itself
+// (InOwnThread), and a thread killed by DeInit while waiting would leave it locked for
+// ever. Only the first caller waits for the thread; others (device thread and main
+// thread at the same time) wait until it is done, so no caller returns while the
+// thread still uses the modules, remote commands and queues that Release frees.
 
 procedure   TConnection.StopThread;
 const
   MethodName = 'StopThread';
 var
-  H: THandle;
+  T: TConnectionThread;
+  H, D: THandle;
   L: DWord;
-  B: Boolean;
+  B, First: Boolean;
+  Handles: array[0..1] of THandle;
+  R: DWord;
+  Msg: TMsg;
 begin
+
+  if (assigned (FOwnerDevice)) then FOwnerDevice.Alive;
+
+  D := 0;
   FThreadCriticalSection.Enter;
   try
-    if (assigned (FThread)) then begin
-      FThreadTerminateEvent.SetEvent;
-      if (FThread.ThreadID <> GetCurrentThreadID) then begin
-        H := FThread.Handle;
-        L := GetTickCount;
-        B := false;
-        repeat
-          if (WaitForThread (H, 50)) then begin
-            B := true;
-            break;
-          end;
-        until (GetTickCount - L >= 4000);
-        if (B) then begin
-          FThread.free;
-        end else begin
-          DebOut (self, MethodName, 'Thread endet nicht, gibt sich am Ende selbst frei.');
-          FThread.FreeOnTerminate := true;
-        end;
-        FThread := nil;
-      end;
+    T := FThread;
+    if (not assigned (T)) then exit;
+    FThreadTerminateEvent.SetEvent;
+    if (T.ThreadID = GetCurrentThreadID) then exit;
+    H := T.Handle;
+    First := not FStopping;
+    if (First) then begin
+      FStopping := true;
+      FThreadStoppedEvent.ResetEvent;
+    end else begin
+      // own handle: the first caller closes the thread's handle when it frees the thread
+      if (not Windows.DuplicateHandle (Windows.GetCurrentProcess, H, Windows.GetCurrentProcess, @D,
+                                       Windows.SYNCHRONIZE, false, 0)) then D := 0;
     end;
   finally
     FThreadCriticalSection.Leave;
   end;
+
+  if (First) then begin
+
+    L := GetTickCount;
+    B := false;
+    repeat
+      if (WaitForThread (H, 50)) then begin
+        B := true;
+        break;
+      end;
+    until (GetTickCount - L >= 4000);
+
+    FThreadCriticalSection.Enter;
+    try
+      if (not B) then B := (WaitForSingleObject (H, 0) = WAIT_OBJECT_0);
+      if (B) then begin
+        T.free;
+      end else begin
+        DebOut (self, MethodName, 'Thread endet nicht, gibt sich am Ende selbst frei.');
+        T.FreeOnTerminate := true;
+      end;
+      FThread := nil;
+      FStopping := false;
+      FThreadStoppedEvent.SetEvent;
+    finally
+      FThreadCriticalSection.Leave;
+    end;
+
+  end else begin
+
+    // until the first caller is done or the thread has ended; bounded, in case the first
+    // caller was killed while waiting (DeInit). Sent messages are processed meanwhile
+    // (Synchronize of the connection thread, channel output).
+    Handles[0] := FThreadStoppedEvent.Handle;
+    Handles[1] := D;
+    L := GetTickCount;
+    repeat
+      if (D <> 0) then begin
+        R := MsgWaitForMultipleObjects (2, Handles, false, 50, QS_SENDMESSAGE);
+      end else begin
+        R := MsgWaitForMultipleObjects (1, Handles, false, 50, QS_SENDMESSAGE);
+      end;
+      if (R = WAIT_OBJECT_0) or ((D <> 0) and (R = WAIT_OBJECT_0 + 1)) or (R = WAIT_FAILED) then break;
+      PeekMessage (Msg, 0, 0, 0, PM_NOREMOVE);
+      if (GetCurrentThreadID = MainThreadID) then CheckSynchronize;
+    until (GetTickCount - L >= 5000);
+    if (D <> 0) then CloseHandle (D);
+
+  end;
+
 end;
 
 

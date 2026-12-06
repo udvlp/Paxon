@@ -44,6 +44,7 @@ type
     FParameterText: string;
     FRegKey: string;
     FNo: Integer;
+    FAlive: DWord;                // GetTickCount of the last sign of progress (see Alive)
     CriticalSection: TCriticalSection;
 
     procedure   Error (Text: string);
@@ -68,6 +69,7 @@ type
     procedure   ApplySettings; virtual; abstract;
     procedure   SetStatus (aStatus: TDeviceStatus; aStatusText: string); virtual;
     function    Terminated: Boolean;
+    procedure   Alive;
     procedure   SetStatusSync;
     property    Status: TDeviceStatus read FStatus;
     property    StatusText: string read FStatusText;
@@ -144,6 +146,15 @@ begin
 end;
 
 
+// Sign of progress while the device thread ends: every connection it disconnects
+// may take a few seconds (receive queue, connection thread), so DeInit waits as long
+// as the thread keeps making progress (TConnection.Disconnected and StopThread call this).
+procedure   TDevice.Alive;
+begin
+  FAlive := GetTickCount;
+end;
+
+
 procedure   TDevice.Error (Text: string);
 const
   MethodName = 'Error';
@@ -210,6 +221,7 @@ begin
 
     H := T.Handle;
     L := GetTickCount;
+    FAlive := L;
     B := False;
 
     DebOut (self, MethodName, 'Thread.Terminate');
@@ -225,8 +237,10 @@ begin
       Forms.Application.ProcessMessages;
       if (GetCurrentThreadID = MainThreadID) then CheckSynchronize;
     // Verstrichene Zeit statt Zeitpunkt vergleichen: GetTickCount läuft alle
-    // 49,7 Tage über.
-    until (GetTickCount - DWord (L) > 8000);
+    // 49,7 Tage über. Abbrechen erst nach 8 s ohne Fortschritt: Der Abbau trennt
+    // jede Verbindung einzeln, und TerminateThread mitten darin ließe Sperren
+    // für immer belegt. Nach 60 s auf jeden Fall.
+    until (GetTickCount - FAlive > 8000) or (GetTickCount - DWord (L) > 60000);
 
     if (B) then begin
       DebOut (self, MethodName, 'Geräte-Thread normal beendet.');
