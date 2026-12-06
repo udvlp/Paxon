@@ -158,9 +158,9 @@ RootDir=
 IncludeVerInfo=1
 AutoIncBuild=0
 MajorVer=3
-MinorVer=5
+MinorVer=6
 Release=0
-Build=3031
+Build=3032
 Debug=0
 PreRelease=0
 Special=0
@@ -171,13 +171,13 @@ CodePage=1252
 [Version Info Keys]
 CompanyName=Ulf Haueisen, Frankfurt am Main, Germany
 FileDescription=Paxon
-FileVersion=3.5.0.3031
+FileVersion=3.6.0.3032
 InternalName=Paxon
 LegalCopyright=1996-2026 Ulf Haueisen, Frankfurt, Germany. MIT License.
 LegalTrademarks=
 OriginalFilename=Paxon.exe
 ProductName=Paxon Packet Radio Terminal
-ProductVersion=3.5.0
+ProductVersion=3.6.0
 SpecialBuild=
 [Excluded Packages]
 c:\program files (x86)\borland\delphi7\Bin\dclindy70.bpl=Internet Direct (Indy) for D7 Property and Component Editors
