@@ -233,7 +233,6 @@ type
     FProcessShortCuts: Boolean;
     FStretch: Boolean;
     FKeyboard: TToolbarElement;     // item selected via keyboard (menu bar)
-    FKeyboardChars: Boolean;      // underlines despite hidden keyboard cues
     FUpdateActions: Boolean;
     FHiddenElements: TList;              // items behind the chevron
     FRootElement: TToolbarElement;
@@ -283,7 +282,7 @@ type
     function    MinimumLength: Integer;
     procedure   ArrangeElements;
     function    IsShortCut (ShortcutKey: TShortCut): Boolean;
-    function    OpenMenu (Element: TToolbarElement; ByKeyboard: Boolean): Boolean;
+    procedure   OpenMenu (Element: TToolbarElement; ByKeyboard: Boolean);
     procedure   KeyboardMode;
     function    SearchAccelerator (C: Char): TToolbarElement;
     function    ElementView: TElementView;
@@ -346,19 +345,25 @@ type
   TMenuLoop = class;
 
 
+  // Where a popup appears
+  TPopupAnchor = (paBelow,      // below a bar button or the chevron
+                  paRight,      // submenu: beside a menu entry
+                  paPoint);     // context menu at a point
+
+
+  // Menu, submenu, chevron menu or context menu
   TPopupWindow = class (TCustomControl)
   private
     FLoop: TMenuLoop;
-    FContentElement: TToolbarElement;     // its children are shown
-    FChevronElements: TList;             // chevron: the hidden items of the bar
+    FItems: TList;                 // the items shown (children of an item or hidden items of the bar)
     FElementSlots: TElementSlots;
     FSelectedSlot: Integer;
     FByMouse: Boolean;
-    FKind: TPopupWindow;
-    FChildIndex: Integer;
-    FParentRect: TRect;           // screen: the item the popup belongs to
-    FParentToolbarStyle: Boolean;
-    FOpposite: Boolean;         // submenu to the left of the parent (deeper ones follow)
+    FChild: TPopupWindow;          // open submenu
+    FChildIndex: Integer;          // its entry
+    FAnchorRect: TRect;            // screen
+    FAnchor: TPopupAnchor;
+    FOpposite: Boolean;            // submenu to the left of the parent (deeper ones follow)
     FView: TElementView;
     FShadow: TPopupShadow;
     procedure   CMHintShow (var Message: TCMHintShow); message CM_HINTSHOW;
@@ -367,20 +372,23 @@ type
     procedure   WMNCCalcSize (var Message: TWMNCCalcSize); message WM_NCCALCSIZE;
     procedure   WMNCPaint (var Message: TMessage); message WM_NCPAINT;
     procedure   WMTimer (var Message: TWMTimer); message WM_TIMER;
+    function    FrameParentRect: TRect;
   protected
     procedure   CreateParams (var Params: TCreateParams); override;
     procedure   Paint; override;
   public
-    constructor Create (ALoop: TMenuLoop; AElementContent: TToolbarElement; AElements: TList); reintroduce;
+    constructor Create (ALoop: TMenuLoop; AItems: TList; APlace: TItemPlace; AImages: TCustomImageList); reintroduce;
     destructor  Destroy; override;
     function    Border: TPoint;
     procedure   ArrangeElements;
-    procedure   ShowPopup (const ParentBounds: TRect; AsSubmenu, ParentToolbarStyle: Boolean; X, Y: Integer);
-    function    ElementIndexAt (const P: TPoint): Integer;
+    procedure   ShowPopup (const AnchorRect: TRect; Anchor: TPopupAnchor);
+    function    ElementIndexAt (P: TPoint): Integer;
     procedure   SelectEntry (Index: Integer; ByMouse: Boolean);
+    procedure   SelectStep (From, Step: Integer);
+    function    SelectedElement: TToolbarElement;
     procedure   InvalidateSlot (Index: Integer);
     function    IsSelectable (Index: Integer): Boolean;
-    function    NextIndex (Index, StepDirection: Integer): Integer;
+    function    NextIndex (Index, Step: Integer): Integer;
   end;
 
 
@@ -388,33 +396,36 @@ type
   // popups and the menu bar until an item is selected or the menu is left.
   TMenuLoop = class
   private
-    FOwnerToolbar: TPaxonToolbar;
-    FWindows: TList;
-    FClick: TToolbarElement;
+    FOwnerToolbar: TPaxonToolbar;  // nil: context menu
+    FWindows: TList;               // open popups, the topmost last
+    FClick: TToolbarElement;       // chosen item
     FEndRequested: Boolean;
-    FKeyboard: Boolean;
-    FCaptureWindow: HWND;
+    FKeyboard: Boolean;            // operated with the keyboard: underlines visible
     FLoopForm: TCustomForm;
     FMouseStart: TPoint;
     FMouseMoved: Boolean;
-    FLastMouse: TPoint;        // last evaluated mouse position
+    FLastMouse: TPoint;            // last evaluated mouse position
     function    TopmostPopup: TPopupWindow;
     function    WindowAt (const P: TPoint): TPopupWindow;
+    function    ToolbarHit (const P: TPoint; var E: TToolbarElement): Boolean;
     procedure   CloseFrom (MenuLevel: Integer);
+    function    AddPopup (Parent: TPopupWindow; Items: TList; Place: TItemPlace; Images: TCustomImageList;
+                          const AnchorRect: TRect; Anchor: TPopupAnchor): TPopupWindow;
     procedure   OpenToolbarElement (E: TToolbarElement; ByKeyboard: Boolean);
     procedure   OpenSubmenu (F: TPopupWindow; Index: Integer; ByKeyboard: Boolean);
     procedure   ChooseItem (F: TPopupWindow; Index: Integer; ByKeyboard: Boolean);
+    procedure   ChooseBarElement (E: TToolbarElement);
     procedure   MouseMoved (const P: TPoint);
     procedure   MousePressed (const P: TPoint);
     procedure   MouseReleased (const P: TPoint);
-    function    HandleKey (HandleKey: Word): Boolean;
+    function    HandleKey (Key: Word): Boolean;
     procedure   HandleChar (C: Char);
-    procedure   SwitchToolbar (StepDirection: Integer);
+    procedure   SwitchToolbar (Step: Integer);
     procedure   QuitLoop;
   public
     constructor Create (AOwnerToolbar: TPaxonToolbar; AOwningForm: TCustomForm);
     destructor  Destroy; override;
-    procedure   ExecuteLoop;
+    function    ExecuteLoop: TToolbarElement;
     procedure   OpenChevron;
     procedure   ElementChanged;
     procedure   ElementRemoved (E: TToolbarElement);
@@ -2127,7 +2138,9 @@ begin
   if (FMenuBar) then result.Place := plMenuBar else result.Place := plToolbar;
   result.ImageOverText := FImageOverText;
   result.Images := FImages;
-  result.HidePrefix := FMenuBar and not KeyboardCuesOn and not FKeyboardChars;
+  // underlines despite hidden keyboard cues while the bar is operated with the keyboard
+  result.HidePrefix := FMenuBar and not KeyboardCuesOn and
+                       not (assigned (ActiveLoop) and (ActiveLoop.FOwnerToolbar = self) and ActiveLoop.FKeyboard);
 end;
 
 
@@ -2384,13 +2397,53 @@ begin
 end;
 
 
+// Plays the menu sound and executes the item selected in a menu loop (nil: none)
+procedure   ExecuteSelection (E: TToolbarElement);
+begin
+  if (assigned (E)) then begin
+    MenuSound ('MenuCommand');
+    E.Click;
+  end;
+end;
+
+
+// Next item of the bar after Current in direction Step (cyclic, without separators);
+// Current nil: the first or last one. nil if the bar has none.
+function    NextBarElement (L: TPaxonToolbar; Current: TToolbarElement; Step: Integer): TToolbarElement;
+var
+  N, I, K: Integer;
+begin
+  result := nil;
+  N := Length (L.FElementSlots);
+  I := -1;
+  for K := 0 to N - 1 do begin
+    if (L.FElementSlots[K].Element = Current) then I := K;
+  end;
+  for K := 1 to N do begin
+    I := I + Step;
+    if (I < 0) then I := N - 1;
+    if (I >= N) then I := 0;
+    if (not L.FElementSlots[I].Element.IsSeparator) then begin
+      result := L.FElementSlots[I].Element;
+      exit;
+    end;
+  end;
+end;
+
+
+function    ScreenRect (C: TControl; const R: TRect): TRect;
+begin
+  result.TopLeft := C.ClientToScreen (R.TopLeft);
+  result.BottomRight := C.ClientToScreen (R.BottomRight);
+end;
+
+
 // Element nil: the chevron
-function    TPaxonToolbar.OpenMenu (Element: TToolbarElement; ByKeyboard: Boolean): Boolean;
+procedure   TPaxonToolbar.OpenMenu (Element: TToolbarElement; ByKeyboard: Boolean);
 var
   S: TMenuLoop;
-  ClickedElement: TToolbarElement;
+  Selection: TToolbarElement;
 begin
-  result := false;
   if (assigned (ActiveLoop)) then exit;
   S := TMenuLoop.Create (self, OwnerFormOf (self));
   try
@@ -2402,46 +2455,31 @@ begin
     end else begin
       S.OpenToolbarElement (Element, ByKeyboard);
     end;
-    S.ExecuteLoop;
-    ClickedElement := S.FClick;
+    Selection := S.ExecuteLoop;
   finally
     S.Free;
   end;
-  result := true;
-  if (assigned (ClickedElement)) then begin
-    MenuSound ('MenuCommand');
-    ClickedElement.Click;
-  end;
+  ExecuteSelection (Selection);
 end;
 
 
+// Alt or F10: the first item of the bar is selected, no menu is open
 procedure   TPaxonToolbar.KeyboardMode;
 var
   S: TMenuLoop;
-  ClickedElement: TToolbarElement;
-  I: Integer;
+  Selection: TToolbarElement;
 begin
   if (assigned (ActiveLoop)) or (Length (FElementSlots) = 0) then exit;
   S := TMenuLoop.Create (self, OwnerFormOf (self));
   try
     S.FKeyboard := true;
-    FKeyboardChars := true;
-    for I := 0 to High (FElementSlots) do begin
-      if (not FElementSlots[I].Element.IsSeparator) then begin
-        FKeyboard := FElementSlots[I].Element;
-        break;
-      end;
-    end;
+    FKeyboard := NextBarElement (self, nil, 1);
     Invalidate;
-    S.ExecuteLoop;
-    ClickedElement := S.FClick;
+    Selection := S.ExecuteLoop;
   finally
     S.Free;
   end;
-  if (assigned (ClickedElement)) then begin
-    MenuSound ('MenuCommand');
-    ClickedElement.Click;
-  end;
+  ExecuteSelection (Selection);
 end;
 
 
@@ -2450,34 +2488,21 @@ end;
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
-constructor TPopupWindow.Create (ALoop: TMenuLoop; AElementContent: TToolbarElement; AElements: TList);
-var
-  B: TCustomImageList;
-  E: TToolbarElement;
+constructor TPopupWindow.Create (ALoop: TMenuLoop; AItems: TList; APlace: TItemPlace; AImages: TCustomImageList);
 begin
   inherited Create (nil);
   FLoop := ALoop;
-  FContentElement := AElementContent;
-  FChevronElements := AElements;
+  FItems := AItems;
   FSelectedSlot := -1;
   FChildIndex := -1;
   Visible := false;
   if (assigned (FLoop.FLoopForm)) and (FLoop.FLoopForm.HandleAllocated) then begin
     ParentWindow := FLoop.FLoopForm.Handle;
   end;
-  // the images of the bar or popup menu the items belong to
-  B := nil;
-  if (assigned (FChevronElements)) then begin
-    if (assigned (FLoop.FOwnerToolbar)) then B := FLoop.FOwnerToolbar.Images;
-  end else if (assigned (FContentElement)) then begin
-    E := FContentElement.TreeRoot;
-    if (E.FRootOf is TPaxonToolbar) then B := TPaxonToolbar(E.FRootOf).Images
-    else if (E.FRootOf is TToolbarPopupMenu) then B := TToolbarPopupMenu(E.FRootOf).Images;
-  end;
   FillChar (FView, SizeOf (FView), 0);
-  if (assigned (FChevronElements)) then FView.Place := plChevron else FView.Place := plPopup;
-  FView.Images := B;
-  FView.PopupBorder := CalculatePopupBorder (B);
+  FView.Place := APlace;
+  FView.Images := AImages;
+  FView.PopupBorder := CalculatePopupBorder (AImages);
   FView.HidePrefix := (not KeyboardCuesOn) and (not FLoop.FKeyboard);
 end;
 
@@ -2528,10 +2553,24 @@ begin
 end;
 
 
+// Below a bar button the frame leaves out the edge the button touches
+function    TPopupWindow.FrameParentRect: TRect;
+var
+  R: TRect;
+begin
+  SetRectEmpty (result);
+  if (FAnchor = paBelow) and not (IsRectEmpty (FAnchorRect)) then begin
+    GetWindowRect (Handle, R);
+    result := FAnchorRect;
+    OffsetRect (result, -R.Left, -R.Top);
+  end;
+end;
+
+
 procedure   TPopupWindow.WMNCPaint (var Message: TMessage);
 var
   DC: HDC;
-  R, R2, PR: TRect;
+  R, R2: TRect;
   B: TPoint;
   Canvas: TCanvas;
 begin
@@ -2541,19 +2580,13 @@ begin
     Canvas := TCanvas.Create;
     try
       Canvas.Handle := DC;
-      GetWindowRect (Handle, R2);
-      SetRectEmpty (PR);
-      if (FParentToolbarStyle) and not (IsRectEmpty (FParentRect)) then begin
-        PR := FParentRect;
-        OffsetRect (PR, -R2.Left, -R2.Top);
-      end;
-      R := R2;
+      GetWindowRect (Handle, R);
       OffsetRect (R, -R.Left, -R.Top);
       B := Border;
       R2 := R;
       InflateRect (R2, -B.X, -B.Y);
       ExcludeClipRect (Canvas.Handle, R2.Left, R2.Top, R2.Right, R2.Bottom);
-      DrawPopupFrame (Canvas, R, PR);
+      DrawPopupFrame (Canvas, R, FrameParentRect);
     finally
       Canvas.Handle := 0;
       Canvas.Free;
@@ -2587,25 +2620,18 @@ begin
 end;
 
 
+// Visible items one below the other; separators at the start, at the end and duplicates are dropped
 procedure   TPopupWindow.ArrangeElements;
 var
   ItemList: TList;
   I, Y, W: Integer;
   G: array of TPoint;
-  E: TToolbarElement;
 begin
   ItemList := TList.Create;
   try
-    if (assigned (FChevronElements)) then begin
-      for I := 0 to FChevronElements.Count - 1 do begin
-        if (TToolbarElement(FChevronElements[I]).Visible) then ItemList.Add (FChevronElements[I]);
-      end;
-    end else if (assigned (FContentElement)) then begin
-      for I := 0 to FContentElement.Count - 1 do begin
-        if (FContentElement[I].Visible) then ItemList.Add (FContentElement[I]);
-      end;
+    for I := 0 to FItems.Count - 1 do begin
+      if (TToolbarElement(FItems[I]).Visible) then ItemList.Add (FItems[I]);
     end;
-    // separators at the start, at the end and duplicates are dropped
     while (ItemList.Count > 0) and (TToolbarElement(ItemList[0]).IsSeparator) do ItemList.Delete (0);
     while (ItemList.Count > 0) and (TToolbarElement(ItemList[ItemList.Count - 1]).IsSeparator) do
       ItemList.Delete (ItemList.Count - 1);
@@ -2613,13 +2639,11 @@ begin
       if (TToolbarElement(ItemList[I]).IsSeparator) and (TToolbarElement(ItemList[I - 1]).IsSeparator) then ItemList.Delete (I);
     end;
     SetLength (G, ItemList.Count);
-    W := 0;
+    W := 40;
     for I := 0 to ItemList.Count - 1 do begin
-      E := TToolbarElement(ItemList[I]);
-      G[I] := MeasureElement (MeasureCanvas, E, FView);
+      G[I] := MeasureElement (MeasureCanvas, TToolbarElement(ItemList[I]), FView);
       if (G[I].X > W) then W := G[I].X;
     end;
-    if (W < 40) then W := 40;
     SetLength (FElementSlots, ItemList.Count);
     Y := 0;
     for I := 0 to ItemList.Count - 1 do begin
@@ -2636,59 +2660,50 @@ end;
 
 
 // Office XP alignment: the popup touches its bar button without overlapping
-procedure   TPopupWindow.ShowPopup (const ParentBounds: TRect; AsSubmenu, ParentToolbarStyle: Boolean; X, Y: Integer);
+procedure   TPopupWindow.ShowPopup (const AnchorRect: TRect; Anchor: TPopupAnchor);
 var
   B: TPoint;
-  W, H, X2: Integer;
+  X, Y, W, H: Integer;
   A, PR, BR: TRect;
-  Against, Again: Boolean;
 begin
   HandleNeeded;
   ArrangeElements;
   B := Border;
   W := ClientWidth + 2 * B.X;
   H := ClientHeight + 2 * B.Y;
-  FParentRect := ParentBounds;
-  FParentToolbarStyle := ParentToolbarStyle;
-  A := ScreenWorkArea (ParentBounds.TopLeft);
+  FAnchorRect := AnchorRect;
+  FAnchor := Anchor;
+  A := ScreenWorkArea (AnchorRect.TopLeft);
 
-  if (IsRectEmpty (ParentBounds)) and not (AsSubmenu) and not (ParentToolbarStyle) then begin
-    // Context menu at a point: one pixel up and to the left,
-    // calculated with width and height reduced by one
-    dec (X);
-    dec (Y);
-    dec (W);
-    dec (H);
-    if (Y + H > A.Bottom) and (ParentBounds.Top - H >= A.Top) then Y := ParentBounds.Top - H;
-    if (Y + H > A.Bottom) then Y := A.Bottom - H;
-    if (X + W > A.Right) then X := X - W;
-    inc (W);
-    inc (H);
-  end else if (AsSubmenu) then begin
-    // at the right edge of the item. If it does not fit on the right, it goes to the
-    // left, and deeper submenus follow this direction until space runs out.
-    X := ParentBounds.Right;
-    Y := ParentBounds.Top;
-    Against := FOpposite;
-    FOpposite := false;
-    repeat
-      Again := false;
-      X2 := X;
-      if (Against) or (X2 + W > A.Right) then begin
-        X2 := ParentBounds.Left - W;
-        if (not Against) then FOpposite := true
-        else if (X2 < A.Left) then begin
-          Against := false;
-          Again := true;
-        end else FOpposite := true;
-      end;
-    until not Again;
-    X := X2;
-    if (Y + H > A.Bottom) then Y := A.Bottom - H;
-  end else begin
-    X := ParentBounds.Left;
-    Y := ParentBounds.Bottom - 1;
-    if (Y + H > A.Bottom) then Y := ParentBounds.Top - H + 1;
+  case Anchor of
+
+    paPoint: begin
+      // one pixel up and to the left, calculated with width and height reduced by one
+      X := AnchorRect.Left - 1;
+      Y := AnchorRect.Top - 1;
+      dec (W);
+      dec (H);
+      if (Y + H > A.Bottom) and (AnchorRect.Top - H >= A.Top) then Y := AnchorRect.Top - H;
+      if (Y + H > A.Bottom) then Y := A.Bottom - H;
+      if (X + W > A.Right) then X := X - W;
+      inc (W);
+      inc (H);
+    end;
+
+    paRight: begin
+      // at the right edge of the item. If it does not fit on the right, it goes to the
+      // left, and deeper submenus follow this direction until space runs out.
+      if (FOpposite) and (AnchorRect.Left - W < A.Left) then FOpposite := false;
+      if (not FOpposite) and (AnchorRect.Right + W > A.Right) then FOpposite := true;
+      if (FOpposite) then X := AnchorRect.Left - W else X := AnchorRect.Right;
+      Y := AnchorRect.Top;
+      if (Y + H > A.Bottom) then Y := A.Bottom - H;
+    end;
+
+  else
+    X := AnchorRect.Left;
+    Y := AnchorRect.Bottom - 1;
+    if (Y + H > A.Bottom) then Y := AnchorRect.Top - H + 1;
     if (X + W > A.Right) then X := A.Right - W;
   end;
   if (X < A.Left) then X := A.Left;
@@ -2702,7 +2717,7 @@ begin
 
   // Shadow; below a bar button it also runs around the button
   SetRectEmpty (PR);
-  if (FParentToolbarStyle) then PR := FParentRect;
+  if (Anchor = paBelow) then PR := AnchorRect;
   GetWindowRect (Handle, BR);
   FreeAndNil (FShadow);
   FShadow := TPopupShadow.Create (PR, BR);
@@ -2711,11 +2726,13 @@ begin
 end;
 
 
-function    TPopupWindow.ElementIndexAt (const P: TPoint): Integer;
+// Selectable entry at a screen point; -1: none
+function    TPopupWindow.ElementIndexAt (P: TPoint): Integer;
 var
   I: Integer;
 begin
   result := -1;
+  P := ScreenToClient (P);
   for I := 0 to High (FElementSlots) do begin
     if (PtInRect (FElementSlots[I].R, P)) then begin
       if (not FElementSlots[I].Element.IsSeparator) then result := I;
@@ -2731,19 +2748,25 @@ begin
 end;
 
 
-function    TPopupWindow.NextIndex (Index, StepDirection: Integer): Integer;
+function    TPopupWindow.SelectedElement: TToolbarElement;
+begin
+  if (IsSelectable (FSelectedSlot)) then result := FElementSlots[FSelectedSlot].Element else result := nil;
+end;
+
+
+// Next selectable entry after Index in direction Step (cyclic)
+function    TPopupWindow.NextIndex (Index, Step: Integer): Integer;
 var
-  N, I, K: Integer;
+  N, K: Integer;
 begin
   result := Index;
   N := Length (FElementSlots);
-  I := Index;
   for K := 1 to N do begin
-    I := I + StepDirection;
-    if (I < 0) then I := N - 1;
-    if (I >= N) then I := 0;
-    if (IsSelectable (I)) then begin
-      result := I;
+    Index := Index + Step;
+    if (Index < 0) then Index := N - 1;
+    if (Index >= N) then Index := 0;
+    if (IsSelectable (Index)) then begin
+      result := Index;
       exit;
     end;
   end;
@@ -2782,6 +2805,12 @@ begin
 end;
 
 
+procedure   TPopupWindow.SelectStep (From, Step: Integer);
+begin
+  SelectEntry (NextIndex (From, Step), false);
+end;
+
+
 procedure   TPopupWindow.WMTimer (var Message: TWMTimer);
 begin
   if (Message.TimerID = TimerSubmenu) then begin
@@ -2813,7 +2842,6 @@ begin
   if (assigned (FOwnerToolbar)) then begin
     FOwnerToolbar.FOpenElement := nil;
     FOwnerToolbar.FKeyboard := nil;
-    FOwnerToolbar.FKeyboardChars := false;
     FOwnerToolbar.FChevronOpen := false;
     FOwnerToolbar.FHotElement := nil;
     FOwnerToolbar.FPressedElement := nil;
@@ -2847,6 +2875,21 @@ begin
 end;
 
 
+// Is P (screen) on the bar? E: the item there
+function    TMenuLoop.ToolbarHit (const P: TPoint; var E: TToolbarElement): Boolean;
+var
+  R: TRect;
+begin
+  result := false;
+  E := nil;
+  if (not assigned (FOwnerToolbar)) or (not FOwnerToolbar.HandleAllocated) then exit;
+  GetWindowRect (FOwnerToolbar.Handle, R);
+  result := PtInRect (R, P);
+  if (result) then E := FOwnerToolbar.ElementAt (FOwnerToolbar.ScreenToClient (P));
+end;
+
+
+// Closes the popups from MenuLevel on (0: all)
 procedure   TMenuLoop.CloseFrom (MenuLevel: Integer);
 var
   I: Integer;
@@ -2862,10 +2905,25 @@ begin
   // opening)
   if (MenuLevel > 0) and (MenuLevel <= FWindows.Count) then begin
     F := TPopupWindow(FWindows[MenuLevel - 1]);
-    if (F.FChildIndex >= 0) or (assigned (F.FKind)) then F.Invalidate;
-    F.FKind := nil;
+    if (F.FChildIndex >= 0) or (assigned (F.FChild)) then F.Invalidate;
+    F.FChild := nil;
     F.FChildIndex := -1;
   end;
+end;
+
+
+// Creates and shows a popup with the items in Items; Parent: the popup whose entry opens it
+function    TMenuLoop.AddPopup (Parent: TPopupWindow; Items: TList; Place: TItemPlace; Images: TCustomImageList;
+                                const AnchorRect: TRect; Anchor: TPopupAnchor): TPopupWindow;
+begin
+  result := TPopupWindow.Create (self, Items, Place, Images);
+  FWindows.Add (result);
+  if (assigned (Parent)) then begin
+    Parent.FChild := result;
+    result.FOpposite := Parent.FOpposite;
+  end;
+  result.ShowPopup (AnchorRect, Anchor);
+  MenuSound ('MenuPopup');
 end;
 
 
@@ -2881,10 +2939,10 @@ begin
 end;
 
 
+// Selects an item of the bar and opens its menu if it has one
 procedure   TMenuLoop.OpenToolbarElement (E: TToolbarElement; ByKeyboard: Boolean);
 var
   F: TPopupWindow;
-  R: TRect;
   OldOpen, OldKeyboard, OldHot: TToolbarElement;
 
   // with the mouse only the affected items (otherwise the bar flickers when moving across the
@@ -2910,41 +2968,25 @@ begin
   FOwnerToolbar.FOpenElement := nil;
   FOwnerToolbar.FKeyboard := E;
   FOwnerToolbar.FHotElement := nil;
-  if (ByKeyboard) then begin
-    FKeyboard := true;
-    FOwnerToolbar.FKeyboardChars := true;
-  end;
+  if (ByKeyboard) then FKeyboard := true;
   if (assigned (E)) and (E.IsSubmenu) and (E.Enabled) and (HasVisibleChildren (E)) then begin
     FOwnerToolbar.FOpenElement := E;
     FOwnerToolbar.FKeyboard := nil;
     Redraw;
     FOwnerToolbar.Update;
-    F := TPopupWindow.Create (self, E, nil);
-    FWindows.Add (F);
-    R := FOwnerToolbar.ElementRect (E);
-    R.TopLeft := FOwnerToolbar.ClientToScreen (R.TopLeft);
-    R.BottomRight := FOwnerToolbar.ClientToScreen (R.BottomRight);
-    F.ShowPopup (R, false, true, 0, 0);
-    if (ByKeyboard) then F.SelectEntry (F.NextIndex (-1, 1), false);
-    MenuSound ('MenuPopup');
+    F := AddPopup (nil, E.FChildren, plPopup, FOwnerToolbar.Images,
+                   ScreenRect (FOwnerToolbar, FOwnerToolbar.ElementRect (E)), paBelow);
+    if (ByKeyboard) then F.SelectStep (-1, 1);
   end;
   Redraw;
 end;
 
 
 procedure   TMenuLoop.OpenChevron;
-var
-  F: TPopupWindow;
-  R: TRect;
 begin
   if (not assigned (FOwnerToolbar)) or (FOwnerToolbar.FHiddenElements.Count = 0) then exit;
-  F := TPopupWindow.Create (self, nil, FOwnerToolbar.FHiddenElements);
-  FWindows.Add (F);
-  R := FOwnerToolbar.FChevron;
-  R.TopLeft := FOwnerToolbar.ClientToScreen (R.TopLeft);
-  R.BottomRight := FOwnerToolbar.ClientToScreen (R.BottomRight);
-  F.ShowPopup (R, false, true, 0, 0);
-  MenuSound ('MenuPopup');
+  AddPopup (nil, FOwnerToolbar.FHiddenElements, plChevron, FOwnerToolbar.Images,
+            ScreenRect (FOwnerToolbar, FOwnerToolbar.FChevron), paBelow);
 end;
 
 
@@ -2952,32 +2994,24 @@ procedure   TMenuLoop.OpenSubmenu (F: TPopupWindow; Index: Integer; ByKeyboard: 
 var
   E: TToolbarElement;
   K: TPopupWindow;
-  R: TRect;
 begin
   if (not F.IsSelectable (Index)) then exit;
   E := F.FElementSlots[Index].Element;
   if (not E.IsSubmenu) or (not E.Enabled) or (not HasVisibleChildren (E)) then exit;
-  if (F.FChildIndex = Index) and (assigned (F.FKind)) then begin
-    if (ByKeyboard) and (F.FKind.FSelectedSlot < 0) then F.FKind.SelectEntry (F.FKind.NextIndex (-1, 1), false);
+  if (F.FChildIndex = Index) and (assigned (F.FChild)) then begin
+    if (ByKeyboard) and (F.FChild.FSelectedSlot < 0) then F.FChild.SelectStep (-1, 1);
     exit;
   end;
   CloseFrom (FWindows.IndexOf (F) + 1);
-  K := TPopupWindow.Create (self, E, nil);
-  FWindows.Add (K);
-  F.FKind := K;
-  F.FChildIndex := Index;
   // no redraw of the parent popup: the entry now counts as pressed, but this only becomes
   // visible when it is redrawn anyway (e.g. after selection via accelerator)
-  R := F.FElementSlots[Index].R;
-  R.TopLeft := F.ClientToScreen (R.TopLeft);
-  R.BottomRight := F.ClientToScreen (R.BottomRight);
-  K.FOpposite := F.FOpposite;
-  K.ShowPopup (R, true, false, 0, 0);
-  if (ByKeyboard) then K.SelectEntry (K.NextIndex (-1, 1), false);
-  MenuSound ('MenuPopup');
+  F.FChildIndex := Index;
+  K := AddPopup (F, E.FChildren, plPopup, F.FView.Images, ScreenRect (F, F.FElementSlots[Index].R), paRight);
+  if (ByKeyboard) then K.SelectStep (-1, 1);
 end;
 
 
+// Entry of a popup selected with a click, Enter or its accelerator
 procedure   TMenuLoop.ChooseItem (F: TPopupWindow; Index: Integer; ByKeyboard: Boolean);
 var
   E: TToolbarElement;
@@ -2988,6 +3022,18 @@ begin
   if (E.IsSubmenu) then begin
     OpenSubmenu (F, Index, ByKeyboard);
   end else begin
+    FClick := E;
+    QuitLoop;
+  end;
+end;
+
+
+// Item of the bar selected with Enter or its accelerator
+procedure   TMenuLoop.ChooseBarElement (E: TToolbarElement);
+begin
+  if (E.IsSubmenu) then begin
+    OpenToolbarElement (E, true);
+  end else if (E.Enabled) then begin
     FClick := E;
     QuitLoop;
   end;
@@ -3017,12 +3063,16 @@ begin
 end;
 
 
+// The mouse rested on an entry: open its submenu or close the other one
 procedure   TMenuLoop.TimerSubmenu (F: TPopupWindow);
+var
+  E: TToolbarElement;
 begin
   if (FWindows.IndexOf (F) < 0) then exit;
-  if (F.IsSelectable (F.FSelectedSlot)) and (F.FElementSlots[F.FSelectedSlot].Element.IsSubmenu) then begin
+  E := F.SelectedElement;
+  if (assigned (E)) and (E.IsSubmenu) then begin
     if (F.FChildIndex <> F.FSelectedSlot) then OpenSubmenu (F, F.FSelectedSlot, false);
-  end else if (assigned (F.FKind)) and (F.FSelectedSlot <> F.FChildIndex) then begin
+  end else if (assigned (F.FChild)) and (F.FSelectedSlot <> F.FChildIndex) then begin
     CloseFrom (FWindows.IndexOf (F) + 1);
   end;
 end;
@@ -3033,121 +3083,83 @@ var
   F: TPopupWindow;
   I: Integer;
   E: TToolbarElement;
-  R: TRect;
 begin
   // Windows also sends WM_MOUSEMOVE without movement (when windows open or close);
   // that must not overwrite the keyboard selection
   if (P.X = FLastMouse.X) and (P.Y = FLastMouse.Y) then exit;
   FLastMouse := P;
-  if (not FMouseMoved) and ((P.X <> FMouseStart.X) or (P.Y <> FMouseStart.Y)) then FMouseMoved := true;
+  if (P.X <> FMouseStart.X) or (P.Y <> FMouseStart.Y) then FMouseMoved := true;
   F := WindowAt (P);
   if (assigned (F)) then begin
-    I := F.ElementIndexAt (F.ScreenToClient (P));
-    if (I < 0) and (assigned (F.FKind)) then I := F.FChildIndex;
+    I := F.ElementIndexAt (P);
+    if (I < 0) and (assigned (F.FChild)) then I := F.FChildIndex;
     F.SelectEntry (I, true);
-    exit;
-  end;
-  if (assigned (FOwnerToolbar)) and (FOwnerToolbar.HandleAllocated) then begin
-    GetWindowRect (FOwnerToolbar.Handle, R);
-    if (PtInRect (R, P)) then begin
-      E := FOwnerToolbar.ElementAt (FOwnerToolbar.ScreenToClient (P));
-      if (FWindows.Count > 0) and (assigned (FOwnerToolbar.FOpenElement)) then begin
-        if (assigned (E)) and (E <> FOwnerToolbar.FOpenElement) and (E.IsSubmenu) then OpenToolbarElement (E, false);
-      end else if (FWindows.Count = 0) and (assigned (E)) and (E <> FOwnerToolbar.FKeyboard) then begin
-        FOwnerToolbar.InvalidateElementArea (FOwnerToolbar.FKeyboard);
-        FOwnerToolbar.FKeyboard := E;
-        FOwnerToolbar.InvalidateElementArea (E);
-      end;
-      exit;
+  end else if (ToolbarHit (P, E)) then begin
+    if (FWindows.Count > 0) and (assigned (FOwnerToolbar.FOpenElement)) then begin
+      // another menu of the bar
+      if (assigned (E)) and (E <> FOwnerToolbar.FOpenElement) and (E.IsSubmenu) then OpenToolbarElement (E, false);
+    end else if (FWindows.Count = 0) and (assigned (E)) and (E <> FOwnerToolbar.FKeyboard) then begin
+      FOwnerToolbar.InvalidateElementArea (FOwnerToolbar.FKeyboard);
+      FOwnerToolbar.FKeyboard := E;
+      FOwnerToolbar.InvalidateElementArea (E);
     end;
+  end else begin
+    // outside: select nothing in the lowest popup without an open submenu
+    F := TopmostPopup;
+    if (assigned (F)) and (F.FChild = nil) and (F.FByMouse) then F.SelectEntry (-1, true);
   end;
-  // outside: select nothing in the lowest popup without an open submenu
-  F := TopmostPopup;
-  if (assigned (F)) and (F.FKind = nil) and (F.FByMouse) then F.SelectEntry (-1, true);
 end;
 
 
 procedure   TMenuLoop.MousePressed (const P: TPoint);
 var
   F: TPopupWindow;
-  I: Integer;
   E: TToolbarElement;
-  R: TRect;
 begin
   FMouseMoved := true;
   F := WindowAt (P);
   if (assigned (F)) then begin
-    I := F.ElementIndexAt (F.ScreenToClient (P));
-    if (F.IsSelectable (I)) and (F.FElementSlots[I].Element.IsSubmenu) then OpenSubmenu (F, I, false);
-    exit;
+    OpenSubmenu (F, F.ElementIndexAt (P), false);
+  end else if (ToolbarHit (P, E)) and (assigned (E)) and (E.IsSubmenu) and (E <> FOwnerToolbar.FOpenElement) then begin
+    OpenToolbarElement (E, false);
+  end else begin
+    // Click on the open item, the chevron or outside: close the menu
+    QuitLoop;
   end;
-  if (assigned (FOwnerToolbar)) and (FOwnerToolbar.HandleAllocated) then begin
-    GetWindowRect (FOwnerToolbar.Handle, R);
-    if (PtInRect (R, P)) then begin
-      E := FOwnerToolbar.ElementAt (FOwnerToolbar.ScreenToClient (P));
-      if (assigned (E)) and (E.IsSubmenu) and (E <> FOwnerToolbar.FOpenElement) then begin
-        OpenToolbarElement (E, false);
-        exit;
-      end;
-    end;
-  end;
-  // Click on the open item, the chevron or outside: close the menu
-  QuitLoop;
 end;
 
 
 procedure   TMenuLoop.MouseReleased (const P: TPoint);
 var
   F: TPopupWindow;
-  I: Integer;
-  E: TToolbarElement;
 begin
+  // the release of the click that opened the menu does not select anything
   if (not FMouseMoved) then exit;
   F := WindowAt (P);
-  if (not assigned (F)) then exit;
-  I := F.ElementIndexAt (F.ScreenToClient (P));
-  if (not F.IsSelectable (I)) then exit;
-  E := F.FElementSlots[I].Element;
-  if (E.IsSubmenu) then begin
-    OpenSubmenu (F, I, false);
-  end else if (E.Enabled) then begin
-    FClick := E;
-    QuitLoop;
-  end;
+  if (assigned (F)) then ChooseItem (F, F.ElementIndexAt (P), false);
 end;
 
 
-procedure   TMenuLoop.SwitchToolbar (StepDirection: Integer);
+// Left and right in the bar; an open menu moves along
+procedure   TMenuLoop.SwitchToolbar (Step: Integer);
 var
-  CurrentItem: TToolbarElement;
-  I, N, K: Integer;
-  IsOpen: Boolean;
+  E: TToolbarElement;
 begin
   if (not assigned (FOwnerToolbar)) then exit;
-  N := Length (FOwnerToolbar.FElementSlots);
-  if (N = 0) then exit;
-  IsOpen := assigned (FOwnerToolbar.FOpenElement);
-  if (IsOpen) then CurrentItem := FOwnerToolbar.FOpenElement else CurrentItem := FOwnerToolbar.FKeyboard;
-  I := -1;
-  for K := 0 to N - 1 do begin
-    if (FOwnerToolbar.FElementSlots[K].Element = CurrentItem) then I := K;
-  end;
-  for K := 1 to N do begin
-    I := I + StepDirection;
-    if (I < 0) then I := N - 1;
-    if (I >= N) then I := 0;
-    if (not FOwnerToolbar.FElementSlots[I].Element.IsSeparator) then break;
-  end;
-  if (IsOpen) then begin
-    OpenToolbarElement (FOwnerToolbar.FElementSlots[I].Element, true);
+  if (assigned (FOwnerToolbar.FOpenElement)) then begin
+    E := NextBarElement (FOwnerToolbar, FOwnerToolbar.FOpenElement, Step);
+    if (assigned (E)) then OpenToolbarElement (E, true);
   end else begin
-    FOwnerToolbar.FKeyboard := FOwnerToolbar.FElementSlots[I].Element;
-    FOwnerToolbar.Invalidate;
+    E := NextBarElement (FOwnerToolbar, FOwnerToolbar.FKeyboard, Step);
+    if (assigned (E)) then begin
+      FOwnerToolbar.FKeyboard := E;
+      FOwnerToolbar.Invalidate;
+    end;
   end;
 end;
 
 
-function    TMenuLoop.HandleKey (HandleKey: Word): Boolean;
+function    TMenuLoop.HandleKey (Key: Word): Boolean;
 var
   F: TPopupWindow;
   E: TToolbarElement;
@@ -3155,12 +3167,12 @@ begin
   result := true;
   F := TopmostPopup;
   FKeyboard := true;
-  if (assigned (FOwnerToolbar)) then FOwnerToolbar.FKeyboardChars := true;
-  case HandleKey of
+  case Key of
     VK_ESCAPE: begin
       if (FWindows.Count > 1) then begin
         CloseFrom (FWindows.Count - 1);
       end else if (FWindows.Count = 1) and (assigned (FOwnerToolbar)) and (assigned (FOwnerToolbar.FOpenElement)) then begin
+        // back to the bar, the item stays selected
         E := FOwnerToolbar.FOpenElement;
         CloseFrom (0);
         FOwnerToolbar.FOpenElement := nil;
@@ -3171,46 +3183,26 @@ begin
       end;
     end;
     VK_MENU, VK_F10: QuitLoop;
-    VK_UP, VK_DOWN: begin
-      if (assigned (F)) then begin
-        if (HandleKey = VK_UP) then F.SelectEntry (F.NextIndex (F.FSelectedSlot, -1), false)
-        else F.SelectEntry (F.NextIndex (F.FSelectedSlot, 1), false);
-      end else if (assigned (FOwnerToolbar)) and (assigned (FOwnerToolbar.FKeyboard)) and (HandleKey = VK_DOWN) then begin
-        OpenToolbarElement (FOwnerToolbar.FKeyboard, true);
-      end;
+    VK_UP: if (assigned (F)) then F.SelectStep (F.FSelectedSlot, -1);
+    VK_DOWN: begin
+      if (assigned (F)) then F.SelectStep (F.FSelectedSlot, 1)
+      else if (assigned (FOwnerToolbar)) and (assigned (FOwnerToolbar.FKeyboard)) then OpenToolbarElement (FOwnerToolbar.FKeyboard, true);
     end;
-    VK_HOME, VK_END: begin
-      if (assigned (F)) then begin
-        if (HandleKey = VK_HOME) then F.SelectEntry (F.NextIndex (-1, 1), false)
-        else F.SelectEntry (F.NextIndex (Length (F.FElementSlots), -1), false);
-      end;
-    end;
+    VK_HOME: if (assigned (F)) then F.SelectStep (-1, 1);
+    VK_END: if (assigned (F)) then F.SelectStep (Length (F.FElementSlots), -1);
     VK_RIGHT: begin
-      if (assigned (F)) and (F.IsSelectable (F.FSelectedSlot)) and (F.FElementSlots[F.FSelectedSlot].Element.IsSubmenu) and
-         (F.FElementSlots[F.FSelectedSlot].Element.Enabled) then begin
-        OpenSubmenu (F, F.FSelectedSlot, true);
-      end else if (assigned (FOwnerToolbar)) then begin
-        SwitchToolbar (1);
-      end;
+      E := nil;
+      if (assigned (F)) then E := F.SelectedElement;
+      if (assigned (E)) and (E.IsSubmenu) and (E.Enabled) then OpenSubmenu (F, F.FSelectedSlot, true) else SwitchToolbar (1);
     end;
     VK_LEFT: begin
-      if (FWindows.Count > 1) then begin
-        CloseFrom (FWindows.Count - 1);
-      end else if (assigned (FOwnerToolbar)) then begin
-        SwitchToolbar (-1);
-      end;
+      if (FWindows.Count > 1) then CloseFrom (FWindows.Count - 1) else SwitchToolbar (-1);
     end;
     VK_RETURN: begin
       if (assigned (F)) then begin
         if (F.FSelectedSlot >= 0) then ChooseItem (F, F.FSelectedSlot, true);
       end else if (assigned (FOwnerToolbar)) and (assigned (FOwnerToolbar.FKeyboard)) then begin
-        E := FOwnerToolbar.FKeyboard;
-        if (E.IsSubmenu) then begin
-          OpenToolbarElement (E, true);
-        end else if (E.Enabled) then begin
-          FClick := E;
-          QuitLoop;
-        end;
+        ChooseBarElement (FOwnerToolbar.FKeyboard);
       end;
     end;
   else
@@ -3219,10 +3211,11 @@ begin
 end;
 
 
+// Accelerator: with one match the entry is chosen, with several the next one is selected
 procedure   TMenuLoop.HandleChar (C: Char);
 var
   F: TPopupWindow;
-  I, FirstSelectable, Quantity, NextFound: Integer;
+  I, FirstFound, Quantity, NextFound: Integer;
   B: Char;
   E: TToolbarElement;
 begin
@@ -3230,59 +3223,53 @@ begin
   B := AnsiUpperCase (C)[1];
   F := TopmostPopup;
   if (assigned (F)) then begin
-    FirstSelectable := -1;
+    FirstFound := -1;
     NextFound := -1;
     Quantity := 0;
     for I := 0 to High (F.FElementSlots) do begin
       if (F.IsSelectable (I)) and (F.FElementSlots[I].Element.AcceleratorChar = B) then begin
         inc (Quantity);
-        if (FirstSelectable < 0) then FirstSelectable := I;
+        if (FirstFound < 0) then FirstFound := I;
         if (NextFound < 0) and (I > F.FSelectedSlot) then NextFound := I;
       end;
     end;
     if (Quantity = 1) then begin
-      F.SelectEntry (FirstSelectable, false);
-      ChooseItem (F, FirstSelectable, true);
+      F.SelectEntry (FirstFound, false);
+      ChooseItem (F, FirstFound, true);
     end else if (Quantity > 1) then begin
-      if (NextFound < 0) then NextFound := FirstSelectable;
+      if (NextFound < 0) then NextFound := FirstFound;
       F.SelectEntry (NextFound, false);
     end else begin
       MessageBeep (0);
     end;
   end else if (assigned (FOwnerToolbar)) then begin
     E := FOwnerToolbar.SearchAccelerator (C);
-    if (assigned (E)) then begin
-      if (E.IsSubmenu) then begin
-        OpenToolbarElement (E, true);
-      end else begin
-        FClick := E;
-        QuitLoop;
-      end;
-    end else begin
-      MessageBeep (0);
-    end;
+    if (assigned (E)) then ChooseBarElement (E) else MessageBeep (0);
   end;
 end;
 
 
-procedure   TMenuLoop.ExecuteLoop;
+// Returns the chosen item (nil: none)
+function    TMenuLoop.ExecuteLoop: TToolbarElement;
 var
   Msg: TMsg;
   P: TPoint;
+  CaptureWindow: HWND;
 begin
+  result := nil;
   if (FWindows.Count = 0) and ((FOwnerToolbar = nil) or (FOwnerToolbar.FKeyboard = nil) and (FOwnerToolbar.FOpenElement = nil)) then
     exit;
-  if (assigned (FLoopForm)) and (FLoopForm.HandleAllocated) then FCaptureWindow := FLoopForm.Handle
-  else if (FWindows.Count > 0) then FCaptureWindow := TPopupWindow(FWindows[0]).Handle
-  else FCaptureWindow := FOwnerToolbar.Handle;
+  if (assigned (FLoopForm)) and (FLoopForm.HandleAllocated) then CaptureWindow := FLoopForm.Handle
+  else if (FWindows.Count > 0) then CaptureWindow := TPopupWindow(FWindows[0]).Handle
+  else CaptureWindow := FOwnerToolbar.Handle;
   GetCursorPos (FMouseStart);
   FLastMouse := FMouseStart;
   Application.CancelHint;
-  SetCapture (FCaptureWindow);
+  SetCapture (CaptureWindow);
   Windows.SetCursor (Screen.Cursors[crDefault]);
   try
     while (not FEndRequested) do begin
-      if (GetCapture <> FCaptureWindow) then break;
+      if (GetCapture <> CaptureWindow) then break;
       if (not PeekMessage (Msg, 0, 0, 0, PM_REMOVE)) then begin
         WaitMessage;
         continue;
@@ -3318,9 +3305,10 @@ begin
       end;
     end;
   finally
-    if (GetCapture = FCaptureWindow) then ReleaseCapture;
+    if (GetCapture = CaptureWindow) then ReleaseCapture;
     CloseFrom (0);
   end;
+  result := FClick;
 end;
 
 
@@ -3373,26 +3361,18 @@ end;
 procedure   TToolbarPopupMenu.Popup (X, Y: Integer);
 var
   S: TMenuLoop;
-  F: TPopupWindow;
-  ClickedElement: TToolbarElement;
+  Selection: TToolbarElement;
 begin
   if (assigned (ActiveLoop)) then exit;
   if (not HasVisibleChildren (FRootElement)) then exit;
   S := TMenuLoop.Create (nil, OwnerFormOf (self));
   try
-    F := TPopupWindow.Create (S, FRootElement, nil);
-    S.FWindows.Add (F);
-    F.ShowPopup (Rect (X, Y, X, Y), false, false, X, Y);
-    MenuSound ('MenuPopup');
-    S.ExecuteLoop;
-    ClickedElement := S.FClick;
+    S.AddPopup (nil, FRootElement.FChildren, plPopup, FImages, Rect (X, Y, X, Y), paPoint);
+    Selection := S.ExecuteLoop;
   finally
     S.Free;
   end;
-  if (assigned (ClickedElement)) then begin
-    MenuSound ('MenuCommand');
-    ClickedElement.Click;
-  end;
+  ExecuteSelection (Selection);
 end;
 
 
