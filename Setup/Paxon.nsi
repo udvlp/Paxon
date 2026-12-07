@@ -147,15 +147,12 @@ UninstPage custom un.UninstallOptions "" "$(un.IOTITLE1)"
 ; Macros
 ;------------------------------------------------------------------------------
 
+; Application data folder of the user running the setup (SHGetFolderPath, as in Paxon).
+; Defaults for the user (sounds, database check after an update) are written by Paxon itself
+; on start: with elevation by another account, HKCU and $APPDATA here are that account's.
 !macro ApplicationData RESULT
-	ReadRegStr ${RESULT} HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders" "AppData"
-	StrCmp ${RESULT} "" 0 AppDataOk
-	StrCpy ${RESULT} "$WINDIR\Anwendungsdaten"
-	IfFileExists ${RESULT} AppDataOk
-	StrCpy ${RESULT} "$WINDIR\Application Data"
-	IfFileExists ${RESULT} AppDataOk
-	StrCpy ${RESULT} "$WINDIR"
-	AppDataOk:
+	SetShellVarContext current
+	StrCpy ${RESULT} "$APPDATA"
 !macroend
 
 
@@ -279,39 +276,6 @@ Section "Paxon"
 	File "..\src\Sound\Default\Paxon Connected (outgoing).wav"
 	File "..\src\Sound\Default\Paxon Line Received (active).wav"
 	File "..\src\Sound\Default\Paxon Line Received (inactive).wav"
-
-	; Registry
-
-	WriteRegStr HKCU "Software\Ulf Haueisen\Paxon" "ForceDatabaseCheck" "1"
-
-	; Before 3.0 the key was called Klaenge; Paxon copies it to Sounds on first start
-	ClearErrors
-	ReadRegDWord $R0 HKCU "Software\Ulf Haueisen\Paxon\Klaenge\00" "Signal"
-	IfErrors 0 NoDefaultSounds
-	ClearErrors
-	ReadRegDWord $R0 HKCU "Software\Ulf Haueisen\Paxon\Sounds\00" "Signal"
-	IfErrors 0 NoDefaultSounds
-		WriteRegDWord HKCU "Software\Ulf Haueisen\Paxon\Sounds\01" "Signal" 3
-		WriteRegStr HKCU "Software\Ulf Haueisen\Paxon\Sounds\01" "SignalWavFile" "$INSTDIR\Sound\Default\Paxon Connected (outgoing).wav"
-		WriteRegDWord HKCU "Software\Ulf Haueisen\Paxon\Sounds\02" "Signal" 3
-		WriteRegStr HKCU "Software\Ulf Haueisen\Paxon\Sounds\02" "SignalWavFile" "$INSTDIR\Sound\Default\Paxon Connected (incoming).wav"
-		WriteRegDWord HKCU "Software\Ulf Haueisen\Paxon\Sounds\04" "Signal" 3
-		WriteRegStr HKCU "Software\Ulf Haueisen\Paxon\Sounds\04" "SignalWavFile" "$INSTDIR\Sound\Default\Paxon Disconnected.wav"
-		WriteRegDWord HKCU "Software\Ulf Haueisen\Paxon\Sounds\05" "Signal" 3
-		WriteRegStr HKCU "Software\Ulf Haueisen\Paxon\Sounds\05" "SignalWavFile" "$INSTDIR\Sound\Default\Paxon Disconnected.wav"
-		WriteRegDWord HKCU "Software\Ulf Haueisen\Paxon\Sounds\06" "Signal" 3
-		WriteRegStr HKCU "Software\Ulf Haueisen\Paxon\Sounds\06" "SignalWavFile" "$INSTDIR\Sound\Default\Paxon Ring.wav"
-		WriteRegDWord HKCU "Software\Ulf Haueisen\Paxon\Sounds\07" "Signal" 3
-		WriteRegStr HKCU "Software\Ulf Haueisen\Paxon\Sounds\07" "SignalWavFile" "$INSTDIR\Sound\Default\Paxon Line Received (active).wav"
-		WriteRegDWord HKCU "Software\Ulf Haueisen\Paxon\Sounds\08" "Signal" 3
-		WriteRegStr HKCU "Software\Ulf Haueisen\Paxon\Sounds\08" "SignalWavFile" "$INSTDIR\Sound\Default\Paxon Line Received (inactive).wav"
-		WriteRegDWord HKCU "Software\Ulf Haueisen\Paxon\Sounds\11" "Signal" 3
-		WriteRegStr HKCU "Software\Ulf Haueisen\Paxon\Sounds\11" "SignalWavFile" "$INSTDIR\Sound\Default\Paxon File Transfer Complete.wav"
-		WriteRegDWord HKCU "Software\Ulf Haueisen\Paxon\Sounds\14" "Signal" 3
-		WriteRegStr HKCU "Software\Ulf Haueisen\Paxon\Sounds\14" "SignalWavFile" "$INSTDIR\Sound\Default\Paxon PGP Signature Valid.wav"
-		WriteRegDWord HKCU "Software\Ulf Haueisen\Paxon\Sounds\17" "Signal" 3
-		WriteRegStr HKCU "Software\Ulf Haueisen\Paxon\Sounds\17" "SignalWavFile" "$INSTDIR\Sound\Default\Paxon Channel Switch.wav"
-	NoDefaultSounds:
 
 	; Start menu
 

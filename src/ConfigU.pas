@@ -549,6 +549,66 @@ end;
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
+procedure   InitUserDefaults;
+// Defaults for the current user, written by the installer before 3.6. The installer runs with
+// administrator rights, and on an account without them its HKEY_CURRENT_USER is the
+// administrator's, not the user's. Hence Paxon writes them itself on start:
+// - after an update (LastVersion differs), check the station database once
+// - without any sound settings (neither Sounds nor the old Klaenge key), the default sounds
+const
+  DefaultSoundIDs: array [0..9] of Integer = (1, 2, 4, 5, 6, 7, 8, 11, 14, 17);
+  DefaultSoundFiles: array [0..9] of string = (
+    'Paxon Connected (outgoing).wav',
+    'Paxon Connected (incoming).wav',
+    'Paxon Disconnected.wav',
+    'Paxon Disconnected.wav',
+    'Paxon Ring.wav',
+    'Paxon Line Received (active).wav',
+    'Paxon Line Received (inactive).wav',
+    'Paxon File Transfer Complete.wav',
+    'Paxon PGP Signature Valid.wav',
+    'Paxon Channel Switch.wav');
+  SignalWav = 3;  // TSignalType: wav file
+var
+  Reg: TRegistry;
+  Folder, FileName: string;
+  I: Integer;
+begin
+  Reg := TRegistry.create (KEY_READ or KEY_WRITE);
+  try
+    try
+      Reg.RootKey := HKEY_CURRENT_USER;
+      if (Reg.OpenKey (RootRegKey, true)) then begin
+        if (not Reg.ValueExists ('LastVersion')) or (Reg.ReadString ('LastVersion') <> Version) then begin
+          Reg.WriteString ('ForceDatabaseCheck', '1');
+          Reg.WriteString ('LastVersion', Version);
+        end;
+        Reg.CloseKey;
+      end;
+      if (not Reg.KeyExists (RootRegKey + '\Sounds')) and (not Reg.KeyExists (RootRegKey + OldSoundsKey)) then begin
+        Folder := ExtractFilePath (ParamStr (0)) + 'Sound\Default\';
+        for I := 0 to High (DefaultSoundIDs) do begin
+          FileName := Folder + DefaultSoundFiles[I];
+          if (FileExists (FileName)) and
+             (Reg.OpenKey (RootRegKey + '\Sounds\' + Format ('%2.2d', [DefaultSoundIDs[I]]), true)) then begin
+            try
+              Reg.WriteInteger ('Signal', SignalWav);
+              Reg.WriteString ('SignalWavFile', FileName);
+            finally
+              Reg.CloseKey;
+            end;
+          end;
+        end;
+      end;
+    except
+      on E: Exception do DebOut ('InitUserDefaults: ' + E.Message);
+    end;
+  finally
+    Reg.free;
+  end;
+end;
+
+
 procedure   TConfig.AfterConstruction;
 var
   S: string;
@@ -562,6 +622,7 @@ begin
 
   ImportHKLMSettings;
   ImportGermanRegistryNames;
+  InitUserDefaults;
 
   M := MonitorStatus or MonitorInformation or MonitorInformationContent or MonitorUnproto or MonitorLocal or MonitorPort;
   S := ReadString (HKCU, '', 'Monitor');
