@@ -3,230 +3,239 @@
 /* regenerate after every change to resourcestrings in the main program. */
 #pragma code_page(1252)
 
-#define FileSettingsU_SFolderForRemoteFiles 64944
-#define DeviceU_SStatusReady 64945
-#define DeviceU_SStatusInit 64946
-#define DeviceU_SStatusError 64947
-#define DeviceU_SStatusInactive 64948
-#define HostmodeDeviceU_SAllPortsBusy 64949
-#define HostmodeDeviceU_SIsInHostmodeSendInit 64950
-#define HostmodeDeviceU_SOpeningPort 64951
-#define HostmodeDeviceU_SFrameReject 64952
-#define HostmodeDeviceU_SStatusPrefix 64953
-#define HostmodeDeviceU_SStart 64954
-#define HostmodeDeviceU_SReceiving 64955
-#define HostmodeDeviceU_SSwitchingToHostmode 64956
-#define HostmodeDeviceU_SErrorCount 64957
-#define TncDeviceU_STncNoPort 64958
-#define TncDeviceU_STncNoAnswer 64959
-#define PGPClassU_SValidityUnknown 64960
-#define PGPClassU_SSignatureVerified 64961
-#define PGPClassU_SSignatureNotVerified 64962
-#define PGPClassU_SCreationTime 64963
-#define PGPClassU_SKeyRevoked 64964
-#define PGPClassU_SKeyExpired 64965
-#define PGPClassU_SSigner 64966
-#define PGPClassU_SKeysAdded 64967
-#define PGPClassU_SKeysKnown 64968
-#define GeneralSettingsU_SRowsChanged 64969
-#define DisplaySettingsU_SExampleConnectedTo 64970
-#define DisplaySettingsU_SExampleDisconnectedFrom 64971
-#define DeviceSettingsU_STooManyDevices 64972
-#define DeviceSettingsU_SRemoveDeviceCaption 64973
-#define DeviceSettingsU_SRemoveDevice 64974
-#define FileSettingsU_SFolderForDownloadedFiles 64975
-#define SendFileDlgU_SStandardTextAfterTemplate1 64976
-#define SendFileDlgU_SStandardTextAfterTemplate2 64977
-#define SendFileDlgU_SStandardTextAfterTemplate3 64978
-#define StationDatabaseU_SErrorCannotSaveDatabase 64979
-#define StationDatabaseU_SDatabaseSaved 64980
-#define StationDatabaseU_SErrorCannotOpenDatabase 64981
-#define StationDatabaseU_SErrorDiskFull 64982
-#define StationDatabaseU_SErrorCannotCreateNewFile 64983
-#define StationDatabaseU_SCheckIncomplete 64984
-#define StationDatabaseU_SCheckRepairFile 64985
-#define PGPClassU_SGpgNotFound 64986
-#define PGPClassU_SGpgNotStarted 64987
-#define PGPClassU_SGpgTimeout 64988
-#define PGPClassU_SGpgExitCode 64989
-#define PGPClassU_SSignatureNotChecked 64990
-#define PGPClassU_SUnknownKey 64991
-#define SendFileDlgU_SDescAutoBin 64992
-#define SendFileDlgU_SDescDidadit 64993
-#define SendFileDlgU_SOpenDialogFilter 64994
-#define SendFileDlgU_SOpenDialogTitle 64995
-#define SendFileDlgU_SNoPGPKey 64996
-#define SendFileDlgU_SNoPGPKeyTitle 64997
-#define SendFileDlgU_SFileOpenError 64998
-#define SendFileDlgU_SFileOpenErrorTitle 64999
-#define SendFileDlgU_SNotConnected 65000
-#define SendFileDlgU_SOnlyPart 65001
-#define SendFileDlgU_SOnlyParts 65002
-#define SendFileDlgU_SNoParts 65003
-#define SendFileDlgU_SEditTemplates 65004
-#define SendFileDlgU_SStandardTextBeforeTemplate0 65005
-#define SendFileDlgU_SStandardTextBeforeTemplate1 65006
-#define SendFileDlgU_SStandardTextAfterTemplate0 65007
-#define ChannelU_SDays 65008
-#define ChannelU_SHour 65009
-#define ChannelU_SHours 65010
-#define ChannelU_SMinute 65011
-#define ChannelU_SMinutes 65012
-#define ChannelU_SSecond 65013
-#define ChannelU_SSeconds 65014
-#define ChannelU_SToday 65015
-#define ChannelU_SYesterday 65016
-#define ChannelU_SDateTimeHintFormat 65017
-#define ChannelU_SDateTimeFormat 65018
-#define SendFilePartsSelectionDlgU_SListItem 65019
-#define SendFileDlgU_SSendTitle 65020
-#define SendFileDlgU_SNeedPGP 65021
-#define SendFileDlgU_SReallyCancelTextInput 65022
-#define SendFileDlgU_SDescText 65023
-#define ChannelU_SConnectedVia 65024
-#define ChannelU_SDisconnectedFrom 65025
-#define ChannelU_SDisconnectedFromFailure 65026
-#define ChannelU_SDisconnectedFromBusy 65027
-#define ChannelU_SDisconnectedVia 65028
-#define ChannelU_SStateDisconnect 65029
-#define ChannelU_SStateDisconnected 65030
-#define ChannelU_SStateConnect 65031
-#define ChannelU_SStateConnected 65032
-#define ChannelU_SFilenameUnknown 65033
-#define ChannelU_SSaveDialogFilter 65034
-#define ChannelU_SSaveDialogTitle 65035
-#define ChannelU_SOverwriteOrAppend 65036
-#define ChannelU_SFileError 65037
-#define ChannelU_SChannel 65038
-#define ChannelU_SDay 65039
-#define ConnectionStandardU_SNoRemote 65040
-#define ConnectionStandardU_STooManyValues 65041
-#define ConnectionStandardU_SInvalidChars 65042
-#define ConnectionStandardU_STooShort 65043
-#define ConnectionStandardU_SNotLength1620 65044
-#define ChannelU_STimestamp 65045
-#define ChannelU_SMonitorCaption 65046
-#define ChannelU_SBufferError 65047
-#define ChannelU_SBufferErrorCaption 65048
-#define ChannelU_SNoUIPort 65049
-#define ChannelU_SNoUIDestination 65050
-#define ChannelU_SNoUIMycall 65051
-#define ChannelU_SUnknownName 65052
-#define ChannelU_SName 65053
-#define ChannelU_SType 65054
-#define ChannelU_SConnectedTo 65055
-#define Connection7PlusReceiveU_SReceivedFileNotSaved 65056
-#define ConnectionGoTextReceiveU_SGoTextReceiveOk 65057
-#define ConnectionGoTextReceiveU_SGoTextReceiveError 65058
-#define ConnectionGoTextReceiveU_SReceivedFileSaved 65059
-#define ConnectionGoTextReceiveU_SReceivedFileNotSaved 65060
-#define ConnectionAutobinReceiveU_SAutobinOk 65061
-#define ConnectionAutobinReceiveU_SAutobinOkWithoutCRC 65062
-#define ConnectionAutobinReceiveU_SAutobinCanceled 65063
-#define ConnectionAutobinReceiveU_SAutobinCRCErr 65064
-#define ConnectionTextSendU_STextFileSendCanceled 65065
-#define ConnectionAutobinSendU_SAutobinSendOk 65066
-#define ConnectionAutobinSendU_SAutobinSendCanceled 65067
-#define ConnectionDidaditSendU_SDidaditSendOK 65068
-#define ConnectionDidaditSendU_SDidaditSendAbort 65069
-#define ConnectionDidaditReceiveU_SDidaditReceiveOk 65070
-#define ConnectionDidaditReceiveU_SDidaditReceiveAbort 65071
-#define MainU_SInitStations 65072
-#define MainU_SInitChannels 65073
-#define MainU_SInitDevices 65074
-#define MainU_SReady 65075
-#define MainU_SErrorDatabase 65076
-#define MainU_SHintReady 65077
-#define MainU_SHintNotReady 65078
-#define MainU_SDatabaseRepair 65079
-#define MainU_SClearConsole 65080
-#define MainU_SClearConsoleTitle 65081
-#define MainU_SCanNotLoadRequiredFile 65082
-#define PGPCheckU_SNoAutoAddPublicKey 65083
-#define PGPCheckU_SPGPMessageTooBig 65084
-#define Connection7PlusReceiveU_S7PlusReceiveOk 65085
-#define Connection7PlusReceiveU_S7PlusReceiveError 65086
-#define Connection7PlusReceiveU_SReceivedFileSaved 65087
-#define ReceiveFilePostprocessorU_SPartReceived 65088
-#define ReceiveFilePostprocessorU_SAllPartsAvailable 65089
-#define ReceiveFilePostprocessorU_SPartsMissing 65090
-#define ReceiveFilePostprocessorU_SDec 65091
-#define ReceiveFilePostprocessorU_SHex 65092
-#define ReceiveFilePostprocessorU_SCRCError 65093
-#define ReceiveFilePostprocessorU_SWrongDataInHeader 65094
-#define ReceiveFilePostprocessorU_SHeaderInvalidOrTooShort 65095
-#define ReceiveFilePostprocessorU_SErrorInAccumulatedCRC 65096
-#define ReceiveFilePostprocessorU_SReceivedFileNotSavedFolderCouldNotCreateFolder 65097
-#define ReceiveFilePostprocessorU_SCannotOpenDestinationFile 65098
-#define ReceiveFilePostprocessorU_SErrorWritingDestinationFile 65099
-#define ReceiveFilePostprocessorU_SCannotDeleteFile 65100
-#define ReceiveFilePostprocessorU_SCannotDeletePart 65101
-#define ReceiveFilePostprocessorU_SReceivedFileSaved 65102
-#define MainU_SInitFonts 65103
-#define ConnectCommandU_SUIDestinationTitle 65104
-#define ConnectCommandU_SMessageboxCaption 65105
-#define ConnectCommandU_SNoChannelSelected 65106
-#define ConnectCommandU_SDeviceTimeout 65107
-#define ConnectCommandU_SNoDevice 65108
-#define ConnectCommandU_SChannelAlreadyConnected 65109
-#define ConnectCommandU_SNoSSID 65110
-#define ConnectCommandU_SDeviceError 65111
-#define ConnectCommandU_SUnknownError 65112
-#define ConnectCommandU_SUnhandledError 65113
-#define ConnectCommandU_SNoFreeChannel 65114
-#define ConnectCommandU_SNotSimultaneous 65115
-#define ReceiveFilePostprocessorU_SFileSaved 65116
-#define ReceiveFilePostprocessorU_SErrorSavingFile 65117
-#define ReceiveFilePostprocessorU_SFileNotSaved 65118
-#define ReceiveFilePostprocessorU_SErrorCreatingFolder 65119
-#define RemoteCommandsU_SRemoteCommandReadHelp 65120
-#define RemoteCommandsU_SRemoteCommandDeleteNoParam 65121
-#define RemoteCommandsU_SRemoteCommandDeleteNotFound 65122
-#define RemoteCommandsU_SRemoteCommandDeleteFileDeleted 65123
-#define RemoteCommandsU_SRemoteCommandDeleteFileAccessDenied 65124
-#define RemoteCommandsU_SRemoteCommandDeleteHelp 65125
-#define RemoteCommandsU_SRemoteCommandBinmodeHelp 65126
-#define StationDatabasePasswordDlgU_SAddPassword 65127
-#define StationDatabasePasswordDlgU_SEditPassword 65128
-#define StationDatabaseDlgU_SRemoveCaption 65129
-#define StationDatabaseDlgU_SRemove 65130
-#define StationDatabaseDlgU_SInvalidCallsign 65131
-#define StationDatabaseDlgU_SStationExists 65132
-#define StationDatabaseDlgU_SCannotAddStation 65133
-#define StationDatabaseDlgU_SPropertiesOf 65134
-#define ConnectCommandU_SUIDestination 65135
-#define RemoteCommandsU_SRemoteCommandNameHelp 65136
-#define RemoteCommandsU_SNoNews 65137
-#define RemoteCommandsU_SRemoteCommandNewsHelp 65138
-#define RemoteCommandsU_SCStatusTitle 65139
-#define RemoteCommandsU_SRemoteCommandCStatusHelp 65140
-#define RemoteCommandsU_SRttError 65141
-#define RemoteCommandsU_SRttResult 65142
-#define RemoteCommandsU_SRemoteCommandRTTHelp 65143
-#define RemoteCommandsU_SRemoteCommandDirFolderAccessDenied 65144
-#define RemoteCommandsU_SRemoteCommandDirHeader 65145
-#define RemoteCommandsU_SRemoteCommandDirSummary 65146
-#define RemoteCommandsU_SRemoteCommandDirHelp 65147
-#define RemoteCommandsU_SRemoteCommandCDCurrentDirectory 65148
-#define RemoteCommandsU_SRemoteCommandCDInvalidParameter 65149
-#define RemoteCommandsU_SRemoteCommandCDHelp 65150
-#define RemoteCommandsU_SRemoteCommandReadFolderAccessDenied 65151
-#define RemoteCommandsU_SHelpEnabled 65152
-#define RemoteCommandsU_SHelpDisabled 65153
-#define RemoteCommandsU_SRemoteCommandHelpHelp 65154
-#define RemoteCommandsU_SRemoteCommandQuitHelp 65155
-#define RemoteCommandsU_SVersion 65156
-#define RemoteCommandsU_SRemoteCommandVersionHelp 65157
-#define RemoteCommandsU_SRemoteCommandDisconnectHelp 65158
-#define RemoteCommandsU_SRemoteCommandSIDHelp 65159
-#define RemoteCommandsU_SDidRing 65160
-#define RemoteCommandsU_SDidntRing 65161
-#define RemoteCommandsU_SRemoteCommandRingHelp 65162
-#define RemoteCommandsU_SNoInfo 65163
-#define RemoteCommandsU_SRemoteCommandInfoHelp 65164
-#define RemoteCommandsU_SNameUnknown 65165
-#define RemoteCommandsU_SNameHello 65166
-#define RemoteCommandsU_SNameError 65167
+#define HostmodeDeviceU_SOpeningPort 64928
+#define HostmodeDeviceU_SFrameReject 64929
+#define HostmodeDeviceU_SStatusPrefix 64930
+#define HostmodeDeviceU_SStart 64931
+#define HostmodeDeviceU_SReceiving 64932
+#define HostmodeDeviceU_SSwitchingToHostmode 64933
+#define HostmodeDeviceU_SErrorCount 64934
+#define TncDeviceU_STncNoPort 64935
+#define TncDeviceU_STncNoAnswer 64936
+#define PGPClassU_SKeysKnown 64944
+#define PGPClassU_SSecretKeyRefused 64945
+#define GeneralSettingsU_SRowsChanged 64946
+#define DisplaySettingsU_SExampleConnectedTo 64947
+#define DisplaySettingsU_SExampleDisconnectedFrom 64948
+#define DeviceSettingsU_STooManyDevices 64949
+#define DeviceSettingsU_SRemoveDeviceCaption 64950
+#define DeviceSettingsU_SRemoveDevice 64951
+#define FileSettingsU_SFolderForDownloadedFiles 64952
+#define FileSettingsU_SFolderForRemoteFiles 64953
+#define DeviceU_SStatusReady 64954
+#define DeviceU_SStatusInit 64955
+#define DeviceU_SStatusError 64956
+#define DeviceU_SStatusInactive 64957
+#define HostmodeDeviceU_SAllPortsBusy 64958
+#define HostmodeDeviceU_SIsInHostmodeSendInit 64959
+#define StationDatabaseU_SCheckRepairFile 64960
+#define PGPClassU_SGpgNotFound 64961
+#define PGPClassU_SGpgNotStarted 64962
+#define PGPClassU_SGpgTimeout 64963
+#define PGPClassU_SGpgExitCode 64964
+#define PGPClassU_SSignatureNotChecked 64965
+#define PGPClassU_SUnknownKey 64966
+#define PGPClassU_SValidityUnknown 64967
+#define PGPClassU_SSignatureVerified 64968
+#define PGPClassU_SSignatureNotVerified 64969
+#define PGPClassU_SCreationTime 64970
+#define PGPClassU_SKeyRevoked 64971
+#define PGPClassU_SKeyExpired 64972
+#define PGPClassU_SSignatureExpired 64973
+#define PGPClassU_SSigner 64974
+#define PGPClassU_SKeysAdded 64975
+#define SendFileDlgU_SOnlyPart 64976
+#define SendFileDlgU_SOnlyParts 64977
+#define SendFileDlgU_SNoParts 64978
+#define SendFileDlgU_SEditTemplates 64979
+#define SendFileDlgU_SStandardTextBeforeTemplate0 64980
+#define SendFileDlgU_SStandardTextBeforeTemplate1 64981
+#define SendFileDlgU_SStandardTextAfterTemplate0 64982
+#define SendFileDlgU_SStandardTextAfterTemplate1 64983
+#define SendFileDlgU_SStandardTextAfterTemplate2 64984
+#define SendFileDlgU_SStandardTextAfterTemplate3 64985
+#define StationDatabaseU_SErrorCannotSaveDatabase 64986
+#define StationDatabaseU_SDatabaseSaved 64987
+#define StationDatabaseU_SErrorCannotOpenDatabase 64988
+#define StationDatabaseU_SErrorDiskFull 64989
+#define StationDatabaseU_SErrorCannotCreateNewFile 64990
+#define StationDatabaseU_SCheckIncomplete 64991
+#define SendFilePartsSelectionDlgU_SListItem 64992
+#define SendFileDlgU_SSendTitle 64993
+#define SendFileDlgU_SNeedPGP 64994
+#define SendFileDlgU_SReallyCancelTextInput 64995
+#define SendFileDlgU_SDescText 64996
+#define SendFileDlgU_SDescAutoBin 64997
+#define SendFileDlgU_SDescDidadit 64998
+#define SendFileDlgU_SOpenDialogFilter 64999
+#define SendFileDlgU_SOpenDialogTitle 65000
+#define SendFileDlgU_SNoPGPKey 65001
+#define SendFileDlgU_SNoPGPKeyTitle 65002
+#define SendFileDlgU_SFileOpenError 65003
+#define SendFileDlgU_SFileOpenErrorTitle 65004
+#define SendFileDlgU_SFileTooLarge 65005
+#define SendFileDlgU_SFileTooManyParts 65006
+#define SendFileDlgU_SNotConnected 65007
+#define ChannelU_SSaveDialogTitle 65008
+#define ChannelU_SOverwriteOrAppend 65009
+#define ChannelU_SFileError 65010
+#define ChannelU_SChannel 65011
+#define ChannelU_SDay 65012
+#define ChannelU_SDays 65013
+#define ChannelU_SHour 65014
+#define ChannelU_SHours 65015
+#define ChannelU_SMinute 65016
+#define ChannelU_SMinutes 65017
+#define ChannelU_SSecond 65018
+#define ChannelU_SSeconds 65019
+#define ChannelU_SToday 65020
+#define ChannelU_SYesterday 65021
+#define ChannelU_SDateTimeHintFormat 65022
+#define ChannelU_SDateTimeFormat 65023
+#define ChannelU_SNoUIMycall 65024
+#define ChannelU_SUnknownName 65025
+#define ChannelU_SName 65026
+#define ChannelU_SType 65027
+#define ChannelU_SConnectedTo 65028
+#define ChannelU_SConnectedVia 65029
+#define ChannelU_SDisconnectedFrom 65030
+#define ChannelU_SDisconnectedFromFailure 65031
+#define ChannelU_SDisconnectedFromBusy 65032
+#define ChannelU_SDisconnectedVia 65033
+#define ChannelU_SStateDisconnect 65034
+#define ChannelU_SStateDisconnected 65035
+#define ChannelU_SStateConnect 65036
+#define ChannelU_SStateConnected 65037
+#define ChannelU_SFilenameUnknown 65038
+#define ChannelU_SSaveDialogFilter 65039
+#define ConnectionAutobinSendU_SAutobinSendCanceled 65040
+#define ConnectionDidaditSendU_SDidaditSendOK 65041
+#define ConnectionDidaditSendU_SDidaditSendAbort 65042
+#define ConnectionDidaditReceiveU_SDidaditReceiveOk 65043
+#define ConnectionDidaditReceiveU_SDidaditReceiveAbort 65044
+#define ConnectionStandardU_SNoRemote 65045
+#define ConnectionStandardU_STooManyValues 65046
+#define ConnectionStandardU_SInvalidChars 65047
+#define ConnectionStandardU_STooShort 65048
+#define ConnectionStandardU_SNotLength1620 65049
+#define ChannelU_STimestamp 65050
+#define ChannelU_SMonitorCaption 65051
+#define ChannelU_SBufferError 65052
+#define ChannelU_SBufferErrorCaption 65053
+#define ChannelU_SNoUIPort 65054
+#define ChannelU_SNoUIDestination 65055
+#define PGPCheckU_SNoAutoAddPublicKey 65056
+#define PGPCheckU_SPGPMessageTooBig 65057
+#define Connection7PlusReceiveU_S7PlusReceiveOk 65058
+#define Connection7PlusReceiveU_S7PlusReceiveError 65059
+#define Connection7PlusReceiveU_SReceivedFileSaved 65060
+#define Connection7PlusReceiveU_SReceivedFileNotSaved 65061
+#define ConnectionGoTextReceiveU_SGoTextReceiveOk 65062
+#define ConnectionGoTextReceiveU_SGoTextReceiveError 65063
+#define ConnectionGoTextReceiveU_SReceivedFileSaved 65064
+#define ConnectionGoTextReceiveU_SReceivedFileNotSaved 65065
+#define ConnectionAutobinReceiveU_SAutobinOk 65066
+#define ConnectionAutobinReceiveU_SAutobinOkWithoutCRC 65067
+#define ConnectionAutobinReceiveU_SAutobinCanceled 65068
+#define ConnectionAutobinReceiveU_SAutobinCRCErr 65069
+#define ConnectionTextSendU_STextFileSendCanceled 65070
+#define ConnectionAutobinSendU_SAutobinSendOk 65071
+#define ReceiveFilePostprocessorU_SErrorWritingDestinationFile 65072
+#define ReceiveFilePostprocessorU_SCannotDeleteFile 65073
+#define ReceiveFilePostprocessorU_SCannotDeletePart 65074
+#define ReceiveFilePostprocessorU_SReceivedFileSaved 65075
+#define MainU_SInitFonts 65076
+#define MainU_SInitStations 65077
+#define MainU_SInitChannels 65078
+#define MainU_SInitDevices 65079
+#define MainU_SReady 65080
+#define MainU_SErrorDatabase 65081
+#define MainU_SHintReady 65082
+#define MainU_SHintNotReady 65083
+#define MainU_SDatabaseRepair 65084
+#define MainU_SClearConsole 65085
+#define MainU_SClearConsoleTitle 65086
+#define MainU_SCanNotLoadRequiredFile 65087
+#define ConnectCommandU_SNotSimultaneous 65088
+#define ReceiveFilePostprocessorU_SFileSaved 65089
+#define ReceiveFilePostprocessorU_SErrorSavingFile 65090
+#define ReceiveFilePostprocessorU_SFileNotSaved 65091
+#define ReceiveFilePostprocessorU_SErrorCreatingFolder 65092
+#define ReceiveFilePostprocessorU_SPartReceived 65093
+#define ReceiveFilePostprocessorU_SAllPartsAvailable 65094
+#define ReceiveFilePostprocessorU_SPartsMissing 65095
+#define ReceiveFilePostprocessorU_SDec 65096
+#define ReceiveFilePostprocessorU_SHex 65097
+#define ReceiveFilePostprocessorU_SCRCError 65098
+#define ReceiveFilePostprocessorU_SWrongDataInHeader 65099
+#define ReceiveFilePostprocessorU_SHeaderInvalidOrTooShort 65100
+#define ReceiveFilePostprocessorU_SErrorInAccumulatedCRC 65101
+#define ReceiveFilePostprocessorU_SReceivedFileNotSavedFolderCouldNotCreateFolder 65102
+#define ReceiveFilePostprocessorU_SCannotOpenDestinationFile 65103
+#define StationDatabaseDlgU_SInvalidCallsign 65104
+#define StationDatabaseDlgU_SStationExists 65105
+#define StationDatabaseDlgU_SCannotAddStation 65106
+#define StationDatabaseDlgU_SPropertiesOf 65107
+#define ConnectCommandU_SUIDestination 65108
+#define ConnectCommandU_SUIDestinationTitle 65109
+#define ConnectCommandU_SMessageboxCaption 65110
+#define ConnectCommandU_SNoChannelSelected 65111
+#define ConnectCommandU_SDeviceTimeout 65112
+#define ConnectCommandU_SNoDevice 65113
+#define ConnectCommandU_SChannelAlreadyConnected 65114
+#define ConnectCommandU_SNoSSID 65115
+#define ConnectCommandU_SDeviceError 65116
+#define ConnectCommandU_SUnknownError 65117
+#define ConnectCommandU_SUnhandledError 65118
+#define ConnectCommandU_SNoFreeChannel 65119
+#define RemoteCommandsU_SRemoteCommandCDHelp 65120
+#define RemoteCommandsU_SRemoteCommandReadFolderAccessDenied 65121
+#define RemoteCommandsU_SRemoteCommandReadHelp 65122
+#define RemoteCommandsU_SRemoteCommandDeleteNoParam 65123
+#define RemoteCommandsU_SRemoteCommandDeleteNotFound 65124
+#define RemoteCommandsU_SRemoteCommandDeleteFileDeleted 65125
+#define RemoteCommandsU_SRemoteCommandDeleteFileAccessDenied 65126
+#define RemoteCommandsU_SRemoteCommandLoginRequired 65127
+#define RemoteCommandsU_SRemoteCommandDeleteHelp 65128
+#define RemoteCommandsU_SRemoteCommandBinmodeHelp 65129
+#define RemoteCommandsU_SRemoteCommandSysNoPassword 65130
+#define RemoteCommandsU_SRemoteCommandSysHelp 65131
+#define StationDatabasePasswordDlgU_SAddPassword 65132
+#define StationDatabasePasswordDlgU_SEditPassword 65133
+#define StationDatabaseDlgU_SRemoveCaption 65134
+#define StationDatabaseDlgU_SRemove 65135
+#define RemoteCommandsU_SNameHello 65136
+#define RemoteCommandsU_SNameError 65137
+#define RemoteCommandsU_SRemoteCommandNameHelp 65138
+#define RemoteCommandsU_SNoNews 65139
+#define RemoteCommandsU_SRemoteCommandNewsHelp 65140
+#define RemoteCommandsU_SCStatusTitle 65141
+#define RemoteCommandsU_SRemoteCommandCStatusHelp 65142
+#define RemoteCommandsU_SRttError 65143
+#define RemoteCommandsU_SRttResult 65144
+#define RemoteCommandsU_SRemoteCommandRTTHelp 65145
+#define RemoteCommandsU_SRemoteCommandDirFolderAccessDenied 65146
+#define RemoteCommandsU_SRemoteCommandDirHeader 65147
+#define RemoteCommandsU_SRemoteCommandDirSummary 65148
+#define RemoteCommandsU_SRemoteCommandDirHelp 65149
+#define RemoteCommandsU_SRemoteCommandCDCurrentDirectory 65150
+#define RemoteCommandsU_SRemoteCommandCDInvalidParameter 65151
+#define RemoteCommandsU_SRemoteCommandError 65152
+#define RemoteCommandsU_SRemoteCommandEchoHelp 65153
+#define RemoteCommandsU_SHelpEnabled 65154
+#define RemoteCommandsU_SHelpDisabled 65155
+#define RemoteCommandsU_SRemoteCommandHelpHelp 65156
+#define RemoteCommandsU_SRemoteCommandQuitHelp 65157
+#define RemoteCommandsU_SVersion 65158
+#define RemoteCommandsU_SRemoteCommandVersionHelp 65159
+#define RemoteCommandsU_SRemoteCommandDisconnectHelp 65160
+#define RemoteCommandsU_SRemoteCommandSIDHelp 65161
+#define RemoteCommandsU_SDidRing 65162
+#define RemoteCommandsU_SDidntRing 65163
+#define RemoteCommandsU_SRemoteCommandRingHelp 65164
+#define RemoteCommandsU_SNoInfo 65165
+#define RemoteCommandsU_SRemoteCommandInfoHelp 65166
+#define RemoteCommandsU_SNameUnknown 65167
 #define SendFilePreprocessorU_SNoResult 65168
 #define SendFilePreprocessorU_SPGPSignError 65169
 #define MyCallsU_SIncomingConnectAccept 65170
@@ -239,10 +248,10 @@
 #define SoundsFormU_SSaveDialogTitle 65177
 #define TextsU_SDefaultConnectText 65178
 #define TextsU_SDefaultQuitText 65179
-#define RemoteCommandsU_SInvalidRemoteCommand 65180
-#define RemoteCommandsU_SRemoteCommandDenied 65181
-#define RemoteCommandsU_SRemoteCommandError 65182
-#define RemoteCommandsU_SRemoteCommandEchoHelp 65183
+#define RemoteCommandsU_SRemoteCommandSysOk 65180
+#define RemoteCommandsU_SRemoteCommandSysFailed 65181
+#define RemoteCommandsU_SInvalidRemoteCommand 65182
+#define RemoteCommandsU_SRemoteCommandDenied 65183
 #define InterfacesU_SStationTypeCluster 65184
 #define JConsts_sChangeJPGSize 65185
 #define JConsts_sJPEGError 65186
@@ -598,20 +607,6 @@
 
 STRINGTABLE
 BEGIN
-	/* ID:FileSettingsU_SFolderForRemoteFilesOrig:"Ordner für per Fernsteuerung lesbare Dateien:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  FileSettingsU_SFolderForRemoteFiles "Répertoire pour l'accès aux Commandes remote"
-	/* ID:DeviceU_SStatusReadyOrig:"Bereit"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  DeviceU_SStatusReady "Prêt"
-	/* ID:DeviceU_SStatusInitOrig:"Init"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  DeviceU_SStatusInit "Initialisation"
-	/* ID:DeviceU_SStatusErrorOrig:"Fehler"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  DeviceU_SStatusError "Erreur"
-	/* ID:DeviceU_SStatusInactiveOrig:"Inaktiv"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  DeviceU_SStatusInactive "Inactif"
-	/* ID:HostmodeDeviceU_SAllPortsBusyOrig:"Alle Kanäle sind belegt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  HostmodeDeviceU_SAllPortsBusy "Tous les ports sont occupés."
-	/* ID:HostmodeDeviceU_SIsInHostmodeSendInitOrig:"Ist im Hostmode... Sende Init."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  HostmodeDeviceU_SIsInHostmodeSendInit "Est en mode Host... initialisation."
 	/* ID:HostmodeDeviceU_SOpeningPortOrig:"Öffnen der Schnittstelle"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   HostmodeDeviceU_SOpeningPort "Ouverture du port"
 	/* ID:HostmodeDeviceU_SFrameRejectOrig:"Frame Reject (%s)"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -630,24 +625,10 @@ BEGIN
   TncDeviceU_STncNoPort "Aucun port série indiqué"
 	/* ID:TncDeviceU_STncNoAnswerOrig:"TNC antwortet nicht"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   TncDeviceU_STncNoAnswer "Le TNC ne répond pas"
-	/* ID:PGPClassU_SValidityUnknownOrig:"Die Echtheit des Unterzeichnerschlüssels ist unbekannt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPClassU_SValidityUnknown "L'authenticité de la signature est incertaine."
-	/* ID:PGPClassU_SSignatureVerifiedOrig:"Die Unterschrift ist gültig."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPClassU_SSignatureVerified "La signature est valide."
-	/* ID:PGPClassU_SSignatureNotVerifiedOrig:"Die Unterschrift ist ungültig, die Nachricht wurde verändert."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPClassU_SSignatureNotVerified "La signature n'est pas valide, Le message a été modifié."
-	/* ID:PGPClassU_SCreationTimeOrig:"\"Unterzeichnet am\" dd.mm.yyyy \"um\" hh:nn:ss \"utc.\""Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPClassU_SCreationTime "\"Signé le \"dd\"/\"mm\"/\"yyyy \"à\" hh\":\"nn\":\"ss\" utc.\""
-	/* ID:PGPClassU_SKeyRevokedOrig:"Der Schlüssel wurde zurückgezogen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPClassU_SKeyRevoked "Cette clé a été supprimée."
-	/* ID:PGPClassU_SKeyExpiredOrig:"Der Schlüssel ist abgelaufen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPClassU_SKeyExpired "Cette clé a expirée."
-	/* ID:PGPClassU_SSignerOrig:"Unterzeichner:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPClassU_SSigner "Expéditeur:"
-	/* ID:PGPClassU_SKeysAddedOrig:"Folgende Schlüssel wurden dem Schlüsselring hinzugefügt:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPClassU_SKeysAdded "The following keys were added to the keyring:"
 	/* ID:PGPClassU_SKeysKnownOrig:"Die Schlüssel sind bereits im Schlüsselbund."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   PGPClassU_SKeysKnown "Les clés sont déjà dans le trousseau."
+	/* ID:PGPClassU_SSecretKeyRefusedOrig:"Der Block enthält einen geheimen Schlüssel und wurde nicht übernommen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPClassU_SSecretKeyRefused "Le bloc contient une clé secrète et n'a pas été importé."
 	/* ID:GeneralSettingsU_SRowsChangedOrig:"Bei Änderung der Zeilenzahl werden die Inhalte der Empfangsfenster gelöscht. Fortsetzen?"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   GeneralSettingsU_SRowsChanged "En changeant le nombre des lignes les contenus des fenêtres de récéption seront effacées. Continuer?"
 	/* ID:DisplaySettingsU_SExampleConnectedToOrig:"DG1FAZ: Verbunden mit DB0FT"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -662,6 +643,66 @@ BEGIN
   DeviceSettingsU_SRemoveDevice "Supprimer le périphérique?"
 	/* ID:FileSettingsU_SFolderForDownloadedFilesOrig:"Ordner für empfangene Dateien:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   FileSettingsU_SFolderForDownloadedFiles "Répertoire des fichiers reçus"
+	/* ID:FileSettingsU_SFolderForRemoteFilesOrig:"Ordner für per Fernsteuerung lesbare Dateien:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  FileSettingsU_SFolderForRemoteFiles "Répertoire pour l'accès aux Commandes remote"
+	/* ID:DeviceU_SStatusReadyOrig:"Bereit"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  DeviceU_SStatusReady "Prêt"
+	/* ID:DeviceU_SStatusInitOrig:"Init"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  DeviceU_SStatusInit "Initialisation"
+	/* ID:DeviceU_SStatusErrorOrig:"Fehler"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  DeviceU_SStatusError "Erreur"
+	/* ID:DeviceU_SStatusInactiveOrig:"Inaktiv"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  DeviceU_SStatusInactive "Inactif"
+	/* ID:HostmodeDeviceU_SAllPortsBusyOrig:"Alle Kanäle sind belegt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  HostmodeDeviceU_SAllPortsBusy "Tous les ports sont occupés."
+	/* ID:HostmodeDeviceU_SIsInHostmodeSendInitOrig:"Ist im Hostmode... Sende Init."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  HostmodeDeviceU_SIsInHostmodeSendInit "Est en mode Host... initialisation."
+	/* ID:StationDatabaseU_SCheckRepairFileOrig:"\r\rAlle lesbaren Stationen wurden in \"%s\" kopiert. Um sie zu verwenden, Paxon beenden und die bisherige Datei durch diese ersetzen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  StationDatabaseU_SCheckRepairFile "\r\rToutes les stations lisibles ont été copiées dans \"%s\". Pour les utiliser, quittez Paxon et remplacez le fichier actuel par celui-ci."
+	/* ID:PGPClassU_SGpgNotFoundOrig:"GnuPG (gpg.exe) wurde nicht gefunden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPClassU_SGpgNotFound "GnuPG (gpg.exe) est introuvable."
+	/* ID:PGPClassU_SGpgNotStartedOrig:"gpg.exe kann nicht gestartet werden: %s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPClassU_SGpgNotStarted "Impossible de démarrer gpg.exe: %s"
+	/* ID:PGPClassU_SGpgTimeoutOrig:"gpg.exe antwortet nicht und wurde beendet."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPClassU_SGpgTimeout "gpg.exe ne répond pas et a été arrêté."
+	/* ID:PGPClassU_SGpgExitCodeOrig:"gpg.exe wurde mit dem Code %d beendet."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPClassU_SGpgExitCode "gpg.exe s'est terminé avec le code %d."
+	/* ID:PGPClassU_SSignatureNotCheckedOrig:"Die Unterschrift wurde nicht überprüft."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPClassU_SSignatureNotChecked "La signature n'a pas été vérifiée."
+	/* ID:PGPClassU_SUnknownKeyOrig:"Unbekannt (ID=%s)"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPClassU_SUnknownKey "Inconnu (ID=%s)"
+	/* ID:PGPClassU_SValidityUnknownOrig:"Die Echtheit des Unterzeichnerschlüssels ist unbekannt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPClassU_SValidityUnknown "L'authenticité de la signature est incertaine."
+	/* ID:PGPClassU_SSignatureVerifiedOrig:"Die Unterschrift ist gültig."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPClassU_SSignatureVerified "La signature est valide."
+	/* ID:PGPClassU_SSignatureNotVerifiedOrig:"Die Unterschrift ist ungültig, die Nachricht wurde verändert."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPClassU_SSignatureNotVerified "La signature n'est pas valide, Le message a été modifié."
+	/* ID:PGPClassU_SCreationTimeOrig:"\"Unterzeichnet am\" dd.mm.yyyy \"um\" hh:nn:ss \"utc.\""Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPClassU_SCreationTime "\"Signé le \"dd\"/\"mm\"/\"yyyy \"à\" hh\":\"nn\":\"ss\" utc.\""
+	/* ID:PGPClassU_SKeyRevokedOrig:"Der Schlüssel wurde zurückgezogen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPClassU_SKeyRevoked "Cette clé a été supprimée."
+	/* ID:PGPClassU_SKeyExpiredOrig:"Der Schlüssel ist abgelaufen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPClassU_SKeyExpired "Cette clé a expirée."
+	/* ID:PGPClassU_SSignatureExpiredOrig:"Die Unterschrift ist abgelaufen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPClassU_SSignatureExpired "La signature a expiré."
+	/* ID:PGPClassU_SSignerOrig:"Unterzeichner:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPClassU_SSigner "Expéditeur:"
+	/* ID:PGPClassU_SKeysAddedOrig:"Folgende Schlüssel wurden dem Schlüsselring hinzugefügt:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPClassU_SKeysAdded "The following keys were added to the keyring:"
+	/* ID:SendFileDlgU_SOnlyPartOrig:"nur Teil %s."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFileDlgU_SOnlyPart "uniquement la partie %s."
+	/* ID:SendFileDlgU_SOnlyPartsOrig:"nur Teile %s."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFileDlgU_SOnlyParts "uniquement les parties %s."
+	/* ID:SendFileDlgU_SNoPartsOrig:"keine Teile ausgewählt"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFileDlgU_SNoParts "aucune partie sélectionnée"
+	/* ID:SendFileDlgU_SEditTemplatesOrig:"Vorlagen bearbeiten..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFileDlgU_SEditTemplates "Modifier les modèles..."
+	/* ID:SendFileDlgU_SStandardTextBeforeTemplate0Orig:"s rubrik@dl #10 Titel\r\n"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFileDlgU_SStandardTextBeforeTemplate0 "s rubrique@fra #10 Titre\r\n"
+	/* ID:SendFileDlgU_SStandardTextBeforeTemplate1Orig:"s rubrik@dl #10 %n (%p/%q)\r\n"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFileDlgU_SStandardTextBeforeTemplate1 "s rubrique@fra #10 %n (%p/%q)\r\n"
+	/* ID:SendFileDlgU_SStandardTextAfterTemplate0Orig:"***end\r\n"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFileDlgU_SStandardTextAfterTemplate0 "***end\r\n"
 	/* ID:SendFileDlgU_SStandardTextAfterTemplate1Orig:"NNNN\r\n"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   SendFileDlgU_SStandardTextAfterTemplate1 "NNNN\r\n"
 	/* ID:SendFileDlgU_SStandardTextAfterTemplate2Orig:"/EX\r\n"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -680,20 +721,16 @@ BEGIN
   StationDatabaseU_SErrorCannotCreateNewFile "Cannot create new file."
 	/* ID:StationDatabaseU_SCheckIncompleteOrig:"Die Stationsdatenbank konnte nicht vollständig geprüft werden.\r\rDie bisherige Datei \"%s\" wird unverändert weiter verwendet."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   StationDatabaseU_SCheckIncomplete "La base de données des stations n'a pas pu être entièrement vérifiée.\r\rLe fichier actuel \"%s\" reste utilisé sans modification."
-	/* ID:StationDatabaseU_SCheckRepairFileOrig:"\r\rAlle lesbaren Stationen wurden in \"%s\" kopiert. Um sie zu verwenden, Paxon beenden und die bisherige Datei durch diese ersetzen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  StationDatabaseU_SCheckRepairFile "\r\rToutes les stations lisibles ont été copiées dans \"%s\". Pour les utiliser, quittez Paxon et remplacez le fichier actuel par celui-ci."
-	/* ID:PGPClassU_SGpgNotFoundOrig:"GnuPG (gpg.exe) wurde nicht gefunden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPClassU_SGpgNotFound "GnuPG (gpg.exe) est introuvable."
-	/* ID:PGPClassU_SGpgNotStartedOrig:"gpg.exe kann nicht gestartet werden: %s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPClassU_SGpgNotStarted "Impossible de démarrer gpg.exe: %s"
-	/* ID:PGPClassU_SGpgTimeoutOrig:"gpg.exe antwortet nicht und wurde beendet."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPClassU_SGpgTimeout "gpg.exe ne répond pas et a été arrêté."
-	/* ID:PGPClassU_SGpgExitCodeOrig:"gpg.exe wurde mit dem Code %d beendet."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPClassU_SGpgExitCode "gpg.exe s'est terminé avec le code %d."
-	/* ID:PGPClassU_SSignatureNotCheckedOrig:"Die Unterschrift wurde nicht überprüft."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPClassU_SSignatureNotChecked "La signature n'a pas été vérifiée."
-	/* ID:PGPClassU_SUnknownKeyOrig:"Unbekannt (ID=%s)"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPClassU_SUnknownKey "Inconnu (ID=%s)"
+	/* ID:SendFilePartsSelectionDlgU_SListItemOrig:"Teil %0:3.3d (.B%0:2.2x)"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFilePartsSelectionDlgU_SListItem "Partie %0:3.3d (.B%0:2.2x)"
+	/* ID:SendFileDlgU_SSendTitleOrig:"Senden - %s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFileDlgU_SSendTitle "Envoyer - %s"
+	/* ID:SendFileDlgU_SNeedPGPOrig:"Um Nachrichten signieren zu können, benötigen Sie GnuPG (z. B. Gpg4win)."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFileDlgU_SNeedPGP "Il vous faut GnuPG (par ex. Gpg4win) pour signer les messages."
+	/* ID:SendFileDlgU_SReallyCancelTextInputOrig:"Texteingabe wirklich abbrechen?"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFileDlgU_SReallyCancelTextInput "Cesser la saisie de texte?"
+	/* ID:SendFileDlgU_SDescTextOrig:"Senden Sie Text (*.txt) und 7Plus-Dateien (*.7pl, *.p01, ...) mit diesem Protokoll."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFileDlgU_SDescText "Envoyer des fichiers texte (*.TXT) et des fichiers 7plus (*.7pl, *.p01,...) avec ce protocole."
 	/* ID:SendFileDlgU_SDescAutoBinOrig:"Benutzen Sie das AutoBin-Protokoll, um Bild-, Programm- und andere binäre Dateien zu übertragen. Wenn Ihre Gegenstation jedoch das neuere Didadit-Protokoll unterstützt, verwenden Sie dieses."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   SendFileDlgU_SDescAutoBin "Utilisez ce protocole pour le transfert de fichiers binaires (images, programmes). Si votre partenaire supporte DIDADIT, vous devriez utiliser ce nouveau Protocole."
 	/* ID:SendFileDlgU_SDescDidaditOrig:"Benutzen Sie Didadit, um Bild-, Programm- und andere binäre Dateien zu übertragen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -710,22 +747,22 @@ BEGIN
   SendFileDlgU_SFileOpenError "Le fichier n''a pas pu être ouvert. Essayer de nouveau?"
 	/* ID:SendFileDlgU_SFileOpenErrorTitleOrig:"Fehler"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   SendFileDlgU_SFileOpenErrorTitle "Erreur"
+	/* ID:SendFileDlgU_SFileTooLargeOrig:"Die Datei \"%s\" ist größer als 2 GB und kann nicht gesendet werden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFileDlgU_SFileTooLarge "Le fichier \"%s\" dépasse 2 Go et ne peut pas être envoyé."
+	/* ID:SendFileDlgU_SFileTooManyPartsOrig:"Die Datei \"%s\" ergäbe mehr als 65535 Teile. Bitte größere Teile wählen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFileDlgU_SFileTooManyParts "Le fichier \"%s\" donnerait plus de 65535 parties. Veuillez choisir des parties plus grandes."
 	/* ID:SendFileDlgU_SNotConnectedOrig:"nicht verbunden"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   SendFileDlgU_SNotConnected "non connecté"
-	/* ID:SendFileDlgU_SOnlyPartOrig:"nur Teil %s."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SendFileDlgU_SOnlyPart "uniquement la partie %s."
-	/* ID:SendFileDlgU_SOnlyPartsOrig:"nur Teile %s."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SendFileDlgU_SOnlyParts "uniquement les parties %s."
-	/* ID:SendFileDlgU_SNoPartsOrig:"keine Teile ausgewählt"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SendFileDlgU_SNoParts "aucune partie sélectionnée"
-	/* ID:SendFileDlgU_SEditTemplatesOrig:"Vorlagen bearbeiten..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SendFileDlgU_SEditTemplates "Modifier les modèles..."
-	/* ID:SendFileDlgU_SStandardTextBeforeTemplate0Orig:"s rubrik@dl #10 Titel\r\n"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SendFileDlgU_SStandardTextBeforeTemplate0 "s rubrique@fra #10 Titre\r\n"
-	/* ID:SendFileDlgU_SStandardTextBeforeTemplate1Orig:"s rubrik@dl #10 %n (%p/%q)\r\n"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SendFileDlgU_SStandardTextBeforeTemplate1 "s rubrique@fra #10 %n (%p/%q)\r\n"
-	/* ID:SendFileDlgU_SStandardTextAfterTemplate0Orig:"***end\r\n"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SendFileDlgU_SStandardTextAfterTemplate0 "***end\r\n"
+	/* ID:ChannelU_SSaveDialogTitleOrig:"Speichern"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ChannelU_SSaveDialogTitle "Sauvegarder"
+	/* ID:ChannelU_SOverwriteOrAppendOrig:"Soll die bereits existierende Datei \"%s\" überschrieben werden oder möchten Sie den Text an diese anhängen?"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ChannelU_SOverwriteOrAppend "Remplacer le fichier existant \"%s\" ou attacher à ce fichier?"
+	/* ID:ChannelU_SFileErrorOrig:"Datei kann nicht zum Schreiben geöffnet werden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ChannelU_SFileError "Le fichier ne peut pas être ouvert pour l''écriture."
+	/* ID:ChannelU_SChannelOrig:"Kanal%2.2d"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ChannelU_SChannel "Canal%2.2d"
+	/* ID:ChannelU_SDayOrig:"Tag"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ChannelU_SDay "jour"
 	/* ID:ChannelU_SDaysOrig:"Tagen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ChannelU_SDays "jours"
 	/* ID:ChannelU_SHourOrig:"Stunde"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -748,16 +785,16 @@ BEGIN
   ChannelU_SDateTimeHintFormat "%s%s\r\n(il y a %s)"
 	/* ID:ChannelU_SDateTimeFormatOrig:"ddddd, tt"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ChannelU_SDateTimeFormat "ddddd, tt"
-	/* ID:SendFilePartsSelectionDlgU_SListItemOrig:"Teil %0:3.3d (.B%0:2.2x)"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SendFilePartsSelectionDlgU_SListItem "Partie %0:3.3d (.B%0:2.2x)"
-	/* ID:SendFileDlgU_SSendTitleOrig:"Senden - %s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SendFileDlgU_SSendTitle "Envoyer - %s"
-	/* ID:SendFileDlgU_SNeedPGPOrig:"Um Nachrichten signieren zu können, benötigen Sie GnuPG (z. B. Gpg4win)."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SendFileDlgU_SNeedPGP "Il vous faut GnuPG (par ex. Gpg4win) pour signer les messages."
-	/* ID:SendFileDlgU_SReallyCancelTextInputOrig:"Texteingabe wirklich abbrechen?"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SendFileDlgU_SReallyCancelTextInput "Cesser la saisie de texte?"
-	/* ID:SendFileDlgU_SDescTextOrig:"Senden Sie Text (*.txt) und 7Plus-Dateien (*.7pl, *.p01, ...) mit diesem Protokoll."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SendFileDlgU_SDescText "Envoyer des fichiers texte (*.TXT) et des fichiers 7plus (*.7pl, *.p01,...) avec ce protocole."
+	/* ID:ChannelU_SNoUIMycallOrig:"Kein eigenes Rufzeichen für UI-Pakete ausgewählt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ChannelU_SNoUIMycall "Pas d''indicatif choisi pout les paquets UI."
+	/* ID:ChannelU_SUnknownNameOrig:"Unbekannt"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ChannelU_SUnknownName "inconnu"
+	/* ID:ChannelU_SNameOrig:"Name"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ChannelU_SName "Nom"
+	/* ID:ChannelU_STypeOrig:"Typ"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ChannelU_SType "Type"
+	/* ID:ChannelU_SConnectedToOrig:"%s: Verbunden mit %s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ChannelU_SConnectedTo "%s: Connecté à %s"
 	/* ID:ChannelU_SConnectedViaOrig:" (via %s)"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ChannelU_SConnectedVia " (via %s)"
 	/* ID:ChannelU_SDisconnectedFromOrig:"%s: Getrennt von %s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -780,16 +817,16 @@ BEGIN
   ChannelU_SFilenameUnknown "(inconnu)"
 	/* ID:ChannelU_SSaveDialogFilterOrig:"Text Dateien (*.txt)|*.txt|Alle Dateien (*.*)|*.*"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ChannelU_SSaveDialogFilter "Fichiers Texte (*.txt)|*.txt|Tous les fichiers (*.*)|*.*"
-	/* ID:ChannelU_SSaveDialogTitleOrig:"Speichern"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ChannelU_SSaveDialogTitle "Sauvegarder"
-	/* ID:ChannelU_SOverwriteOrAppendOrig:"Soll die bereits existierende Datei \"%s\" überschrieben werden oder möchten Sie den Text an diese anhängen?"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ChannelU_SOverwriteOrAppend "Remplacer le fichier existant \"%s\" ou attacher à ce fichier?"
-	/* ID:ChannelU_SFileErrorOrig:"Datei kann nicht zum Schreiben geöffnet werden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ChannelU_SFileError "Le fichier ne peut pas être ouvert pour l''écriture."
-	/* ID:ChannelU_SChannelOrig:"Kanal%2.2d"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ChannelU_SChannel "Canal%2.2d"
-	/* ID:ChannelU_SDayOrig:"Tag"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ChannelU_SDay "jour"
+	/* ID:ConnectionAutobinSendU_SAutobinSendCanceledOrig:"Autobin-Senden abgebrochen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectionAutobinSendU_SAutobinSendCanceled "Emission Autobin annulée."
+	/* ID:ConnectionDidaditSendU_SDidaditSendOKOrig:"Didadit-Senden ok."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectionDidaditSendU_SDidaditSendOK "Emission Didadit ok."
+	/* ID:ConnectionDidaditSendU_SDidaditSendAbortOrig:"Didadit-Senden abgebrochen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectionDidaditSendU_SDidaditSendAbort "Emission Didadit annulée."
+	/* ID:ConnectionDidaditReceiveU_SDidaditReceiveOkOrig:"Didadit-Empfang ok."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectionDidaditReceiveU_SDidaditReceiveOk "Réception Didadit ok."
+	/* ID:ConnectionDidaditReceiveU_SDidaditReceiveAbortOrig:"Didadit-Empfang abgebrochen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectionDidaditReceiveU_SDidaditReceiveAbort "Réception Didadit annulée."
 	/* ID:ConnectionStandardU_SNoRemoteOrig:"Keine Auswertung von Fernsteuerbefehlen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ConnectionStandardU_SNoRemote "La télécommande est ignorée."
 	/* ID:ConnectionStandardU_STooManyValuesOrig:"Passwort-Prompt enthält zu viele Positionen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -812,16 +849,16 @@ BEGIN
   ChannelU_SNoUIPort "Pas de canal choisi pout les paquets UI."
 	/* ID:ChannelU_SNoUIDestinationOrig:"Kein Ziel für UI-Pakete ausgewählt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ChannelU_SNoUIDestination "Pas de destination choisi pout les paquets UI."
-	/* ID:ChannelU_SNoUIMycallOrig:"Kein eigenes Rufzeichen für UI-Pakete ausgewählt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ChannelU_SNoUIMycall "Pas d''indicatif choisi pout les paquets UI."
-	/* ID:ChannelU_SUnknownNameOrig:"Unbekannt"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ChannelU_SUnknownName "inconnu"
-	/* ID:ChannelU_SNameOrig:"Name"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ChannelU_SName "Nom"
-	/* ID:ChannelU_STypeOrig:"Typ"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ChannelU_SType "Type"
-	/* ID:ChannelU_SConnectedToOrig:"%s: Verbunden mit %s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ChannelU_SConnectedTo "%s: Connecté à %s"
+	/* ID:PGPCheckU_SNoAutoAddPublicKeyOrig:"Das automatische Hinzufügen von öffentlichen Schlüsseln zum Schlüsselbund ist ausgeschaltet."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPCheckU_SNoAutoAddPublicKey "L'ajout automatique des clés publiques reçues à la liste est désactivé"
+	/* ID:PGPCheckU_SPGPMessageTooBigOrig:"PGP-signierte Nachricht zu groß."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPCheckU_SPGPMessageTooBig "Le message signé PGP est trop grand."
+	/* ID:Connection7PlusReceiveU_S7PlusReceiveOkOrig:"7Plus-Empfang ok."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  Connection7PlusReceiveU_S7PlusReceiveOk "Réception 7Plus ok."
+	/* ID:Connection7PlusReceiveU_S7PlusReceiveErrorOrig:"7Plus-Empfang Fehler."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  Connection7PlusReceiveU_S7PlusReceiveError "Erreur de réception 7Plus."
+	/* ID:Connection7PlusReceiveU_SReceivedFileSavedOrig:"Empfangene Datei gespeichert:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  Connection7PlusReceiveU_SReceivedFileSaved "Le fichier reçu a été sauvegardé:"
 	/* ID:Connection7PlusReceiveU_SReceivedFileNotSavedOrig:"Empfangene Datei NICHT gespeichert."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   Connection7PlusReceiveU_SReceivedFileNotSaved "Le fichier reçu n'a PAS été sauvegardé."
 	/* ID:ConnectionGoTextReceiveU_SGoTextReceiveOkOrig:"GoText-Empfang ok."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -844,16 +881,16 @@ BEGIN
   ConnectionTextSendU_STextFileSendCanceled "Envoi annulé."
 	/* ID:ConnectionAutobinSendU_SAutobinSendOkOrig:"Autobin-Senden ok."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ConnectionAutobinSendU_SAutobinSendOk "Emission Autobin ok."
-	/* ID:ConnectionAutobinSendU_SAutobinSendCanceledOrig:"Autobin-Senden abgebrochen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectionAutobinSendU_SAutobinSendCanceled "Emission Autobin annulée."
-	/* ID:ConnectionDidaditSendU_SDidaditSendOKOrig:"Didadit-Senden ok."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectionDidaditSendU_SDidaditSendOK "Emission Didadit ok."
-	/* ID:ConnectionDidaditSendU_SDidaditSendAbortOrig:"Didadit-Senden abgebrochen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectionDidaditSendU_SDidaditSendAbort "Emission Didadit annulée."
-	/* ID:ConnectionDidaditReceiveU_SDidaditReceiveOkOrig:"Didadit-Empfang ok."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectionDidaditReceiveU_SDidaditReceiveOk "Réception Didadit ok."
-	/* ID:ConnectionDidaditReceiveU_SDidaditReceiveAbortOrig:"Didadit-Empfang abgebrochen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectionDidaditReceiveU_SDidaditReceiveAbort "Réception Didadit annulée."
+	/* ID:ReceiveFilePostprocessorU_SErrorWritingDestinationFileOrig:"Fehler beim Schreiben der Zieldatei:\r%s\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ReceiveFilePostprocessorU_SErrorWritingDestinationFile "Erreur d'écriture du fichier destination:\r%s\r"
+	/* ID:ReceiveFilePostprocessorU_SCannotDeleteFileOrig:"Kann Datei nicht löschen: \r%s\r%s\r\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ReceiveFilePostprocessorU_SCannotDeleteFile "Ne peux pas effacer le fichier:\r%s\r%s\r\r"
+	/* ID:ReceiveFilePostprocessorU_SCannotDeletePartOrig:"Kann Teil nicht löschen: \r%s\r\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ReceiveFilePostprocessorU_SCannotDeletePart "Ne peux pas effacer la partie: \r%s\r\r"
+	/* ID:ReceiveFilePostprocessorU_SReceivedFileSavedOrig:"Empfangene Datei gespeichert:\r%s\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ReceiveFilePostprocessorU_SReceivedFileSaved "Le fichier reçu a été sauvegardé:\r%s\r"
+	/* ID:MainU_SInitFontsOrig:"Initialisiere Schriften..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  MainU_SInitFonts "Initialisation des polices..."
 	/* ID:MainU_SInitStationsOrig:"Initialisiere Datenbank..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   MainU_SInitStations "Initialisation de la base de donnée..."
 	/* ID:MainU_SInitChannelsOrig:"Initialisiere Kanäle..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -876,16 +913,16 @@ BEGIN
   MainU_SClearConsoleTitle "Paxon"
 	/* ID:MainU_SCanNotLoadRequiredFileOrig:"Die erforderliche Datei \"%s\" kann nicht geladen werden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   MainU_SCanNotLoadRequiredFile "Le fichier \"%s\" ne peut pas être chargé."
-	/* ID:PGPCheckU_SNoAutoAddPublicKeyOrig:"Das automatische Hinzufügen von öffentlichen Schlüsseln zum Schlüsselbund ist ausgeschaltet."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPCheckU_SNoAutoAddPublicKey "L'ajout automatique des clés publiques reçues à la liste est désactivé"
-	/* ID:PGPCheckU_SPGPMessageTooBigOrig:"PGP-signierte Nachricht zu groß."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPCheckU_SPGPMessageTooBig "Le message signé PGP est trop grand."
-	/* ID:Connection7PlusReceiveU_S7PlusReceiveOkOrig:"7Plus-Empfang ok."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  Connection7PlusReceiveU_S7PlusReceiveOk "Réception 7Plus ok."
-	/* ID:Connection7PlusReceiveU_S7PlusReceiveErrorOrig:"7Plus-Empfang Fehler."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  Connection7PlusReceiveU_S7PlusReceiveError "Erreur de réception 7Plus."
-	/* ID:Connection7PlusReceiveU_SReceivedFileSavedOrig:"Empfangene Datei gespeichert:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  Connection7PlusReceiveU_SReceivedFileSaved "Le fichier reçu a été sauvegardé:"
+	/* ID:ConnectCommandU_SNotSimultaneousOrig:"Gewählte Betriebsarten sind nicht gleichzeitig möglich."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectCommandU_SNotSimultaneous "Selected operating modes are not available at the same time."
+	/* ID:ReceiveFilePostprocessorU_SFileSavedOrig:"Empfangene Datei gespeichert:\r%s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ReceiveFilePostprocessorU_SFileSaved "Le fichier reçu a été sauvegardé:\r%s"
+	/* ID:ReceiveFilePostprocessorU_SErrorSavingFileOrig:"Fehler beim Speichern der Datei:\r%s\rDie empfangene Datei liegt noch unter:\r%s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ReceiveFilePostprocessorU_SErrorSavingFile "Erreur de sauvegarde du fichier:\r%s\rLe fichier reçu se trouve encore sous:\r%s"
+	/* ID:ReceiveFilePostprocessorU_SFileNotSavedOrig:"Empfangene Datei NICHT gespeichert."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ReceiveFilePostprocessorU_SFileNotSaved "Le fichier reçu n'a PAS été sauvegardé."
+	/* ID:ReceiveFilePostprocessorU_SErrorCreatingFolderOrig:"Empfangene Datei NICHT gespeichert.\rEmpfangs-Ordner konnte nicht angelegt werden:\r%s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ReceiveFilePostprocessorU_SErrorCreatingFolder "Le fichier n'a PAS été sauvegardé.\rNe peut pas créer le répertoire:\r%s"
 	/* ID:ReceiveFilePostprocessorU_SPartReceivedOrig:"Teil %d von %s empfangen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ReceiveFilePostprocessorU_SPartReceived "Réception de la partie %d de %s."
 	/* ID:ReceiveFilePostprocessorU_SAllPartsAvailableOrig:"Alle Teile verfügbar. Kombiniere..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -908,16 +945,16 @@ BEGIN
   ReceiveFilePostprocessorU_SReceivedFileNotSavedFolderCouldNotCreateFolder "Le fichier reçu n'a PAS été sauvegardé.\rLe répertoire de réception pour le fichier reçu n'a pas pu être crée:\r%s\r"
 	/* ID:ReceiveFilePostprocessorU_SCannotOpenDestinationFileOrig:"Kann Zieldatei nicht öffnen:\r%s\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ReceiveFilePostprocessorU_SCannotOpenDestinationFile "Ne peux pas ouvrir le fichier de destination:\r%s\r"
-	/* ID:ReceiveFilePostprocessorU_SErrorWritingDestinationFileOrig:"Fehler beim Schreiben der Zieldatei:\r%s\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ReceiveFilePostprocessorU_SErrorWritingDestinationFile "Erreur d'écriture du fichier destination:\r%s\r"
-	/* ID:ReceiveFilePostprocessorU_SCannotDeleteFileOrig:"Kann Datei nicht löschen: \r%s\r%s\r\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ReceiveFilePostprocessorU_SCannotDeleteFile "Ne peux pas effacer le fichier:\r%s\r%s\r\r"
-	/* ID:ReceiveFilePostprocessorU_SCannotDeletePartOrig:"Kann Teil nicht löschen: \r%s\r\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ReceiveFilePostprocessorU_SCannotDeletePart "Ne peux pas effacer la partie: \r%s\r\r"
-	/* ID:ReceiveFilePostprocessorU_SReceivedFileSavedOrig:"Empfangene Datei gespeichert:\r%s\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ReceiveFilePostprocessorU_SReceivedFileSaved "Le fichier reçu a été sauvegardé:\r%s\r"
-	/* ID:MainU_SInitFontsOrig:"Initialisiere Schriften..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  MainU_SInitFonts "Initialisation des polices..."
+	/* ID:StationDatabaseDlgU_SInvalidCallsignOrig:"Ungültiges Rufzeichen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  StationDatabaseDlgU_SInvalidCallsign "Indicatif invalide"
+	/* ID:StationDatabaseDlgU_SStationExistsOrig:"Die Station ist bereits in der Datenbank vorhanden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  StationDatabaseDlgU_SStationExists "La station existe déjà dans la base de données."
+	/* ID:StationDatabaseDlgU_SCannotAddStationOrig:"Die Station kann nicht angelegt werden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  StationDatabaseDlgU_SCannotAddStation "La station ne peut pas être créée."
+	/* ID:StationDatabaseDlgU_SPropertiesOfOrig:"Einstellungen für %s:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  StationDatabaseDlgU_SPropertiesOf "Paramètres de %s:"
+	/* ID:ConnectCommandU_SUIDestinationOrig:"UI-Ziel"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectCommandU_SUIDestination "Destination UI"
 	/* ID:ConnectCommandU_SUIDestinationTitleOrig:"UI-Ziel einstellen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ConnectCommandU_SUIDestinationTitle "Choisir destination UI"
 	/* ID:ConnectCommandU_SMessageboxCaptionOrig:"Verbinden"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -940,16 +977,10 @@ BEGIN
   ConnectCommandU_SUnhandledError "Erreur non supportée."
 	/* ID:ConnectCommandU_SNoFreeChannelOrig:"Alle Kanäle sind belegt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ConnectCommandU_SNoFreeChannel "Tous les ports sont occupés."
-	/* ID:ConnectCommandU_SNotSimultaneousOrig:"Gewählte Betriebsarten sind nicht gleichzeitig möglich."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectCommandU_SNotSimultaneous "Selected operating modes are not available at the same time."
-	/* ID:ReceiveFilePostprocessorU_SFileSavedOrig:"Empfangene Datei gespeichert:\r%s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ReceiveFilePostprocessorU_SFileSaved "Le fichier reçu a été sauvegardé:\r%s"
-	/* ID:ReceiveFilePostprocessorU_SErrorSavingFileOrig:"Fehler beim Speichern der Datei:\r%s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ReceiveFilePostprocessorU_SErrorSavingFile "Erreur de sauvegarde du fichier:\r%s"
-	/* ID:ReceiveFilePostprocessorU_SFileNotSavedOrig:"Empfangene Datei NICHT gespeichert."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ReceiveFilePostprocessorU_SFileNotSaved "Le fichier reçu n'a PAS été sauvegardé."
-	/* ID:ReceiveFilePostprocessorU_SErrorCreatingFolderOrig:"Empfangene Datei NICHT gespeichert.\rEmpfangs-Ordner konnte nicht angelegt werden:\r%s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ReceiveFilePostprocessorU_SErrorCreatingFolder "Le fichier n'a PAS été sauvegardé.\rNe peut pas créer le répertoire:\r%s"
+	/* ID:RemoteCommandsU_SRemoteCommandCDHelpOrig:"Wechselt den aktuellen Ordner"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandCDHelp "Change le répertoire courant"
+	/* ID:RemoteCommandsU_SRemoteCommandReadFolderAccessDeniedOrig:"Zugriff verweigert. Ordner: %s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandReadFolderAccessDenied "Accès interdit. Répertoire: %s"
 	/* ID:RemoteCommandsU_SRemoteCommandReadHelpOrig:"Lädt eine Datei herunter"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   RemoteCommandsU_SRemoteCommandReadHelp "Charge un fichier"
 	/* ID:RemoteCommandsU_SRemoteCommandDeleteNoParamOrig:"Parameter erforderlich"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -960,10 +991,16 @@ BEGIN
   RemoteCommandsU_SRemoteCommandDeleteFileDeleted "%s: supprimé"
 	/* ID:RemoteCommandsU_SRemoteCommandDeleteFileAccessDeniedOrig:"%s: Zugriff verweigert"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   RemoteCommandsU_SRemoteCommandDeleteFileAccessDenied "%s: accès refusé"
+	/* ID:RemoteCommandsU_SRemoteCommandLoginRequiredOrig:"Erst mit //sys anmelden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandLoginRequired "Connectez-vous d'abord avec //sys."
 	/* ID:RemoteCommandsU_SRemoteCommandDeleteHelpOrig:"Löscht eine Datei"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   RemoteCommandsU_SRemoteCommandDeleteHelp "Supprime un fichier"
 	/* ID:RemoteCommandsU_SRemoteCommandBinmodeHelpOrig:"Wählt ein Binärübertragungsprotokoll aus"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   RemoteCommandsU_SRemoteCommandBinmodeHelp "Sélectionne le mode de transfert binaire"
+	/* ID:RemoteCommandsU_SRemoteCommandSysNoPasswordOrig:"Kein Sysop-Passwort (MD5) für %s gespeichert."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandSysNoPassword "Aucun mot de passe sysop (MD5) enregistré pour %s."
+	/* ID:RemoteCommandsU_SRemoteCommandSysHelpOrig:"Sysop-Anmeldung (MD5), nötig für delete"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandSysHelp "Connexion sysop (MD5), nécessaire pour delete"
 	/* ID:StationDatabasePasswordDlgU_SAddPasswordOrig:"Passwort hinzufügen..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   StationDatabasePasswordDlgU_SAddPassword "Ajouter un mot de passe..."
 	/* ID:StationDatabasePasswordDlgU_SEditPasswordOrig:"Passwort bearbeiten..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -972,16 +1009,10 @@ BEGIN
   StationDatabaseDlgU_SRemoveCaption "Effacer"
 	/* ID:StationDatabaseDlgU_SRemoveOrig:"Station wirklich entfernen?"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   StationDatabaseDlgU_SRemove "Etes-vous sur de vouloir effacer la station?"
-	/* ID:StationDatabaseDlgU_SInvalidCallsignOrig:"Ungültiges Rufzeichen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  StationDatabaseDlgU_SInvalidCallsign "Indicatif invalide"
-	/* ID:StationDatabaseDlgU_SStationExistsOrig:"Die Station ist bereits in der Datenbank vorhanden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  StationDatabaseDlgU_SStationExists "La station existe déjà dans la base de données."
-	/* ID:StationDatabaseDlgU_SCannotAddStationOrig:"Die Station kann nicht angelegt werden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  StationDatabaseDlgU_SCannotAddStation "La station ne peut pas être créée."
-	/* ID:StationDatabaseDlgU_SPropertiesOfOrig:"Einstellungen für %s:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  StationDatabaseDlgU_SPropertiesOf "Paramètres de %s:"
-	/* ID:ConnectCommandU_SUIDestinationOrig:"UI-Ziel"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectCommandU_SUIDestination "Destination UI"
+	/* ID:RemoteCommandsU_SNameHelloOrig:"Hallo %s."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SNameHello "Bonjour %s."
+	/* ID:RemoteCommandsU_SNameErrorOrig:"Fehler."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SNameError "Erreur."
 	/* ID:RemoteCommandsU_SRemoteCommandNameHelpOrig:"Trägt den Namen in die Datenbank ein"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   RemoteCommandsU_SRemoteCommandNameHelp "Ajoute le nom à la base de données"
 	/* ID:RemoteCommandsU_SNoNewsOrig:"Keine Neuigkeiten."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -1010,10 +1041,10 @@ BEGIN
   RemoteCommandsU_SRemoteCommandCDCurrentDirectory "Répertoire Courant: %s"
 	/* ID:RemoteCommandsU_SRemoteCommandCDInvalidParameterOrig:"Ungültiger Parameter"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   RemoteCommandsU_SRemoteCommandCDInvalidParameter "Paramètre invalid"
-	/* ID:RemoteCommandsU_SRemoteCommandCDHelpOrig:"Wechselt den aktuellen Ordner"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandCDHelp "Change le répertoire courant"
-	/* ID:RemoteCommandsU_SRemoteCommandReadFolderAccessDeniedOrig:"Zugriff verweigert. Ordner: %s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandReadFolderAccessDenied "Accès interdit. Répertoire: %s"
+	/* ID:RemoteCommandsU_SRemoteCommandErrorOrig:"Fehler bei der Ausführung des Fernsteuerbefehls."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandError "Erreur lors de l'éxécution de la télécommande."
+	/* ID:RemoteCommandsU_SRemoteCommandEchoHelpOrig:"Sendet Text zurück"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandEchoHelp "Renvoie le texte"
 	/* ID:RemoteCommandsU_SHelpEnabledOrig:"Verfügbare Fernsteuerbefehle:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   RemoteCommandsU_SHelpEnabled "Télécommandes disponibles:"
 	/* ID:RemoteCommandsU_SHelpDisabledOrig:"Gesperrte Fernsteuerbefehle:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -1042,10 +1073,6 @@ BEGIN
   RemoteCommandsU_SRemoteCommandInfoHelp "Affiche les informations sur cette station"
 	/* ID:RemoteCommandsU_SNameUnknownOrig:"Name unbekannt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   RemoteCommandsU_SNameUnknown "Nom inconnu."
-	/* ID:RemoteCommandsU_SNameHelloOrig:"Hallo %s."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SNameHello "Bonjour %s."
-	/* ID:RemoteCommandsU_SNameErrorOrig:"Fehler."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SNameError "Erreur."
 	/* ID:SendFilePreprocessorU_SNoResultOrig:"PGP hat keine signierte Nachricht geliefert."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   SendFilePreprocessorU_SNoResult "PGP n'a pas fourni de message signé."
 	/* ID:SendFilePreprocessorU_SPGPSignErrorOrig:"Die Nachricht konnte nicht mit PGP signiert werden und wurde nicht gesendet:\r%s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -1070,14 +1097,14 @@ BEGIN
   TextsU_SDefaultConnectText "\rBonjour %n...\r"
 	/* ID:TextsU_SDefaultQuitTextOrig:"<Paxon>: Tschüss...\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   TextsU_SDefaultQuitText "<Paxon>: Au revoir...\r"
+	/* ID:RemoteCommandsU_SRemoteCommandSysOkOrig:"Sysop-Anmeldung erfolgreich."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandSysOk "Connexion sysop réussie."
+	/* ID:RemoteCommandsU_SRemoteCommandSysFailedOrig:"Sysop-Anmeldung fehlgeschlagen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandSysFailed "Échec de la connexion sysop."
 	/* ID:RemoteCommandsU_SInvalidRemoteCommandOrig:"Ungültiger Fernsteuerbefehl."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   RemoteCommandsU_SInvalidRemoteCommand "Télécommande non valide."
 	/* ID:RemoteCommandsU_SRemoteCommandDeniedOrig:"Fernsteuerbefehl gesperrt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   RemoteCommandsU_SRemoteCommandDenied "Télécommande désactivée."
-	/* ID:RemoteCommandsU_SRemoteCommandErrorOrig:"Fehler bei der Ausführung des Fernsteuerbefehls."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandError "Erreur lors de l'éxécution de la télécommande."
-	/* ID:RemoteCommandsU_SRemoteCommandEchoHelpOrig:"Sendet Text zurück"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandEchoHelp "Renvoie le texte"
 	/* ID:InterfacesU_SStationTypeClusterOrig:"Cluster"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   InterfacesU_SStationTypeCluster "Cluster"
 	/* ID:JConsts_sChangeJPGSizeOrig:"Cannot change the size of a JPEG image"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
