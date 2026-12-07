@@ -765,7 +765,8 @@ function    TConfig.GetPGPCollectPublicKeys: Boolean;
 begin
   FCriticalSection.Enter;
   try
-    result := ReadBoolean (HKCU, '\PGP', 'CollectPublicKeys', true);
+    // Off unless chosen: the keys of any station would go to the user's key ring
+    result := ReadBoolean (HKCU, '\PGP', 'CollectPublicKeys', false);
   finally
     FCriticalSection.Leave;
   end;

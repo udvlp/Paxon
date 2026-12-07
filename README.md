@@ -44,6 +44,7 @@ The user interface is available in German, English and French.
 * Clear-signing of outgoing text with GnuPG (`gpg.exe`); the passphrase is asked by
   GnuPG's own pinentry window
 * Verification of incoming signed messages, optional import of received public key blocks
+  (off by default); blocks containing secret keys are refused
 
 **TNC or modem connection**
 

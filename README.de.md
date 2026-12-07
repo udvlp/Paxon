@@ -41,8 +41,8 @@ Fremdkomponenten mit unklarer Lizenz ersetzt, Quelltext aufgeräumt.
 
 * Klartext-Signatur ausgehender Texte mit GnuPG (`gpg.exe`); die Passphrase fragt GnuPG in
   seinem eigenen Pinentry-Fenster ab
-* Prüfung eingehender signierter Nachrichten, auf Wunsch Übernahme empfangener öffentlicher
-  Schlüssel
+* Prüfung eingehender signierter Nachrichten, auf Wunsch (standardmäßig aus) Übernahme
+  empfangener öffentlicher Schlüssel; Blöcke mit geheimen Schlüsseln werden abgelehnt
 
 **Anbindung an TNC oder Modem**
 

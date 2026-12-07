@@ -120,6 +120,7 @@ type
     Verified: Boolean;         // the signature is correct
     KeyRevoked: Boolean;
     KeyExpired: Boolean;
+    SigExpired: Boolean;       // the signature itself has expired (EXPSIG)
     Validity: Integer;         // 0 unknown, 1 invalid, 2 marginal, 3 complete
     KeyID: string;
     Signer: string;
@@ -143,10 +144,14 @@ end;
 function    Quote (const S: string): string;
 var
   T: string;
+  I: Integer;
 begin
-  // Windows command line: no quotes inside, and a backslash before the closing quote doubled
+  // Windows command line: no quotes inside, and the backslashes before the closing quote
+  // doubled (all of them: "a\\" must become "a\\\\", not "a\\\")
   T := StringReplace (S, '"', '''', [rfReplaceAll]);
-  if (Length (T) > 0) and (T[Length (T)] = '\') then T := T + '\';
+  I := Length (T);
+  while (I > 0) and (T[I] = '\') do dec (I);
+  T := T + StringOfChar ('\', Length (T) - I);
   Result := '"' + T + '"';
 end;
 
@@ -791,6 +796,7 @@ resourcestring
   SCreationTime = '"Unterzeichnet am" dd.mm.yyyy "um" hh:nn:ss "utc."';
   SKeyRevoked = 'Der Schlüssel wurde zurückgezogen.';
   SKeyExpired = 'Der Schlüssel ist abgelaufen.';
+  SSignatureExpired = 'Die Unterschrift ist abgelaufen.';
   SSigner = 'Unterzeichner:';
 
 var
@@ -798,6 +804,7 @@ var
   Code: Cardinal;
   Lines, W: TStringList;
   I: Integer;
+  AnyBad, AnyUnchecked: Boolean;
   Info: TSigInfo;
   DT: TDateTime;
   Details: Boolean;
@@ -809,6 +816,7 @@ var
     Info.Verified := false;
     Info.KeyRevoked := false;
     Info.KeyExpired := false;
+    Info.SigExpired := false;
     Info.Validity := 0;
     Info.KeyID := '';
     Info.Signer := '';
@@ -834,6 +842,8 @@ begin
   InName := '';
   StatusName := '';
   ResetInfo;
+  AnyBad := false;
+  AnyUnchecked := false;
 
   try
 
@@ -853,21 +863,25 @@ begin
         try
           if (W.Count = 0) then continue;
           if (W[0] = 'NEWSIG') then begin
-            // Several signatures: report the last one
+            // Several signatures: report the last one, but a wrong or unchecked one
+            // among them decides the result (AnyBad, AnyUnchecked)
             ResetInfo;
           end else if (W[0] = 'GOODSIG') or (W[0] = 'EXPSIG') or (W[0] = 'EXPKEYSIG') or (W[0] = 'REVKEYSIG') or
                       (W[0] = 'BADSIG') then begin
             Info.Found := true;
             Info.Checked := true;
             Info.Verified := (W[0] <> 'BADSIG');
+            if (W[0] = 'BADSIG') then AnyBad := true;
             Info.KeyExpired := (W[0] = 'EXPKEYSIG');
             Info.KeyRevoked := (W[0] = 'REVKEYSIG');
+            Info.SigExpired := (W[0] = 'EXPSIG');
             if (W.Count > 1) then Info.KeyID := W[1];
             if (W.Count > 2) then Info.Signer := SafeUtf8ToAnsi (W[2]);
           end else if (W[0] = 'ERRSIG') then begin
             // ERRSIG <keyid> <pkalgo> <hashalgo> <class> <time> <rc> [<fpr>]
             Info.Found := true;
             Info.Checked := false;
+            AnyUnchecked := true;
             if (W.Count > 1) then Info.KeyID := W[1];
             W.Free;
             W := SplitWords (Lines[I], 8);
@@ -904,6 +918,15 @@ begin
   if (not Info.Found) then begin
     DebOut (self, MethodName, 'no signature, exit code %d', [Code]);
     raise EPGP.Create (ErrorText (StdErr, Code));
+  end;
+
+  // A message with a wrong signature is wrong, even if another one is correct;
+  // one with a signature that could not be checked is not valid as a whole.
+  if (AnyBad) then begin
+    Info.Checked := true;
+    Info.Verified := false;
+  end else if (AnyUnchecked) then begin
+    Info.Checked := false;
   end;
 
   Details := Config.PGPDetailedOutput;
@@ -955,9 +978,11 @@ begin
     if (Details) then begin
       Result := Result + 'KeyRevoked: ' + YesNo (Info.KeyRevoked) + '.'#13;
       Result := Result + 'KeyExpired: ' + YesNo (Info.KeyExpired) + '.'#13;
+      Result := Result + 'SignatureExpired: ' + YesNo (Info.SigExpired) + '.'#13;
     end else begin
       if (Info.KeyRevoked) then Result := Result + SKeyRevoked + #13;
       if (Info.KeyExpired) then Result := Result + SKeyExpired + #13;
+      if (Info.SigExpired) then Result := Result + SSignatureExpired + #13;
     end;
 
   end else begin
@@ -971,7 +996,7 @@ begin
   if (not Info.Checked) then begin
     PlaySound (se_pgp_unknown);
   end else if (Info.Verified) then begin
-    if (Info.Validity >= 2) and (not Info.KeyRevoked) and (not Info.KeyExpired) then begin
+    if (Info.Validity >= 2) and (not Info.KeyRevoked) and (not Info.KeyExpired) and (not Info.SigExpired) then begin
       PlaySound (se_pgp_valid);
     end else begin
       PlaySound (se_pgp_unknown);
@@ -987,6 +1012,7 @@ function    TPGP.ImportKeys (Data: PChar; Len: Integer): string;
 resourcestring
   SKeysAdded = 'Folgende Schlüssel wurden dem Schlüsselring hinzugefügt:';
   SKeysKnown = 'Die Schlüssel sind bereits im Schlüsselbund.';
+  SSecretKeyRefused = 'Der Block enthält einen geheimen Schlüssel und wurde nicht übernommen.';
 
 var
   InName, StatusName, StdOut, StdErr: string;
@@ -1011,6 +1037,22 @@ begin
     StatusName := NewTempFile;
 
     WriteFileStr (InName, ToCRLF (BufferToString (Data, Len)));
+
+    // Only public keys: a block from the remote station may carry secret key packets under a
+    // PUBLIC KEY BLOCK header, which --import would add as signing keys. Look first, import nothing.
+    Code := RunGpg ('--batch --with-colons --import-options show-only --import ' + Quote (InName), false, StdOut, StdErr);
+    if (Code <> 0) then raise EPGP.Create (ErrorText (StdErr, Code));
+    Lines := TStringList.Create;
+    Lines.Text := StdOut;
+    try
+      for I := 0 to Lines.Count - 1 do begin
+        if (Copy (Lines[I], 1, 4) = 'sec:') or (Copy (Lines[I], 1, 4) = 'ssb:') then begin
+          raise EPGP.Create (SSecretKeyRefused);
+        end;
+      end;
+    finally
+      Lines.Free;
+    end;
 
     Code := RunGpg ('--batch --status-file ' + Quote (StatusName) + ' --import ' + Quote (InName), false, StdOut, StdErr);
 
