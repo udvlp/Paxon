@@ -83,6 +83,10 @@ const
 
 var
   Notifier: TExceptionNotifier = nil;
+  // Main thread only: a dialog is open. Its modal message loop would process the next
+  // posted exception and open a dialog on top of it, without limit for an error that
+  // repeats per frame; further messages are only logged while one is open.
+  DialogOpen: Boolean = false;
 
 threadvar
   // Die zuletzt gemeldete Ausnahme dieses Threads. Eine weitergeworfene
@@ -98,15 +102,24 @@ procedure   ShowDialog (const aText: String);
 var
   UE: TDlgUnhandledException;
 begin
+  if (DialogOpen) then begin
+    DebOut ('EXCEPTION nicht angezeigt, Dialog bereits offen');
+    exit;
+  end;
+  DialogOpen := true;
   try
-    UE := TDlgUnhandledException.Create (nil);
     try
-      UE.Label2.Caption := aText;
-      UE.ShowModal;
-    finally
-      UE.Free;
+      UE := TDlgUnhandledException.Create (nil);
+      try
+        UE.Label2.Caption := aText;
+        UE.ShowModal;
+      finally
+        UE.Free;
+      end;
+    except;
     end;
-  except;
+  finally
+    DialogOpen := false;
   end;
 end;
 

@@ -144,6 +144,7 @@ var
   L: Integer;
   B: Boolean;
   H: Integer;
+  SoundEventEntry: PSoundEventEntry;
 
 begin
 
@@ -155,6 +156,9 @@ begin
     H := PlaySeqThread.Handle;
     DebOut (self, MethodName, 'PlaySeqThread.Terminate');
     PlaySeqThread.Terminate;
+    // A long WAV file plays synchronously in the thread: stop it, so that the thread ends
+    // at once instead of the wait below running into TerminateThread
+    PlaySound (nil, 0, 0);
 
     L := GetTickCount;
     B := False;
@@ -172,6 +176,7 @@ begin
 
     if (B) then begin
       DebOut (self, MethodName, 'PlaySeqThread normal beendet.');
+      FreeAndNil (PlaySeqThread);
     end else begin
       DebOut (self, MethodName, 'PlaySeqThread wird abgebrochen...');
       PlaySeqThread := nil;
@@ -184,6 +189,11 @@ begin
 
   end;
 
+  // Entries not played any more
+  while (not Queue.isEmpty) do begin
+    SoundEventEntry := Queue.Dequeue;
+    if (assigned (SoundEventEntry)) then Dispose (SoundEventEntry);
+  end;
   Queue.free;
 
   CriticalSection.free;

@@ -176,6 +176,8 @@ begin
 
   if (Length (S) >= 3) then begin
 
+    // With "-SSID" the SSID boxes are disabled and do not count
+    B := (Pos ('-', S) > 0);
     for I := 0 to 15 do begin
       if (FCheck[I].Checked) then begin
         B := true;
@@ -200,7 +202,9 @@ begin
       end;
     end;
 
+    // The callsign itself: 3 to 6 characters, more does not fit into an AX.25 address
     if B then begin
+      if (Length (T) < 3) or (Length (T) > 6) then B := false;
       for I := 1 to Length (T) do begin
         if not (T[I] in ['0'..'9', 'A'..'Z']) then begin
           B := false;

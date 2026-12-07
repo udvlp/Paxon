@@ -253,6 +253,7 @@ type
     procedure   WMNCPaint (var Message: TMessage); message WM_NCPAINT;
     function    CalculateLayout (LengthValue: Integer; ApplyLayout: Boolean): TPoint;
     procedure   SetElements;
+    procedure   ForgetElement (Element: TToolbarElement);
     procedure   DrawNC (Clip: HRGN);
   protected
     procedure   CreateParams (var Params: TCreateParams); override;
@@ -394,7 +395,9 @@ type
 
   // Modal menu loop (as with Windows menus): mouse and keyboard go to the
   // popups and the menu bar until an item is selected or the menu is left.
-  TMenuLoop = class
+  // A component only for FreeNotification: bar and form may be freed by messages that
+  // ExecuteLoop dispatches.
+  TMenuLoop = class (TComponent)
   private
     FOwnerToolbar: TPaxonToolbar;  // nil: context menu
     FWindows: TList;               // open popups, the topmost last
@@ -422,8 +425,10 @@ type
     procedure   HandleChar (C: Char);
     procedure   SwitchToolbar (Step: Integer);
     procedure   QuitLoop;
+  protected
+    procedure   Notification (AComponent: TComponent; Operation: TOperation); override;
   public
-    constructor Create (AOwnerToolbar: TPaxonToolbar; AOwningForm: TCustomForm);
+    constructor Create (AOwnerToolbar: TPaxonToolbar; AOwningForm: TCustomForm); reintroduce;
     destructor  Destroy; override;
     function    ExecuteLoop: TToolbarElement;
     procedure   OpenChevron;
@@ -479,6 +484,11 @@ begin
   end;
   if (CreateIfMissing) and (not (csDesigning in Form.ComponentState)) then begin
     if (not assigned (FormHooks)) then FormHooks := TList.Create;
+    // Free the hooks of destroyed forms (see TFormHook.Notification); Destroy removes them
+    // from FormHooks.
+    for I := FormHooks.Count - 1 downto 0 do begin
+      if (TFormHook(FormHooks[I]).FForm = nil) then TFormHook(FormHooks[I]).Free;
+    end;
     result := TFormHook.Create (Form);
     FormHooks.Add (result);
   end;
@@ -1142,6 +1152,7 @@ begin
       if (L.FPressedElement = Element) then L.FPressedElement := nil;
       if (L.FKeyboard = Element) then L.FKeyboard := nil;
       if (L.FOpenElement = Element) then L.FOpenElement := nil;
+      L.ForgetElement (Element);
     end;
     SignalChange (true);
   end;
@@ -1961,6 +1972,27 @@ begin
   if (csLoading in ComponentState) or (csDestroying in ComponentState) then exit;
   CalculateLayout (ClientWidth, true);
   Invalidate;
+end;
+
+
+// A removed item may be freed before the layout is calculated again (BeginUpdate):
+// paint, hit test, hint and accelerators must not see it any longer.
+procedure   TPaxonToolbar.ForgetElement (Element: TToolbarElement);
+var
+  I, K: Integer;
+begin
+  K := 0;
+  for I := 0 to High (FElementSlots) do begin
+    if (FElementSlots[I].Element <> Element) then begin
+      FElementSlots[K] := FElementSlots[I];
+      inc (K);
+    end;
+  end;
+  if (K < Length (FElementSlots)) then begin
+    SetLength (FElementSlots, K);
+    if (HandleAllocated) then Invalidate;
+  end;
+  if (assigned (FHiddenElements)) then FHiddenElements.Remove (Element);
 end;
 
 
@@ -2827,12 +2859,30 @@ end;
 
 constructor TMenuLoop.Create (AOwnerToolbar: TPaxonToolbar; AOwningForm: TCustomForm);
 begin
-  inherited Create;
+  inherited Create (nil);
   FOwnerToolbar := AOwnerToolbar;
   FLoopForm := AOwningForm;
   if (not assigned (FLoopForm)) then FLoopForm := Screen.ActiveCustomForm;
+  if (assigned (FOwnerToolbar)) then FOwnerToolbar.FreeNotification (self);
+  if (assigned (FLoopForm)) then FLoopForm.FreeNotification (self);
   FWindows := TList.Create;
   ActiveLoop := self;
+end;
+
+
+procedure   TMenuLoop.Notification (AComponent: TComponent; Operation: TOperation);
+begin
+  inherited Notification (AComponent, Operation);
+  if (Operation = opRemove) then begin
+    if (AComponent = FOwnerToolbar) then begin
+      FOwnerToolbar := nil;
+      QuitLoop;
+    end;
+    if (AComponent = FLoopForm) then begin
+      FLoopForm := nil;
+      QuitLoop;
+    end;
+  end;
 end;
 
 
@@ -3407,6 +3457,9 @@ end;
 procedure   TFormHook.Notification (AComponent: TComponent; Operation: TOperation);
 begin
   inherited Notification (AComponent, Operation);
+  // The hook is not freed here: the form may be destroyed from a message that is still
+  // running in NewProcedure. HookFor frees it the next time a hook is created, the
+  // finalization at the latest.
   if (Operation = opRemove) and (AComponent = FForm) then begin
     FForm.WindowProc := FOldProcedure;
     FForm := nil;

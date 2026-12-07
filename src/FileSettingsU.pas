@@ -112,10 +112,20 @@ end;
 
 
 procedure TFileSettings.ApplyPage;
+
+  // Only absolute paths (or empty for the default): a relative one would be resolved against
+  // the current folder on every access, which file dialogs change; for the remote folder
+  // the folder readable by remote stations would move with it. Otherwise keep the old one.
+  function  Checked (const S, Old: String): String;
+  begin
+    Result := Trim (S);
+    if (Result <> '') and (ExtractFileDrive (Result) = '') then Result := Old;
+  end;
+
 begin
   assert (assigned (Folders));
-  Folders.Reception := ReceptionEdit.Text;
-  Folders.Remote := RemoteEdit.Text;
+  Folders.Reception := Checked (ReceptionEdit.Text, Folders.Reception);
+  Folders.Remote := Checked (RemoteEdit.Text, Folders.Remote);
 end;
 
 

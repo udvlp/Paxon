@@ -411,11 +411,10 @@ begin
   assert (Sender is TColorButtonUlf);
 
   ColorDlg := TColorDialog.Create (Self);
+  SL := TStringList.create;
+  Registry := TRegistry.create (KEY_READ or KEY_WRITE);
   try
 
-    SL := TStringList.create;
-
-    Registry := TRegistry.create (KEY_READ or KEY_WRITE);
     Registry.RootKey := HKEY_CURRENT_USER;
     Registry.OpenKey (RootRegKey + '\Colors', true);
     try
@@ -458,11 +457,10 @@ begin
     end;
 
     Registry.CloseKey;
-    Registry.free;
-
-    SL.Free;
 
   finally
+    Registry.free;
+    SL.Free;
     ColorDlg.Free;
   end;
 

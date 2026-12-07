@@ -275,6 +275,14 @@ uses
   RemoteCommandsU, ConnectionsListU, SendFileDlgU;
 
 
+// The current channel; nil after PaxonDestroy (WM_ENDSESSION leaves the window alive
+// without ChannelList).
+function    CurrentChannelRef: IChannel;
+begin
+  if (assigned (ChannelList)) then result := ChannelList.CurrentChannel else result := nil;
+end;
+
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
@@ -996,12 +1004,17 @@ end;
 procedure   TMainWindow.FormKeyDown (Sender: TObject; var Key: Word; Shift: TShiftState);
 var
   I: Integer;
+  ChannelRef: IChannel;
 
 begin
 
   DestroyKeyHintWindow;
 
-  ChannelList.CurrentChannel.KeyDown (Key, Shift);
+  ChannelRef := CurrentChannelRef;
+  if (not assigned (ChannelRef)) then exit;
+
+  ChannelRef.KeyDown (Key, Shift);
+  ChannelRef := nil;
 
   if (Key in [vk_f1..vk_f10]) and
      ((Shift = []) or (Shift = [ssShift]) or (Shift = [ssCtrl]) or (Shift = [ssShift, ssCtrl])) then begin
@@ -1092,7 +1105,7 @@ var
   PacketConnection: IConnection;
 begin
   if (assigned (ChannelList)) then begin
-    ChannelRef := ChannelList.CurrentChannel;
+    ChannelRef := CurrentChannelRef;
     if (assigned (ChannelRef)) then begin
       ConnectionsList.Lock;
       try
@@ -1296,7 +1309,7 @@ procedure   TMainWindow.ActionBoxReadExecute (Sender: TObject);
 var
   ChannelRef: IChannel;
 begin
-  ChannelRef := ChannelList.CurrentChannel;
+  ChannelRef := CurrentChannelRef;
   if (assigned (ChannelRef)) then ChannelRef.BoxRead (false, false);
 end;
 
@@ -1305,7 +1318,7 @@ procedure   TMainWindow.ActionBoxEraseExecute (Sender: TObject);
 var
   ChannelRef: IChannel;
 begin
-  ChannelRef := ChannelList.CurrentChannel;
+  ChannelRef := CurrentChannelRef;
   if (assigned (ChannelRef)) then ChannelRef.BoxErase (false, false);
 end;
 
@@ -1314,7 +1327,7 @@ procedure   TMainWindow.ActionBoxUncheckExecute (Sender: TObject);
 var
   ChannelRef: IChannel;
 begin
-  ChannelRef := ChannelList.CurrentChannel;
+  ChannelRef := CurrentChannelRef;
   if (assigned (ChannelRef)) then ChannelRef.BoxUncheck (false);
 end;
 
@@ -1323,7 +1336,7 @@ procedure   TMainWindow.ActionBoxRunExecute (Sender: TObject);
 var
   ChannelRef: IChannel;
 begin
-  ChannelRef := ChannelList.CurrentChannel;
+  ChannelRef := CurrentChannelRef;
   if (assigned (ChannelRef)) then ChannelRef.BoxRun;
 end;
 
@@ -1794,8 +1807,8 @@ procedure   TMainWindow.ActionPrintExecute (Sender: TObject);
 var
   ChannelRef: IChannel;
 begin
-  ChannelRef := ChannelList.CurrentChannel;
-  ChannelRef.Print;
+  ChannelRef := CurrentChannelRef;
+  if (assigned (ChannelRef)) then ChannelRef.Print;
 end;
 
 

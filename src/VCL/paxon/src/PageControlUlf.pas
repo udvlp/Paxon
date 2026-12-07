@@ -28,8 +28,8 @@ type
   TPageControlUlf = class (TPageControl)
   private
   protected
+    procedure CreateParams (var Params: TCreateParams); override;
   public
-    procedure CreateHandle; override;
   published
   end;
 
@@ -46,10 +46,12 @@ implementation
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
-procedure   TPageControlUlf.CreateHandle;
+// Set at creation: the tab control lays out tabs and display area from the start, and
+// the sheets are not aligned to the display area of normal tabs.
+procedure   TPageControlUlf.CreateParams (var Params: TCreateParams);
 begin
   inherited;
-  SetWindowLong (Handle, GWL_STYLE, GetWindowLong (Handle, GWL_STYLE) or TCS_BUTTONS);
+  Params.Style := Params.Style or TCS_BUTTONS;
 end;
 
 

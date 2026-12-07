@@ -645,7 +645,7 @@ begin
     SaveDialog.FileName := '';
     SaveDialog.Filter := SLoadSaveDialogFilter;
     SaveDialog.FilterIndex := 1;
-    SaveDialog.Options := [ofEnableSizing, ofHideReadOnly];
+    SaveDialog.Options := [ofEnableSizing, ofHideReadOnly, ofOverwritePrompt];
     SaveDialog.Title := SSaveDialogTitle;
     // The program folder is not writable without administrator rights
     SaveDialog.InitialDir := ApplicationDataPath + 'Sound';
@@ -664,6 +664,9 @@ begin
     try
 
       EventComboBoxChange (nil);
+
+      // Only checked events are written: entries of an overwritten scheme must not remain
+      Ini.EraseSection (Section);
 
       SL := TStringList.create;
       SL.Delimiter := ',';

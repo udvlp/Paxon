@@ -454,57 +454,61 @@ begin
   if (Value <> FChannelCount) then begin
 
     MainWindow.ChannelToolbar.BeginUpdate;
-
-    // Device threads search for free channels at the same time (NextFreeChannel)
-    // and read FChannel; SetLength may move the array.
-    NextFreeChannelCriticalSection.Enter;
+    // channel buttons are freed in between: EndUpdate must come in any case
     try
 
-      if (Value < FChannelCount) then begin
+      // Device threads search for free channels at the same time (NextFreeChannel)
+      // and read FChannel; SetLength may move the array.
+      NextFreeChannelCriticalSection.Enter;
+      try
 
-        if (CurrentChannelNo > Value) then CurrentChannelNo := Value;
+        if (Value < FChannelCount) then begin
 
-        for N := FChannelCount downto Value + 1 do begin
+          if (CurrentChannelNo > Value) then CurrentChannelNo := Value;
 
-          if (assigned (FChannel[N])) then begin
-            // also keep reserved channels: a device thread has just
-            // taken them for an incoming connection
-            if (FChannel[N].IsChannelConnected) or (FChannel[N].IsReserved) then break;
-            FChannel[N].Release;
-            FChannel[N] := nil;
+          for N := FChannelCount downto Value + 1 do begin
+
+            if (assigned (FChannel[N])) then begin
+              // also keep reserved channels: a device thread has just
+              // taken them for an incoming connection
+              if (FChannel[N].IsChannelConnected) or (FChannel[N].IsReserved) then break;
+              FChannel[N].Release;
+              FChannel[N] := nil;
+            end;
+
+            S := Format ('%s%sBuffer%2.2x.pxn', [ApplicationDataPath, TextBufferPath, N]);
+            AssignFile (F, S);
+            try
+              Erase (F);
+            except
+            end;
+
+            dec (FChannelCount);
+
           end;
 
-          S := Format ('%s%sBuffer%2.2x.pxn', [ApplicationDataPath, TextBufferPath, N]);
-          AssignFile (F, S);
-          try
-            Erase (F);
-          except
-          end;
+        end else if (Value > FChannelCount) then begin
 
-          dec (FChannelCount);
+          SetLength (FChannel, Value + 1);
+          for N := FChannelCount + 1 to Value do begin
+            FChannel[N] := TChannel.Create (N, Value);
+            FChannel[N].Font := FFont;
+            inc (FChannelCount);
+          end;
 
         end;
 
-      end else if (Value > FChannelCount) then begin
+        SetLength (FChannel, FChannelCount + 1);
 
-        SetLength (FChannel, Value + 1);
-        for N := FChannelCount + 1 to Value do begin
-          FChannel[N] := TChannel.Create (N, Value);
-          FChannel[N].Font := FFont;
-          inc (FChannelCount);
-        end;
-
+      finally
+        NextFreeChannelCriticalSection.Leave;
       end;
 
-      SetLength (FChannel, FChannelCount + 1);
+      Config.Channels := FChannelCount;
 
     finally
-      NextFreeChannelCriticalSection.Leave;
+      MainWindow.ChannelToolbar.EndUpdate;
     end;
-
-    Config.Channels := FChannelCount;
-
-    MainWindow.ChannelToolbar.EndUpdate;
 
   end;
 

@@ -227,6 +227,9 @@ var
   C: Array[0..2] of Char;
   TR: TTextRange;
 begin
+  // without a line break before the selection the paragraph starts at 0
+  // (the loop variable is undefined after the loop)
+  Result := 0;
   if SelStart > 0 then begin
     for N := SelStart - 1 downto 0 do begin
       with TR do begin
@@ -235,11 +238,11 @@ begin
         lpStrText := PChar(@C);
       end;
       SendMessage (Handle, em_gettextrange, 0, LongInt(@TR));
-      if (C[0] = #13) or (C[0] = #10) then break;
+      if (C[0] = #13) or (C[0] = #10) then begin
+        Result := N + 1;
+        break;
+      end;
     end;
-    Result := N + 1;
-  end else begin
-    Result := 0;
   end;
 end;
 

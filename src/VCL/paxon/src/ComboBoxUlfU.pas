@@ -45,6 +45,7 @@ type
     procedure   KeyDown (var Key: Word; Shift: TShiftState); override;
     procedure   KeyPress (var Key: Char); override;
     procedure   Change; override;
+    procedure   CreateWnd; override;
     procedure   Loaded; override;
   published
     property    Complete: Boolean read FComplete write SetComplete;
@@ -204,7 +205,16 @@ end;
 procedure   TComboBoxUlf.SetExtendedUI (const Value: Boolean);
 begin
   FExtendedUI := Value;
-  SendMessage (Handle, CB_SETEXTENDEDUI, Integer(FExtendedUI), 0);
+  // without a window CreateWnd applies it (Handle would fail without a parent)
+  if (HandleAllocated) then SendMessage (Handle, CB_SETEXTENDEDUI, Integer(FExtendedUI), 0);
+end;
+
+
+// the setting belongs to the window: apply it again after RecreateWnd
+procedure   TComboBoxUlf.CreateWnd;
+begin
+  inherited;
+  if (FExtendedUI) then SendMessage (Handle, CB_SETEXTENDEDUI, 1, 0);
 end;
 
 

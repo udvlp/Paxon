@@ -167,7 +167,9 @@ begin
     TabForm[Index].ClientWidth  := Tab.ClientWidth;
     TabForm[Index].ClientHeight := Tab.ClientHeight;
 
-    Forms.Application.HandleMessage;
+    // ProcessMessages, not HandleMessage: that waits for the next message when the
+    // queue is empty, and the tab would only appear with the next mouse move
+    Forms.Application.ProcessMessages;
 
     result := TabForm[Index].FindNextControl (nil, true, true, false);
 

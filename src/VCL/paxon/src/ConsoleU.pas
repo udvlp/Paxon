@@ -493,7 +493,9 @@ procedure   TConsole.CreateParams (var Params: TCreateParams);
 begin
   inherited CreateParams (Params);
   with Params do begin
-    Style := Style and (not (cs_HRedraw or cs_VRedraw or ws_Border));
+    // cs_HRedraw/cs_VRedraw are class styles: without them a resize repaints only the new parts
+    WindowClass.style := WindowClass.style and (not (cs_HRedraw or cs_VRedraw));
+    Style := Style and (not ws_Border);
     // ExStyle := ExStyle or WS_EX_CLIENTEDGE;
   end;
 end;
@@ -703,6 +705,12 @@ begin
   InvalidateRect (Handle, nil, false);
   RecalcSizeAndRange;
 
+  // the caret has the line height; it is otherwise only created in WM_SETFOCUS
+  if (FFocused) and (HandleAllocated) then begin
+    Windows.CreateCaret (Handle, 0, GetSystemMetrics (SM_CXBORDER), FCharSize.Y);
+    ShowCaret;
+  end;
+
 end;
 
 
@@ -873,6 +881,11 @@ var
 
 begin
 
+  // The cursor is part of the buffer and must stay valid without a window too
+  // (also a cursor loaded from the file).
+  if (X < 0) then X := 0 else if (X > FCols - 1) then X := FCols - 1;
+  if (Y < 0) then Y := 0 else if (Y > FRows - 1) then Y := FRows - 1;
+
   if (HandleAllocated) then begin
 
     R.Left := (FGutterWidth) + (FFileHeader.Cursor.X - FOrigin.X) * FCharSize.X;
@@ -880,14 +893,12 @@ begin
     R.Right := R.Left + FCharSize.X;
     R.Bottom := R.Top + FCharSize.Y;
 
-    if (X < 0) then X := 0 else if (X > FCols - 1) then X := FCols - 1;
-    if (Y < 0) then Y := 0 else if (Y > FRows - 1) then Y := FRows - 1;
-    FFileHeader.Cursor.X := X;
-    FFileHeader.Cursor.Y := Y;
-
     InvalidateOutput (@R);
 
   end;
+
+  FFileHeader.Cursor.X := X;
+  FFileHeader.Cursor.Y := Y;
 
 end;
 
@@ -1074,6 +1085,10 @@ begin
 
     FCaret.X := 0;
     FCaret.Y := -1;
+
+    // the selected text is gone
+    FSelection := Rect (-1, -1, -1, -1);
+    FSelectionAnchor := Point (-1, -1);
 
     InvalidateRect (Handle, nil, false);
 
@@ -1964,7 +1979,10 @@ begin
 
       if (IsPosInSelection (XT, YT)) then begin
 
-        Screen.Cursor := crArrow;
+        // Only this control's cursor: Screen.Cursor would stay app-wide if MouseUp does
+        // not come (OLE drag). With the mouse captured, WM_SETCURSOR does not set it.
+        Cursor := crArrow;
+        Windows.SetCursor (Screen.Cursors[crArrow]);
         DragStartingPoint := Point (X, Y);
 
       end else begin
@@ -2010,7 +2028,7 @@ begin
 
       if (IsPosInSelection (XT, YT)) then begin
 
-        Screen.Cursor := crArrow;
+        Cursor := crArrow;
 
       end else begin
 
@@ -2066,7 +2084,6 @@ begin
       InvalidateRect (Handle, nil, false);
     end;
     DragStartingPoint := Point (-1, -1);
-    Screen.Cursor := crDefault;
 
     if (X <= FGutterWidth) and (not MouseCapture) then begin
 
@@ -2114,13 +2131,14 @@ begin
 
       ModifySelection (XT, YT);
 
+      // Outside the visible lines: scroll, and again after 20 ms while the mouse rests
       if (YT < FOrigin.Y) then begin
         ScrollTo (0, FOrigin.Y - 3);
-      end else if (YT > FOrigin.Y + FClientSize.Y) then begin
+        SetTimer (Handle, 1, 20, nil);
+      end else if (YT >= FOrigin.Y + FClientSize.Y) then begin
         ScrollTo (0, FOrigin.Y + 3);
+        SetTimer (Handle, 1, 20, nil);
       end;
-
-      SetTimer (Handle, 1, 20, nil);
 
       FMousePos := Point (X, Y);
 
@@ -2139,7 +2157,7 @@ begin
           DragStartingPoint := Point (-1, -1);
         end;
       end else begin
-        Screen.Cursor := crArrow;
+        Cursor := crArrow;
       end;
 
     end;
@@ -2369,6 +2387,10 @@ begin
     FActive := Value;
 
     if not (csLoading in ComponentState) then begin
+
+      // the old selection may lie outside a buffer with fewer rows
+      FSelection := Rect (-1, -1, -1, -1);
+      FSelectionAnchor := Point (-1, -1);
 
       ResizeBuffer;
 

@@ -56,6 +56,7 @@ type
     FIsReserved: Boolean;
 
     FChannelButton: TChannelButton;
+    FButtonImage: Integer;     // image last requested by SetImage (-1: none yet)
     FConsole: TConsole;
     FInputEdit: TRicheditPaxon;
 
@@ -456,6 +457,7 @@ begin
 
   end;
 
+  FButtonImage := -1;
   FChannelButton := TChannelButton.Create (MainWindow.ChannelToolbar);
 
   with FChannelButton do begin
@@ -1339,9 +1341,11 @@ begin
       G := 2;
     end;
   end;
-  // Called for every received block: wait for the main thread only when the image
-  // changes (the handler compares again in the main thread).
-  if (FChannelButton.ImageIndex <> G) then begin
+  // Called for every received block, also in device threads: wait for the main thread only
+  // when the image changes (the handler compares again in the main thread). Compared with
+  // the last requested image, not with the button: the main thread frees the button in Release.
+  if (FButtonImage <> G) then begin
+    FButtonImage := G;
     SendMessage (SyncWindow, WM_SYNC_BUTTONIMAGE, G, 0);
   end;
 end;
@@ -2581,7 +2585,7 @@ end;
 
 function    TChannel.GetHint: String;
 begin
-  result := FChannelButton.Hint;
+  if (assigned (FChannelButton)) then result := FChannelButton.Hint else result := '';
 end;
 
 

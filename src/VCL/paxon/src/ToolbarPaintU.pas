@@ -534,6 +534,8 @@ begin
   Dst := WorkBitmap.ScanLine[H - 1];
   Move (Dst^, Src^, W * H * SizeOf (Cardinal));
   Images.Draw (WorkBitmap.Canvas, 0, H, Index, true);
+  // GDI may batch the drawing: finish it before reading the pixels
+  GdiFlush;
   Fin := Cardinal(Dst);
   case Effect of
     efContrast: begin

@@ -34,6 +34,8 @@ type
     procedure   KeyPress (var Key: Char); override;
     procedure   wmKeyDown (var Msg: TMessage);  message wm_keydown;
     procedure   wmChar (var Msg: TMessage);     message wm_char;
+  public
+    procedure   Clear; override;
   published
     property    DigitsOnly: Boolean read FDigitsOnly write SetDigitsOnly;
     property    AutoSelect;
@@ -76,10 +78,22 @@ begin
 end;
 
 
+// No Change here: Text and Lines.Text send CM_TEXTCHANGED after WM_SETTEXT, and
+// TCustomEdit.CMTextChanged calls Change for a multiline edit (which itself sends no
+// EN_CHANGE for WM_SETTEXT); Change here fired OnChange twice.
 procedure   TMemoUlf.wmSetText (var Msg: TMessage);
 begin
   inherited;
   if HandleAllocated and Assigned (Parent) then begin    SelStart := Length (Text);
+  end;
+end;
+
+
+// TCustomEdit.Clear uses SetWindowText without CM_TEXTCHANGED
+procedure   TMemoUlf.Clear;
+begin
+  inherited Clear;
+  if HandleAllocated and Assigned (Parent) then begin
     if (not (csLoading in ComponentState)) and
        (not (csDesigning in ComponentState)) and
        (not (csReading in ComponentState)) then begin
