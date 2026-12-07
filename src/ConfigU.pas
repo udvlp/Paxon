@@ -71,7 +71,7 @@ type
   private
 
     FMonitor: Cardinal;
-    FFontSize: string;
+    FFontPercent: Integer;
 
     Registry: TRegistry;
 
@@ -115,8 +115,8 @@ type
     function    GetHideReceivedSID: Boolean;
     procedure   SetHideReceivedSID (const Value: Boolean);
 
-    function    GetFontSize: string;
-    procedure   SetFontSize (const Value: string);
+    function    GetFontPercent: Integer;
+    procedure   SetFontPercent (Value: Integer);
 
     function    GetHighColor: Boolean;
     procedure   SetHighColor (const Value: Boolean);
@@ -179,7 +179,7 @@ type
     property    SendSID: Boolean read GetSendSID write SetSendSID;
     property    HideSentSID: Boolean read GetHideSentSID write SetHideSentSID;
     property    HideReceivedSID: Boolean read GetHideReceivedSID write SetHideReceivedSID;
-    property    FontSize: string read GetFontSize write SetFontSize;
+    property    FontPercent: Integer read GetFontPercent write SetFontPercent;
     property    HighColor: Boolean read GetHighColor write SetHighColor;
     property    Timestamp: Boolean read GetTimestamp write SetTimestamp;
     property    IncomingConnect: TIncomingConnect read GetIncomingConnect write SetIncomingConnect;
@@ -629,7 +629,7 @@ begin
   FMonitor := StrToIntDef (S, M);
   if (FMonitor = 1) then FMonitor := M;
 
-  FFontSize := '';
+  FFontPercent := 0;
 
 end;
 
@@ -979,41 +979,42 @@ begin
 end;
 
 
-function    TConfig.GetFontSize: string;
-const
-  Fonts: array[1..6] of string = ('07x09', '08x09', '08x12', '08x13', '08x15', '10x18');
+function    TConfig.GetFontPercent: Integer;
+// Size of the console font in percent of 12 pixels (ConsoleFontPercents)
 var
-  N: Integer;
-  B: Boolean;
+  N, P: Integer;
+  S: String;
 begin
   FCriticalSection.Enter;
   try
-    if (FFontSize = '') then begin
-      FFontSize := ReadString (HKCU, '', 'Font');
-      for N := Low(Fonts) to High (Fonts) do begin
-        B := false;
-        if (FFontSize = Fonts[N]) then begin
-          B := true;
-          break;
-        end;
+    if (FFontPercent = 0) then begin
+      P := StrToIntDef (ReadString (HKCU, '', 'FontPercent'), 0);
+      if (P = 0) then begin
+        // Before 3.8: one of the bitmap fonts of Paxon.fon
+        S := ReadString (HKCU, '', 'Font');
+        if (S = '07x09') or (S = '08x09') then P := 75
+        else if (S = '08x13') or (S = '08x15') then P := 125
+        else if (S = '10x18') then P := 150
+        else P := 100;
       end;
-      if (not B) then begin
-        FFontSize := '08x12';
+      FFontPercent := 100;
+      for N := Low (ConsoleFontPercents) to High (ConsoleFontPercents) do begin
+        if (ConsoleFontPercents[N] = P) then FFontPercent := P;
       end;
     end;
-    result := FFontSize;
+    result := FFontPercent;
   finally
     FCriticalSection.Leave;
   end;
 end;
 
 
-procedure   TConfig.SetFontSize (const Value: string);
+procedure   TConfig.SetFontPercent (Value: Integer);
 begin
   FCriticalSection.Enter;
   try
-    FFontSize := Value;
-    WriteString (HKCU, '', 'Font', FFontSize);
+    FFontPercent := Value;
+    WriteString (HKCU, '', 'FontPercent', IntToStr (FFontPercent));
   finally
     FCriticalSection.Leave;
   end;

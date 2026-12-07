@@ -21,6 +21,7 @@
 *.jpg binary
 *.wav binary
 *.fon binary
+*.ttf binary
 *.fnt binary
 *.chm binary
 *.exe binary

@@ -89,7 +89,7 @@ repository.
 | `src/ENU/`, `src/FRA/`       | Sources of the language DLLs (English, French)                    |
 | `src/Resources/`             | Bitmaps, icons, images, RTF texts and the application manifest    |
 | `src/*.rc`, `src/MakeRes.cmd`| Resource scripts and the script that builds the `.res` from them  |
-| `src/Font/`                  | Terminal fonts (`Paxon.fon` and the individual bitmap fonts)      |
+| `src/Font/`                  | Terminal font `Paxon.ttf`, made by `Tools/MakeTtf.py` from `Paxon.fon` |
 | `src/Sound/`                 | Bundled sound schemes (`*.pxs`) and sounds                        |
 | `Setup/`                     | Installer (NSIS script, license texts)                            |
 | `DebugMonitor/`              | Shows Paxon's debug output (only with `PAXON_DEBUG`)              |
@@ -117,11 +117,11 @@ Build.cmd
 ```
 
 It creates `Bin/` and `Temp/`, compiles `Paxon.exe`, the two language DLLs, the component
-package and `DebugMonitor.exe`, and puts everything Paxon needs to run into `Bin/`: `Paxon.exe`, `Paxon.fon`, `Paxon-EN.pxl` and `Paxon-FR.pxl`. No installer
+package and `DebugMonitor.exe`, and puts everything Paxon needs to run into `Bin/`: `Paxon.exe`, `Paxon.ttf`, `Paxon-EN.pxl` and `Paxon-FR.pxl`. No installer
 is needed; without one, Paxon simply starts without a sound scheme.
 
 To build only the program by hand, create `Bin/` and `Temp/` first (dcc32 does not create
-them), run `dcc32 -B -Q Paxon.dpr` in `src/` and copy `src/Font/Paxon.fon` next to
+them), run `dcc32 -B -Q Paxon.dpr` in `src/` and copy `src/Font/Paxon.ttf` next to
 `Paxon.exe`; Paxon does not start without it.
 
 For the Delphi IDE, `src/VCL/paxon/PaxonComponents.dpk` contains the own components. The

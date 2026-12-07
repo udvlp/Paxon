@@ -55,7 +55,7 @@ object TextsForm: TTextsForm
       Font.Charset = ANSI_CHARSET
       Font.Color = clWindowText
       Font.Height = -12
-      Font.Name = 'Paxon 08x12'
+      Font.Name = 'Paxon'
       Font.Style = []
       ParentFont = False
       ScrollBars = ssVertical

@@ -126,7 +126,7 @@ object MonitorSettings: TMonitorSettings
         Font.Charset = ANSI_CHARSET
         Font.Color = clWindowText
         Font.Height = -9
-        Font.Name = 'Paxon 07x09'
+        Font.Name = 'Paxon Small'
         Font.Style = []
         LineBreak = CR
         Active = True

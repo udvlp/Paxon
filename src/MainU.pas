@@ -1545,7 +1545,7 @@ var
 
 begin
 
-  FontPath := ChangeFileExt (Application.ExeName, '.fon');
+  FontPath := ChangeFileExt (Application.ExeName, '.ttf');
 
   for I := 1 to 10 do begin
     N := AddFontResource (PChar(FontPath));
@@ -1565,7 +1565,7 @@ var
   I: Integer;
   N: LongBool;
 begin
-  FontPath := ChangeFileExt (Application.ExeName, '.fon');
+  FontPath := ChangeFileExt (Application.ExeName, '.ttf');
   for I := 1 to 10 do begin
     N := RemoveFontResource (PChar(FontPath));
     if (N) then break;

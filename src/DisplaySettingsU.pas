@@ -125,23 +125,8 @@ resourcestring
 
 
 procedure   TDisplaySettings.FormCreate (Sender: TObject);
-
-  function EnumFontsProc (var LogFont: TLogFont; var TextMetric: TTextMetric; FontType: Integer; Data: Pointer): Integer; stdcall;
-  var
-    S: String;
-  begin
-    if (StrLIComp (PChar(ConsoleFontName), LogFont.lfFaceName, Length (ConsoleFontName)) = 0) then begin
-      S := StrPas (@(LogFont.lfFaceName[Length (ConsoleFontName)+1]));
-      TStrings(Data^).Add (S);
-    end;
-    Result := 1;
-  end;
-
 var
-  SL: TStringList;
   N, I, M: Integer;
-  DC: HDC;
-  S, T: String;
 
 begin
 
@@ -149,22 +134,17 @@ begin
 
   PageControl.ActivePageIndex := 0;
 
+  // Font size: the console font scaled, in percent of 12 pixels
   with FontCombobox do begin
-    SL := TStringList.Create;
-    DC := GetDC (Handle);
-    EnumFonts (DC, nil, @EnumFontsProc, PChar(@SL));
-    ReleaseDC (Handle, DC);
-    T := Config.FontSize;
     M := -1;
-    for N := 0 to SL.Count-1 do begin
-      S := SL.Strings[N];
-      I := Items.Add (S);
-      if (M < 0) and (S = T) then M := I;
+    for N := Low (ConsoleFontPercents) to High (ConsoleFontPercents) do begin
+      I := Items.Add (Format ('%d %%', [ConsoleFontPercents[N]]));
+      // the configured size; 100 % until it comes
+      if (ConsoleFontPercents[N] = Config.FontPercent) or
+         (ConsoleFontPercents[N] = 100) and (M < 0) then M := I;
     end;
-    if (M < 0) then M := 2;
     ItemIndex := M;
     if Assigned (OnChange) then OnChange (FontCombobox);
-    SL.Free;
   end;
 
   ColorButtonA1.Color := Config.Color [ct_output_received];
@@ -191,17 +171,11 @@ end;
 
 
 procedure   TDisplaySettings.ApplyPage;
-var
-  S: String;
-
 begin
 
-  S := '';
   if (FontCombobox.ItemIndex >= 0) then begin
-    S := FontCombobox.Items.Strings[FontCombobox.ItemIndex];
+    Config.FontPercent := ConsoleFontPercents[FontCombobox.ItemIndex];
   end;
-
-  if (S <> '') then Config.FontSize := S;
   ChannelList.Font := ExampleConsole.Font;
 
   Config.Color [ct_output_received]         := ColorButtonA1.Color;
@@ -226,27 +200,11 @@ end;
 
 
 procedure   TDisplaySettings.FontComboBoxChange (Sender: TObject);
-
-  function EnumFontsProc (var LogFont: TLogFont; var TextMetric: TTextMetric; FontType: Integer; Data: Pointer): Integer; stdcall;
-  begin
-    Integer(Data^) := LogFont.lfHeight;
-    Result := 0;
-  end;
-
-var
-  S: String;
-  N: Integer;
-  DC: HDC;
-
 begin
   inherited;
   with FontCombobox do begin
     if (ItemIndex >= 0) then begin
-      S := ConsoleFontName + ' ' + Items.Strings[ItemIndex];
-      DC := GetDC (Handle);
-      EnumFonts (DC, PChar(S), @EnumFontsProc, PChar(@N));
-      ReleaseDC (Handle, DC);
-      ExampleConsole.Font.Name := S;
+      SetConsoleFont (ExampleConsole.Font, ConsoleFontPercents[ItemIndex]);
     end;
   end;
 end;

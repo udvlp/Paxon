@@ -133,7 +133,6 @@ const
 
 var
   N: Integer;
-  S: String;
   C: Char;
 
 begin
@@ -161,9 +160,7 @@ begin
   end;
   MainWindow.ChannelToolbar.EndUpdate;
 
-  S := Config.FontSize;
-  if (S = '') then S := '08x12';
-  Font.Name := ConsoleFontName + ' ' + S;
+  SetConsoleFont (Font, Config.FontPercent);
 
   for C := #$00 to #$FF do ReadableChars[C] := 1;
 

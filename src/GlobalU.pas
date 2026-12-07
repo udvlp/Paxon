@@ -17,7 +17,7 @@ interface
 
 
 uses
-  Windows, Classes, SysUtils, Messages, SyncObjs, Forms, ShellAPI, ActiveX;
+  Windows, Classes, SysUtils, Messages, SyncObjs, Forms, Graphics, ShellAPI, ActiveX;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -27,7 +27,9 @@ const
   ApplicationName = 'Paxon';
   WindowCaptionName = 'Paxon Terminal';
 
-  ConsoleFontName = 'Paxon';
+  ConsoleFontName = 'Paxon';             // Paxon.ttf next to Paxon.exe, see SetConsoleFont
+  ConsoleFontNameSmall = 'Paxon Small';  // for 75 %
+  ConsoleFontPercents: array[0..6] of Integer = (75, 100, 125, 150, 200, 250, 300);
 
   RootRegKey = '\Software\Ulf Haueisen\' + ApplicationName;
 
@@ -142,6 +144,7 @@ function    ExtractSSID (Call: string): Integer;
 function    StripSSID (Call: string): string;
 function    MoveFileUlf (ExistingFileName: string; var NewFileName: string; RenameUnique: Boolean): Boolean;
 function    WrapTextUlf (const Line, BreakStr: string; BreakChars: TSysCharSet; MaxCol: Integer): string;
+procedure   SetConsoleFont (F: TFont; Percent: Integer);
 function    CreateIncompleteFile: String; overload;
 function    CreateIncompleteFile (MD5: String): String; overload;
 
@@ -412,6 +415,36 @@ begin
     DebOut (DebPrefix + 'Quell- oder Zieldateiname leer...');
   end;
   DebOut (DebPrefix + 'end.');
+end;
+
+
+procedure   SetConsoleFont (F: TFont; Percent: Integer);
+// Paxon.ttf (Tools\MakeTtf.py) holds the bitmap fonts of earlier versions as outlines with
+// embedded bitmaps: "Paxon", 8x12, at 12 pixels per em for 100 %, larger sizes scale it; and
+// "Paxon Small", 8x9, for 75 %, where scaling would lose rows. Both add a pixel above and below
+// the cell to the line height. Without antialiasing: ClearType or grey smoothing would give the
+// pixel edges coloured or grey fringes (the embedded bitmaps avoid them where a control ignores
+// the quality). TFont has no quality setting in Delphi 7, hence the handle; TFont.Assign shares
+// it, but changing Name, Size or Style creates a new one with default quality: always set the
+// console font here.
+var
+  LF: TLogFont;
+begin
+  if (Percent < 50) or (Percent > 400) then Percent := 100;
+  F.Charset := ANSI_CHARSET;
+  F.Pitch := fpFixed;
+  F.Style := [];
+  if (Percent = 75) then begin
+    F.Name := ConsoleFontNameSmall;
+    F.Height := -9;
+  end else begin
+    F.Name := ConsoleFontName;
+    F.Height := - ((12 * Percent + 50) div 100);
+  end;
+  if (GetObject (F.Handle, SizeOf (LF), @LF) = SizeOf (LF)) then begin
+    LF.lfQuality := NONANTIALIASED_QUALITY;
+    F.Handle := CreateFontIndirect (LF);
+  end;
 end;
 
 

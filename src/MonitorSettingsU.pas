@@ -64,7 +64,7 @@ implementation
 
 
 uses
-  ConfigU;
+  GlobalU, ConfigU;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -77,6 +77,7 @@ var
 begin
 
   with ExampleConsole do begin
+    SetConsoleFont (Font, 75);
     Color := Config.Color[ct_monitor_background];
     VPalette[01] := Config.Color[ct_monitor_header_sent];
     VPalette[05] := Config.Color[ct_monitor_data];

@@ -331,7 +331,7 @@ object SendFileDlg: TSendFileDlg
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -12
-          Font.Name = 'Paxon 08x12'
+          Font.Name = 'Paxon'
           Font.Style = []
           HideSelection = False
           ParentFont = False
@@ -591,7 +591,7 @@ object SendFileDlg: TSendFileDlg
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -9
-          Font.Name = 'Paxon 07x09'
+          Font.Name = 'Paxon Small'
           Font.Style = []
           ParentFont = False
           ScrollBars = ssVertical
@@ -610,7 +610,7 @@ object SendFileDlg: TSendFileDlg
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -9
-          Font.Name = 'Paxon 07x09'
+          Font.Name = 'Paxon Small'
           Font.Style = []
           ParentFont = False
           ScrollBars = ssVertical

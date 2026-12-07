@@ -433,14 +433,8 @@ begin
 
     Cursor         := crDefault;
     Enabled        := True;
-    with Font do begin
-      CharSet := ANSI_CHARSET;
-      Color := clBlack;
-      Name := ConsoleFontName + ' 08x12';
-      Pitch := fpFixed;
-      Size := 9;
-      Style := [];
-    end;
+    SetConsoleFont (Font, Config.FontPercent);
+    Font.Color := clBlack;
     HideScrollbars := false;
     HideSelection  := True;
     ImeMode        := imDontCare;
@@ -751,14 +745,9 @@ begin
   FConsole.Font.assign (F);
   if assigned (FInputEdit) then begin
     with FInputEdit do begin
-      with Font do begin
-        CharSet := ANSI_CHARSET;
-        Color := clBlack;
-        Name := F.Name;
-        Pitch := fpFixed;
-        Size := F.Size;
-        Style := [];
-      end;
+      // Assign keeps the handle without antialiasing (SetConsoleFont)
+      Font.Assign (F);
+      Font.Color := clBlack;
       Refresh;
       ShowSelection (false);
       I := SelStart;

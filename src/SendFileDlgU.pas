@@ -254,6 +254,10 @@ begin
 
   inherited;
 
+  SetConsoleFont (TextMemo.Font, 100);
+  SetConsoleFont (MailboxTextBeforeMemo.Font, 75);
+  SetConsoleFont (MailboxTextAfterMemo.Font, 75);
+
   FStartMode := sm_normal;
 
   InitialProtocol := prot_unknown;

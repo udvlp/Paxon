@@ -70,7 +70,7 @@ implementation
 {$R *.DFM}
 
 uses
-  TextsU;
+  GlobalU, TextsU;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -86,6 +86,8 @@ begin
   FGlobal := Global;
 
   FCall := '';
+
+  SetConsoleFont (TextMemo.Font, 100);
 
   if (FGlobal) then begin
     TextMemo.ClientHeight := TextMemo.ClientHeight + 18;

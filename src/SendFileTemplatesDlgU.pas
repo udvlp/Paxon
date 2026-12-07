@@ -88,6 +88,8 @@ var
 
 begin
 
+  SetConsoleFont (TextMemo.Font, 100);
+
   ResStream := TResourceStream.Create (FindResourceHInstance (HInstance), 'SendFileVariables', RT_RCDATA);
   try
     Richedit1.Lines.LoadFromStream (ResStream);

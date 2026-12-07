@@ -76,6 +76,8 @@ type
     procedure   wmKeyDown (var Msg: TMessage);  message wm_keydown;
     procedure   wmChar (var Msg: TMessage);     message wm_char;
     procedure   wmContextMenu (var Msg: TMessage); message wm_contextmenu;
+    procedure   CMFontChanged (var Msg: TMessage); message CM_FONTCHANGED;
+    procedure   SetExactFontSize;
     function    ParagraphStart: Integer;
     function    ParagraphEnd: Integer;
     procedure   SetColorNewText (const Value: TColor);
@@ -218,6 +220,31 @@ procedure   TRichEditPaxon.CreateWnd;
 begin
   inherited;
   SendMessage (Handle, EM_SETOLECALLBACK, 0, Integer(RichEditOleCallback));
+  SetExactFontSize;
+end;
+
+
+procedure   TRichEditPaxon.CMFontChanged (var Msg: TMessage);
+begin
+  inherited;
+  SetExactFontSize;
+end;
+
+
+procedure   TRichEditPaxon.SetExactFontSize;
+// TRichEdit passes the font size in whole points (TTextAttributes.Assign uses Font.Size), so
+// 18 pixels (13.5 points) would become 14 points, 19 pixels. Set the size in twips from the
+// height in pixels; the console font has embedded bitmaps only for its exact pixel sizes.
+var
+  CF: TCharFormat;
+begin
+  if (not HandleAllocated) then exit;
+  FillChar (CF, SizeOf (CF), 0);
+  CF.cbSize := SizeOf (CF);
+  CF.dwMask := Integer (CFM_SIZE);
+  CF.yHeight := MulDiv (Abs (Font.Height), 1440, Screen.PixelsPerInch);
+  SendMessage (Handle, EM_SETCHARFORMAT, SCF_DEFAULT, LPARAM(@CF));
+  SendMessage (Handle, EM_SETCHARFORMAT, SCF_ALL, LPARAM(@CF));
 end;
 
 

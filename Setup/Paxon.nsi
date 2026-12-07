@@ -254,8 +254,11 @@ Section "Paxon"
 
 	SetOutPath "$INSTDIR"
 
+	; Bitmap console font up to version 3.7, replaced by Paxon.ttf
+	Delete "$INSTDIR\Paxon.fon"
+
 	File "..\Bin\Paxon.exe"
-	File "..\Bin\Paxon.fon"
+	File "..\Bin\Paxon.ttf"
 	File "..\Bin\Paxon-EN.pxl"
 	File "..\Bin\Paxon-FR.pxl"
 
@@ -475,6 +478,7 @@ Section "Uninstall"
 	; ExecWait '"$INSTDIR\Paxon.exe" /unregserver'
 
 	Delete "$INSTDIR\Paxon.exe"
+	Delete "$INSTDIR\Paxon.ttf"
 	Delete "$INSTDIR\Paxon.fon"
 	Delete "$INSTDIR\Paxon.chm"
 	Delete "$INSTDIR\Paxon-EN.pxl"
