@@ -30,10 +30,14 @@ type
   private
     PacketConnection: IConnectionForModule;
     WorkingDir: String;
+    LoginDigest: String;      // expected answer to the //sys challenge, '' if none is pending
+    LoginLines: Integer;      // received lines in which the answer counts
+    SysopLoggedIn: Boolean;   // //sys succeeded on this connection
   public
     constructor create (aConnectionObj: IConnectionForModule); virtual;
     destructor  Destroy; override;
     procedure   call (TextLine: String);
+    function    CheckLogin (const TextLine: String): Boolean;
     procedure   Release;
   published
   end;
@@ -159,6 +163,12 @@ type
   end;
 
 
+  TRemoteCommandSys = class (TRemoteCommand)
+    procedure   Call (Params: String); override;
+    class function Help (Long: Boolean): String; override;
+  end;
+
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
@@ -218,7 +228,48 @@ implementation
 
 uses
   StrUtils, DebOutU, FolderU, SoundsU, SoundsConstsU, TextsU, TextsConstsU,
-  StationDatabaseU, ConnectionsListU, SendFilePreprocessorU, FileStreamUlfU;
+  StationDatabaseU, ConnectionsListU, SendFilePreprocessorU, FileStreamUlfU, MD5U;
+
+
+const
+  LoginAnswerLines = 5;   // received lines after the //sys challenge in which the answer counts
+  // Remote commands are ignored while this many blocks wait for sending: a short command
+  // can produce a long answer (help, dir), and the queues have no limit.
+  MaxQueuedForRemote = 100;
+  LoginChallengeDigits = 10;
+
+  PROV_RSA_FULL = 1;
+  CRYPT_VERIFYCONTEXT = DWORD($F0000000);
+
+function    _CryptAcquireContext (var phProv: Cardinal; pszContainer, pszProvider: PChar; dwProvType, dwFlags: DWORD): BOOL;
+              stdcall; external 'advapi32.dll' name 'CryptAcquireContextA';
+function    _CryptGenRandom (hProv: Cardinal; dwLen: DWORD; pbBuffer: Pointer): BOOL;
+              stdcall; external 'advapi32.dll' name 'CryptGenRandom';
+function    _CryptReleaseContext (hProv: Cardinal; dwFlags: DWORD): BOOL;
+              stdcall; external 'advapi32.dll' name 'CryptReleaseContext';
+
+
+// Random decimal digits for the //sys challenge: from the Windows random generator,
+// so that a remote station cannot predict a challenge and replay an observed answer.
+function    RandomDigits (Count: Integer): String;
+var
+  Prov: Cardinal;
+  Buf: array of Byte;
+  N: Integer;
+  B: Boolean;
+begin
+  SetLength (Buf, Count);
+  B := _CryptAcquireContext (Prov, nil, nil, PROV_RSA_FULL, CRYPT_VERIFYCONTEXT);
+  if (B) then begin
+    B := _CryptGenRandom (Prov, Count, @Buf[0]);
+    _CryptReleaseContext (Prov, 0);
+  end;
+  if (not B) then begin
+    for N := 0 to Count - 1 do Buf[N] := Random (256);
+  end;
+  SetLength (Result, Count);
+  for N := 1 to Count do Result[N] := Chr (Ord ('0') + Buf[N - 1] mod 10);
+end;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -299,6 +350,7 @@ begin
   RegisterCommand (TRemoteCommandRing,       'ring', 2, true);
   RegisterCommand (TRemoteCommandRtt,        'rtt', 2, true);
   RegisterCommand (TRemoteCommandSID,        'sid', 3, true);
+  RegisterCommand (TRemoteCommandSys,        'sys', 3, true);
   RegisterCommand (TRemoteCommandVersion,    'version', 1, true);
 end;
 
@@ -487,19 +539,25 @@ end;
 
 
 function    RemoteCommandAllowed (const Call, CommandStr: String): Boolean;
-// Permissions apply to the exact callsign with SSID. A station entry without SSID stands for SSID 0:
-// its grants apply only to SSID 0, its denials to all SSIDs without an entry of their own.
-// Otherwise the global setting applies.
+// Permissions apply to the exact callsign with SSID. For SSID 0 the connection carries the call
+// without "-0"; the station entries "CALL-0" and "CALL" both stand for it, "CALL-0" first
+// (as in StationDatabase.Open). The grants of an entry without SSID apply only to SSID 0,
+// its denials to all SSIDs without an entry of their own. Otherwise the global setting applies.
 var
   BaseCall: String;
   B, State: Boolean;
 begin
   State := false;
   BaseCall := StripSSID (Call);
-  B := RemoteCommandManager.Load (Call, CommandStr, State);
-  if (not B) and (BaseCall <> Call) then begin
-    B := RemoteCommandManager.Load (BaseCall, CommandStr, State);
-    if (B) and (State) and (Call <> BaseCall + '-0') then B := false;
+  if (Call = BaseCall) or (Call = BaseCall + '-0') then begin
+    B := RemoteCommandManager.Load (BaseCall + '-0', CommandStr, State);
+    if (not B) then B := RemoteCommandManager.Load (BaseCall, CommandStr, State);
+  end else begin
+    B := RemoteCommandManager.Load (Call, CommandStr, State);
+    if (not B) then begin
+      B := RemoteCommandManager.Load (BaseCall, CommandStr, State);
+      if (B) and (State) then B := false;
+    end;
   end;
   if (not B) then begin
     RemoteCommandManager.Load ('', CommandStr, State);
@@ -516,6 +574,44 @@ begin
   inherited create;
   PacketConnection := aConnectionObj;
   WorkingDir := '';
+  LoginDigest := '';
+  LoginLines := 0;
+  SysopLoggedIn := false;
+end;
+
+
+function    TRemoteCommands.CheckLogin (const TextLine: String): Boolean;
+// Checks a received line against a pending //sys challenge. Result true if the line was the
+// answer (right or wrong); it is then not a remote command. One answer per challenge.
+resourcestring
+  SRemoteCommandSysOk = 'Sysop-Anmeldung erfolgreich.';
+  SRemoteCommandSysFailed = 'Sysop-Anmeldung fehlgeschlagen.';
+var
+  S: String;
+  N: Integer;
+  IsDigest: Boolean;
+begin
+  Result := false;
+  if (LoginDigest = '') or (not assigned (PacketConnection)) then exit;
+  S := LowerCase (Trim (TextLine));
+  IsDigest := (Length (S) = 32);
+  for N := 1 to Length (S) do begin
+    if (not (S[N] in ['0'..'9', 'a'..'f'])) then IsDigest := false;
+  end;
+  if (IsDigest) then begin
+    SysopLoggedIn := (S = LoginDigest);
+    LoginDigest := '';
+    LoginLines := 0;
+    if (SysopLoggedIn) then begin
+      PacketConnection.SendTextData (RemotePrompt + SRemoteCommandSysOk + #13, true, false, false, true);
+    end else begin
+      PacketConnection.SendTextData (RemotePrompt + SRemoteCommandSysFailed + #13, true, false, false, true);
+    end;
+    Result := true;
+  end else begin
+    dec (LoginLines);
+    if (LoginLines <= 0) then LoginDigest := '';
+  end;
 end;
 
 
@@ -552,6 +648,11 @@ begin
 
   if (StrLComp (PChar(TextLine), PChar('//'), 2) = 0) then Delete (TextLine, 1, 2);
   L := Length (TextLine);
+
+  if (PacketConnection.SendQueue.Count + PacketConnection.DeviceQueue.Count > MaxQueuedForRemote) then begin
+    DebOut (self, MethodName, 'Sendewarteschlange voll, Fernsteuerbefehl ignoriert');
+    exit;
+  end;
 
   RemoteCommandClass := nil;
   State := true;
@@ -910,9 +1011,11 @@ var
 begin
 
   // The name comes from the remote station: no control characters, limited length.
+  // No '^' either: the name is inserted (%N) into the station's own texts, in which
+  // ^ sequences are interpreted afterwards.
   N := '';
   for I := 1 to Length (Params) do begin
-    if (Params[I] >= ' ') then N := N + Params[I];
+    if (Params[I] >= ' ') and (Params[I] <> '^') then N := N + Params[I];
   end;
   N := Trim (Copy (Trim (N), 1, MaxNameLength));
 
@@ -1407,6 +1510,7 @@ resourcestring
   SRemoteCommandDeleteNotFound = 'Datei(en) nicht gefunden';
   SRemoteCommandDeleteFileDeleted = '%s: gelöscht';
   SRemoteCommandDeleteFileAccessDenied = '%s: Zugriff verweigert';
+  SRemoteCommandLoginRequired = 'Erst mit //sys anmelden.';
 
 var
   Files: TFileEntryArray;
@@ -1417,6 +1521,13 @@ var
   B: Boolean;
 
 begin
+
+  // The callsign of the remote station can be faked (over AXUDP by anyone): deleting
+  // needs the //sys login with the sysop password stored for the station.
+  if (not RemoteCommands.SysopLoggedIn) then begin
+    SendTextData (RemotePrompt + SRemoteCommandLoginRequired + #13);
+    exit;
+  end;
 
   if (length (Params) > 0) then begin
 
@@ -1510,6 +1621,53 @@ resourcestring
   SRemoteCommandBinmodeHelp = 'Wählt ein Binärübertragungsprotokoll aus';
 begin
   result := SRemoteCommandBinmodeHelp;
+end;
+
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+
+procedure TRemoteCommandSys.Call (Params: String);
+// Sysop login: sends "MYCALL> [challenge]" like a mailbox. The remote station answers with the
+// MD5 sum (hex) of challenge and the sysop password stored for it (Paxon does this
+// automatically after its own line //sys). Checked in TRemoteCommands.CheckLogin.
+resourcestring
+  SRemoteCommandSysNoPassword = 'Kein Sysop-Passwort (MD5) für %s gespeichert.';
+var
+  E: IStationDatabaseEntry;
+  Pwd, Challenge: String;
+  I: Integer;
+begin
+  RemoteCommands.SysopLoggedIn := false;
+  RemoteCommands.LoginDigest := '';
+  Pwd := '';
+  E := StationDatabase.Open (PacketConnection.Call, true);
+  if (assigned (E)) then begin
+    Pwd := E.GetPasswordValue (StripSSID (PacketConnection.MyCall), pa_sysop, pv_md5);
+    E := nil;
+  end;
+  while (true) do begin
+    I := Pos (#13, Pwd);
+    if (I <= 0) then I := Pos (#10, Pwd);
+    if (I <= 0) then break;
+    Delete (Pwd, I, 1);
+  end;
+  if (Pwd = '') then begin
+    SendTextData (RemotePrompt + Format (SRemoteCommandSysNoPassword, [PacketConnection.Call]) + #13);
+    exit;
+  end;
+  Challenge := RandomDigits (LoginChallengeDigits);
+  RemoteCommands.LoginDigest := LowerCase (GetMD5OfString (Challenge + Pwd));
+  RemoteCommands.LoginLines := LoginAnswerLines;
+  SendTextData (StripSSID (PacketConnection.MyCall) + '> [' + Challenge + ']' + #13);
+end;
+
+
+class function TRemoteCommandSys.Help (Long: Boolean): String;
+resourcestring
+  SRemoteCommandSysHelp = 'Sysop-Anmeldung (MD5), nötig für delete';
+begin
+  result := SRemoteCommandSysHelp;
 end;
 
 

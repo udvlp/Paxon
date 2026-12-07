@@ -22,8 +22,11 @@ Fremdkomponenten mit unklarer Lizenz ersetzt, Quelltext aufgeräumt.
 
 * Mehrere gleichzeitige Kanäle mit Kanalumschaltung, Monitor und Statuszeile
 * Stationsdatenbank mit Rufzeichen, Notizen, Passwörtern (Benutzer/Sysop) und
-  automatischer Passwortantwort
-* Remote-Befehle: Fernsteuerung der eigenen Station über die Funkstrecke
+  automatischer Passwortantwort; das Passwortfenster öffnet sich nach dem Login und nach
+  eigenen Befehlen wie `SYS`, `SYSOP`, `PRIV` oder `PW`
+* Remote-Befehle: Fernsteuerung der eigenen Station über die Funkstrecke; `//del` erst nach
+  Sysop-Anmeldung mit `//sys` (MD5 über Zufallszahl und Sysop-Passwort aus der
+  Stationsdatenbank)
 * Mehrere eigene Rufzeichen mit SSIDs
 
 **Dateiübertragung**

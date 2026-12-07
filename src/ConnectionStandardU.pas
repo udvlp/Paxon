@@ -39,6 +39,7 @@ type
     BoxRegExpr: TRegex;
     DieboxLoginLines: Integer;
     PasswordLines: Integer;
+    ConnectLines: Integer;
     OwnResponses: TStringList; // automatic password responses (text as queued) that may still be in the SendQueue
     procedure   SendOwnResponse (const Text: string);
     function    ProcessPassword (TextLine: string; PasswordKind: TPasswordKind): Boolean;
@@ -82,7 +83,41 @@ const
   MaxSIDLength = 78;
   MaxCTextLines = 3;
   MaxPasswordLinesLogin = 20;  // received lines after connection setup in which a password prompt counts
-  MaxPasswordLinesCommand = 3;  // received lines after a line of our own (e.g. a password command)
+  MaxPasswordLinesCommand = 3;  // received lines after a password command of our own (e.g. SYS)
+  MaxConnectLines = 25;  // received lines after a connect command of our own in which "*** connected to" counts
+  // Own commands after which the response of the remote station may contain a password prompt
+  // (//SYS: login at a remote Paxon)
+  PasswordCommands: array[0..6] of String = ('SYS', 'SYSOP', 'PRIV', 'PW', 'PASSWORD', 'PASSWD', '//SYS');
+
+
+// Result true if the first word of a line in Text (upper case) is a password command
+// (PasswordCommands) or a connect command (C, CO, ..., CONNECT).
+function    FindOwnCommand (const Text: String; var IsPassword, IsConnect: Boolean): Boolean;
+var
+  Lines: TStringList;
+  N, I, K: Integer;
+  W: String;
+begin
+  IsPassword := false;
+  IsConnect := false;
+  Lines := TStringList.Create;
+  try
+    Lines.Text := StringReplace (Text, #13, #13#10, [rfReplaceAll]);
+    for N := 0 to Lines.Count - 1 do begin
+      W := UpperCase (Trim (Lines[N]));
+      K := Pos (' ', W);
+      if (K > 0) then W := Copy (W, 1, K - 1);
+      if (W = '') then continue;
+      for I := Low (PasswordCommands) to High (PasswordCommands) do begin
+        if (W = PasswordCommands[I]) then IsPassword := true;
+      end;
+      if (Length (W) <= 7) and (W = Copy ('CONNECT', 1, Length (W))) then IsConnect := true;
+    end;
+  finally
+    Lines.Free;
+  end;
+  Result := IsPassword or IsConnect;
+end;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -134,6 +169,7 @@ begin
   HideReceivedSID := Config.HideReceivedSID;
   DieboxLoginLines := 0;
   PasswordLines := MaxPasswordLinesLogin;
+  ConnectLines := 0;
   SetStationType;
 
 end;
@@ -271,6 +307,7 @@ begin
         // never in Convers: there any participant can send a line that looks like a prompt.
         B := (PacketConnection.Outgoing) and (PasswordLines > 0) and (PacketConnection.StationType <> st_convers);
         if (PasswordLines > 0) then dec (PasswordLines);
+        if (ConnectLines > 0) then dec (ConnectLines);
 
         if (B) and (ProcessPassword (TextLine, PA)) then begin
 
@@ -325,7 +362,12 @@ begin
 
         PartnerStationType := PacketConnection.StationType;
 
-        if (SpaceAdded >= 3) and (PartnerStationType in [st_unknown, st_terminal]) and (TextLine[1] = '/') and
+        if (PartnerStationType in [st_unknown, st_terminal]) and (PacketConnection.RemoteCommandsPossible) and
+           (assigned (PacketConnection.RemoteCommands)) and (PacketConnection.RemoteCommands.CheckLogin (TextLine)) then begin
+
+          // answer to the //sys challenge: handled there
+
+        end else if (SpaceAdded >= 3) and (PartnerStationType in [st_unknown, st_terminal]) and (TextLine[1] = '/') and
            (TextLine[2] = '/') and (TextLine[3] <> '/') and (TextLine[3] <> ' ') then begin
 
           if (PacketConnection.RemoteCommandsPossible) then begin
@@ -428,8 +470,12 @@ begin
                 if (PacketConnection.InfoboxReconnect (T)) then begin
                   LastStationType := PartnerStationType;
                 end;
-              end else begin
+              end else if (ConnectLines > 0) then begin
+                // Only shortly after a connect command of our own: the remote station could
+                // otherwise send "*** connected to <call>" itself and so get the password
+                // responses meant for <call>.
                 if (PacketConnection.InfoboxConnect (T)) then begin
+                  ConnectLines := 0;
                   CText := MaxCTextLines;
                   DieboxLoginLines := 0;
                   PasswordLines := MaxPasswordLinesLogin;
@@ -460,9 +506,13 @@ procedure   TConnectionStandard.SendData;
 var
   S: String;
   I: Integer;
+  IsPassword, IsConnect: Boolean;
 begin
   S := PacketConnection.SendQueue.dequeue;
-  // After a line of our own (e.g. SYS), briefly check the remote station's response for a password prompt.
+  // After a password command of our own (SYS, PRIV, ...), briefly check the remote station's
+  // response for a password prompt; after a connect command of our own, for "*** connected to".
+  // Other lines do not open the window: otherwise a remote station could answer any line of
+  // ours with a prompt in the name of a node.
   // The automatic password response itself does not reopen the window, otherwise
   // the remote station could pose any number of challenges in a row.
   // It is recognized by its text, not by its position: user lines may already be
@@ -471,8 +521,9 @@ begin
     if (assigned (OwnResponses)) then I := OwnResponses.IndexOf (S) else I := -1;
     if (I >= 0) then begin
       OwnResponses.Delete (I);
-    end else if (PasswordLines < MaxPasswordLinesCommand) then begin
-      PasswordLines := MaxPasswordLinesCommand;
+    end else if (FindOwnCommand (S, IsPassword, IsConnect)) then begin
+      if (IsPassword) and (PasswordLines < MaxPasswordLinesCommand) then PasswordLines := MaxPasswordLinesCommand;
+      if (IsConnect) then ConnectLines := MaxConnectLines;
     end;
   end;
   // The responses are remembered in this thread (ReceiveData) before they are queued. If the

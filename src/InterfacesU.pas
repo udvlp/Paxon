@@ -544,9 +544,10 @@ type
   end;
 
 
-  IRemoteCommands = interface ['{4E73C229-11F3-11D2-8BDC-00A0243DC10A}']
+  IRemoteCommands = interface ['{4E73C229-11F3-11D2-8BDC-00A0243DC10B}']
     procedure   Release;
     procedure   call (TextLine: String);
+    function    CheckLogin (const TextLine: String): Boolean;
   end;
 
 

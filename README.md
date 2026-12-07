@@ -24,8 +24,11 @@ The user interface is available in German, English and French.
 
 * Several simultaneous channels with channel switching, monitor and status line
 * Station database with callsigns, notes, passwords (user/sysop) and automatic password
-  response
-* Remote commands: control your own station over the radio link
+  response; the password window opens after the login and after your own commands such as
+  `SYS`, `SYSOP`, `PRIV` or `PW`
+* Remote commands: control your own station over the radio link; `//del` only after a sysop
+  login with `//sys` (MD5 over a random number and the sysop password from the station
+  database)
 * Several own callsigns with SSIDs
 
 **File transfer**
