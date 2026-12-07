@@ -1130,11 +1130,12 @@ begin
 
         FSendConnectText := false;
 
+        // The channel it had before, if still free (another restored connection or a new
+        // one may have taken it meanwhile), else the next free one
         I := Reg.ReadInteger ('K');
-        if (I >= 1) and (I <= ChannelList.Quantity) then begin
-          ChannelRef := ChannelList[I] as IChannelForConnection;
-        end else begin
-          ChannelRef := nil;
+        ChannelRef := ChannelList.ReserveChannel (I) as IChannelForConnection;
+        if (not assigned (ChannelRef)) then begin
+          ChannelRef := ChannelList.NextFreeChannel as IChannelForConnection;
         end;
 
       except
@@ -1694,8 +1695,14 @@ var
 begin
   FCriticalSection.Enter;
   try
-    Old := FProtocolModule;
-    FProtocolModule := Value;
+    if (Released) and (assigned (Value)) then begin
+      // Release has run (or runs): a connection thread that outlived StopThread must not
+      // put a module back, it would never be released and points to a freed connection
+      Old := nil;
+    end else begin
+      Old := FProtocolModule;
+      FProtocolModule := Value;
+    end;
   finally
     FCriticalSection.Leave;
   end;

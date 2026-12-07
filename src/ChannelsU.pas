@@ -61,6 +61,7 @@ type
     property    Quantity: Integer read FChannelCount write SetChannelCount;
     property    Font: TFont read FFont write SetFont;
     function    NextFreeChannel: IChannel;
+    function    ReserveChannel (No: Integer): IChannel;
     procedure   Monitor (const Frame: TMonitorFrame); overload;
     procedure   Monitor (const aHeader: String; const aText: String); overload;
     property    ChannelRef [No: Integer]: IChannel read GetChannelRef; default;
@@ -308,6 +309,25 @@ begin
         result := FChannel[N];
         result.IsReserved := true;
         break;
+      end;
+    end;
+  finally
+    NextFreeChannelCriticalSection.Leave;
+  end;
+end;
+
+
+function     TChannels.ReserveChannel (No: Integer): IChannel;
+// Reserves channel No for a connection, like NextFreeChannel; nil if it is not free.
+// For connections restored on start, which ask for the channel they had before.
+begin
+  NextFreeChannelCriticalSection.Enter;
+  try
+    result := nil;
+    if (No >= 1) and (No <= FChannelCount) then begin
+      if (FChannel[No].IsIncomingConnectionPossible) then begin
+        result := FChannel[No];
+        result.IsReserved := true;
       end;
     end;
   finally
