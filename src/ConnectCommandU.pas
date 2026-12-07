@@ -86,6 +86,9 @@ uses
 
 const
   HistoryLength = 50;
+  // A path or callsign goes to the device in one command; hostmode allows at most
+  // 256 characters including the command letter and port (THostmodeDevice.CommandStr).
+  MaxInputLength = 250;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -135,6 +138,9 @@ begin
   end;
 
   ChannelRef.IsReserved := true;
+
+  CallCombo.MaxLength := MaxInputLength;
+  MyCallCombo.MaxLength := MaxInputLength;
 
   if (HighColor) then begin
     ResStream := TResourceStream.Create (HInstance, 'ConnectPicture', RT_RCDATA);

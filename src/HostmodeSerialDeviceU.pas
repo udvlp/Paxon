@@ -444,10 +444,19 @@ end;
 
 
 procedure   THostmodeSerialDevice.CancelSettings;
+var
+  P: THostmodeDeviceParameter;
 begin
   if (assigned (FNewParam)) then begin
-    FNewParam.free;
-    FNewParam := nil;
+    // The device thread reads FNewParam in UpdateParamText under the lock
+    LockParam;
+    try
+      P := FNewParam;
+      FNewParam := nil;
+    finally
+      UnlockParam;
+    end;
+    P.free;
     UpdateParamText;
   end;
 end;
@@ -506,33 +515,51 @@ const
   MethodName = 'Init';
 var
   Registry: TRegistry;
+  NewCommNo, NewBaudrate: Integer;
+  HasCommNo, HasBaudrate: Boolean;
 begin
-  inherited;
   Debout (self, MethodName, 'begin...');
+  // Read the parameters before inherited starts the device thread (CommOpen reads
+  // them there), and change them only under the lock (an old device thread may
+  // still be running until inherited calls DeInit).
   if (FRegKey <> '') then begin
     Registry := TRegistry.Create (KEY_READ);
     try
       Registry.RootKey := HKEY_CURRENT_USER;
       if (Registry.OpenKey (FRegKey, false)) then begin
+        NewCommNo := 0;
+        NewBaudrate := 0;
+        HasCommNo := false;
+        HasBaudrate := false;
         try
-          with (FParam as THostmodeSerialDeviceParameter) do begin
-            CommNo := Registry.ReadInteger ('ComPort');
-            DeviceID := CommNo;
-          end;
+          NewCommNo := Registry.ReadInteger ('ComPort');
+          HasCommNo := true;
         except
         end;
         try
-          with (FParam as THostmodeSerialDeviceParameter) do begin
-            CommBaudrate := Registry.ReadInteger ('Baudrate');
-          end;
+          NewBaudrate := Registry.ReadInteger ('Baudrate');
+          HasBaudrate := true;
         except
         end;
         Registry.CloseKey;
+        LockParam;
+        try
+          with (FParam as THostmodeSerialDeviceParameter) do begin
+            if (HasCommNo) then begin
+              CommNo := NewCommNo;
+              DeviceID := CommNo;
+            end;
+            if (HasBaudrate) then CommBaudrate := NewBaudrate;
+          end;
+        finally
+          UnlockParam;
+        end;
       end;
     finally
       Registry.free;
     end;
   end;
+  inherited;
   Debout (self, MethodName, 'end.');
 end;
 
@@ -609,20 +636,31 @@ end;
 
 
 procedure   THostmodeSerialDevice.UpdateParamText;
+var
+  S: String;
 begin
-  if (FNewParam = nil) then begin
-    if (Status <> gs_inactive) then begin
-      ParameterText := Format ('COM%d, %d',
-                               [(FParam as THostmodeSerialDeviceParameter).CommNo,
-                                (FParam as THostmodeSerialDeviceParameter).CommBaudrate]);
+  // Also called in the device thread (Run): read the parameters under the lock
+  // (ApplySettings, CancelSettings), but set ParameterText only afterwards - it
+  // waits for the main thread (Synchronize), which may wait for the lock.
+  LockParam;
+  try
+    if (FNewParam = nil) then begin
+      if (Status <> gs_inactive) then begin
+        S := Format ('COM%d, %d',
+                     [(FParam as THostmodeSerialDeviceParameter).CommNo,
+                      (FParam as THostmodeSerialDeviceParameter).CommBaudrate]);
+      end else begin
+        S := '-';
+      end;
     end else begin
-      ParameterText := '-';
+      S := Format ('COM%d, %d',
+                   [(FNewParam as THostmodeSerialDeviceParameter).CommNo,
+                    (FNewParam as THostmodeSerialDeviceParameter).CommBaudrate]);
     end;
-  end else begin
-    ParameterText := Format ('COM%d, %d',
-                             [(FNewParam as THostmodeSerialDeviceParameter).CommNo,
-                              (FNewParam as THostmodeSerialDeviceParameter).CommBaudrate]);
+  finally
+    UnlockParam;
   end;
+  ParameterText := S;
 end;
 
 

@@ -86,6 +86,9 @@ type
     function    SetOwnCallsigns (AllChannels: Boolean): Integer;
     function    KillPending (TNCChannel: Integer): Boolean;
     procedure   SetKillPending (TNCChannel: Integer; Value: Boolean);
+    function    GetConnection (TNCChannel: Integer): IConnection;
+    function    HasConnection (TNCChannel: Integer): Boolean;
+    procedure   DropConnections;
     function    GetResyncCount: Integer;
     procedure   IncResyncCount;
     procedure   SetStatusReady;
@@ -244,6 +247,13 @@ type
 
   // Access to the Windows lock for TryEnterCriticalSection (see DeInit)
   TCriticalSectionAccess = class (TCriticalSection);
+
+
+const
+  // Longest text CommandStr accepts (see its assert)
+  MaxCommandLength = 256;
+  // Room for the command letter and the port ('C255:', 'I ' + SSID suffix)
+  CommandPrefixLength = 5;
 
 
 // A connection job (TRecConnect) lives on the heap. EstablishConnection and the message to the
@@ -405,6 +415,7 @@ const
 
 var
   I: Integer;
+  IsLocked: Boolean;
 
 begin
 
@@ -413,7 +424,10 @@ begin
   Mycalls.Unsubscribe (OwnCallsignsSubscriber);
   OwnCallsignsSubscriber := nil;
 
-  ConnectionsCriticalSection.Enter;
+  // A device thread aborted with TerminateThread (TDevice.DeInit) may have died inside
+  // the lock: do not wait for it then (as in DeInit); no other thread uses the list any more.
+  IsLocked := TryEnterCriticalSection (TCriticalSectionAccess (ConnectionsCriticalSection).FSection);
+  if (not IsLocked) then DebOut (self, MethodName, 'Sperre vom abgebrochenen Ger‰te-Thread belegt.');
   try
     for I := Low (FConnectionList) to High (FConnectionList) do begin
       if (assigned (FConnectionList[I])) then begin
@@ -422,14 +436,15 @@ begin
       end;
     end;
   finally
-    ConnectionsCriticalSection.Leave;
+    if (IsLocked) then ConnectionsCriticalSection.Leave;
   end;
 
   FOwnCallsigns.free;
 
   OwnCallsignsCriticalSection.free;
 
-  ConnectionsCriticalSection.free;
+  // A lock still held by the aborted thread is left behind (see DeInit)
+  if (IsLocked) then ConnectionsCriticalSection.free;
 
   MessagesCriticalSection.free;
 
@@ -877,6 +892,8 @@ var
   IsPTC: Boolean;
   UiFrame: PRecUiFrame;
   Forwarded: Boolean;
+  ChannelFound: Boolean;
+  ChannelError: Boolean;
 
 begin
 
@@ -1069,7 +1086,9 @@ begin
 
       DebOut (self, MethodName, 'Pactor-Channel: %d', [PactorChannel]);
 
-      if (PactorChannel >= 0) and (assigned (FConnectionList[PactorChannel])) then FConnectionList[PactorChannel].Pactor := true;
+      PacketConnection := GetConnection (PactorChannel);
+      if (assigned (PacketConnection)) then PacketConnection.Pactor := true;
+      PacketConnection := nil;
 
       I := 0;
       if (not Terminated) then begin
@@ -1212,6 +1231,8 @@ begin
                 if (not CommandOk) then begin
                   Debout (self, MethodName, 'Fehler beim Abfragen von Kanal %d (1)', [TNCChannel]);
                   if (not Resync) then break;
+                  // Resynced already: the case below would resync a second time (R = -1)
+                  continue;
                 end;
 
                 case R of
@@ -1321,7 +1342,7 @@ begin
                           case I of
 
                             1: begin // BUSY fm
-                              PacketConnection := FConnectionList[TNCChannel];
+                              PacketConnection := GetConnection (TNCChannel);
                               if (assigned (PacketConnection)) then begin
                                 DebOut (self, MethodName, 'Verbindung.Getrennt... (2)');
                                 PacketConnection.Disconnected (dr_busy);
@@ -1355,7 +1376,7 @@ begin
                             end;
 
                             3, 4: begin // LINK RESET fm, LINK RESET to
-                              PacketConnection := FConnectionList[TNCChannel];
+                              PacketConnection := GetConnection (TNCChannel);
                               if (assigned (PacketConnection)) then begin
                                 DebOut (self, MethodName, 'Verbindung.Getrennt... (3)');
                                 PacketConnection.Disconnected (dr_normal);
@@ -1377,7 +1398,7 @@ begin
 
                             5: begin // DISCONNECTED fm
                               DebOut (self, MethodName, 'DISCONNECTED fm: begin...');
-                              PacketConnection := FConnectionList[TNCChannel];
+                              PacketConnection := GetConnection (TNCChannel);
                               if (assigned (PacketConnection)) then begin
                                 PacketConnection.RealPath := GetConnectPath (S);
                                 PacketConnection.Path := PacketConnection.RealPath;
@@ -1401,7 +1422,7 @@ begin
                             end;
 
                             6: begin // LINK FAILURE with
-                              PacketConnection := FConnectionList[TNCChannel];
+                              PacketConnection := GetConnection (TNCChannel);
                               if (assigned (PacketConnection)) then begin
                                 DebOut (self, MethodName, 'Verbindung.Getrennt... (5)');
                                 PacketConnection.Disconnected (dr_linkfailure);
@@ -1426,7 +1447,7 @@ begin
                             end;
 
                             8: begin // FRAME REJECT
-                              PacketConnection := FConnectionList[TNCChannel];
+                              PacketConnection := GetConnection (TNCChannel);
                               if (assigned (PacketConnection)) then begin
                                 PacketConnection.ChannelPrompt (Format (SFrameReject, [S]), dt_pgp);
                               end;
@@ -1494,7 +1515,7 @@ begin
                     // enth‰lt S einen Rumpf oder nicht initialisierten Speicher.
                     if (CommandOk) then begin
 
-                      PacketConnection := FConnectionList[TNCChannel];
+                      PacketConnection := GetConnection (TNCChannel);
                       FullCheckChannel := false;
                       if (not assigned (PacketConnection)) or (PacketConnection.ConnectionStatus < vs_connected) then begin
                         DebOut (self, MethodName, 'WARNUNG: AX25-Daten ohne vs_connected');
@@ -1504,7 +1525,7 @@ begin
                         if (GetCommandC (TNCChannel, TNCChannelConnectedTo)) and (TNCChannelConnectedTo <> '') and
                            (not KillPending (TNCChannel)) then begin
                           ConnectionEstablished (TNCChannel, TNCChannelConnectedTo, false);
-                          PacketConnection := FConnectionList[TNCChannel];
+                          PacketConnection := GetConnection (TNCChannel);
                         end;
                       end;
 
@@ -1552,7 +1573,7 @@ begin
           for N := 0 to FTncChannelCount do begin
 
             TNCChannel := N;
-            PacketConnection := FConnectionList[TNCChannel];
+            PacketConnection := GetConnection (TNCChannel);
 
             if (assigned (PacketConnection)) then begin
 
@@ -1579,7 +1600,8 @@ begin
               //      14 = Reject Frame Sent and Remote Busy
               //      15 = Reject Frame Sent and Both Devices Busy
 
-              GetTNCStatus (TNCChannel, TNCStatus);
+              // No valid status (error response, Terminated): skip the channel this round
+              if (not GetTNCStatus (TNCChannel, TNCStatus)) then continue;
 
               case TncStatus[5] of
                 2: Q := 3;
@@ -1741,6 +1763,16 @@ begin
                   Debout (self, MethodName, 'msg_connect empfangen (abgelaufen)');
                   JobDone (msg_connect, Pointer (Msg.lParam));
 
+                end else if (Length (PRecConnect (Msg.lParam)^.PacketConnection.Path) > MaxCommandLength - CommandPrefixLength) or
+                            (Length (PRecConnect (Msg.lParam)^.PacketConnection.MyCall) > MaxCommandLength - CommandPrefixLength) then begin
+
+                  // 'C' + path and 'I ' + call must fit into one command (assert in CommandStr):
+                  // reject a longer path or callsign (e.g. typed into the connect dialog).
+                  Debout (self, MethodName, 'msg_connect: Pfad oder Rufzeichen zu lang');
+                  PRecConnect (Msg.lParam)^.Result := vf_deviceerror;
+                  PRecConnect (Msg.lParam)^.Event.SetEvent;
+                  JobDone (msg_connect, Pointer (Msg.lParam));
+
                 end else begin
 
                   Debout (self, MethodName, 'msg_connect empfangen (gut und frisch)');
@@ -1763,7 +1795,7 @@ begin
 
                     end else if (AnsiStartsText ('CHANNEL NO', U)) then begin
 
-                      if (assigned (FConnectionList[TNCChannel])) then begin
+                      if (HasConnection (TNCChannel)) then begin
                         // Queue the job again together with its reference
                         if (not PostThreadMessage (GetCurrentThreadId, msg_connect, Msg.wParam, Msg.lParam)) then begin
                           JobDone (msg_connect, Pointer (Msg.lParam));
@@ -1839,6 +1871,8 @@ begin
                   end else begin
 
                     PRecConnect (Msg.lParam)^.Result := vf_deviceerror;
+                    ChannelFound := false;
+                    ChannelError := false;
 
                     for TNCChannel := FTncChannelCount downto 1 do begin
 
@@ -1846,6 +1880,8 @@ begin
 
                       while (not CommandStr (TNCChannel, true, 'C', U, I)) and (not Terminated) do Resync;
                       if (Terminated) then break;
+                      // Error answer (e.g. INVALID CHANNEL): not a busy channel
+                      if (I = 2) then ChannelError := true;
 
                       if (AnsiStartsText ('*** SIMULT', U)) then begin
 
@@ -1854,7 +1890,9 @@ begin
 
                       end else if (AnsiStartsText ('CHANNEL NO', U)) then begin
 
-                        if (assigned (FConnectionList[TNCChannel])) then begin
+                        ChannelFound := true;
+
+                        if (HasConnection (TNCChannel)) then begin
                           // Queue the job again together with its reference, then do not report here
                           Forwarded := PostThreadMessage (GetCurrentThreadId, msg_connect, Msg.wParam, Msg.lParam);
                           sleep (50);
@@ -1941,6 +1979,12 @@ begin
 
                       end;
 
+                    end;
+
+                    // Every channel answered 'C' with a link: all channels are busy
+                    if (not ChannelFound) and (not ChannelError) and (not Terminated) and (FTncChannelCount >= 1) and
+                       (PRecConnect (Msg.lParam)^.Result = vf_deviceerror) then begin
+                      PRecConnect (Msg.lParam)^.Result := vf_nofreechannel;
                     end;
 
                     if (not Forwarded) then begin
@@ -2061,37 +2105,7 @@ begin
 
       DebOut (self, MethodName, 'RegKey = ' + FRegKey);
 
-      // When Paxon ends, the connections stay up in the TNC and are saved; the next
-      // start restores them. When only the device is stopped or reconfigured, nothing
-      // restores them: disconnect them, otherwise they would stay in their channels and
-      // the new device thread would take the links over as incoming connections.
-      // Disconnected calls into the channel (SendMessage to the main thread), hence
-      // outside ConnectionsCriticalSection.
-      for N := 1 to FTncChannelCount do begin
-        ConnectionsCriticalSection.Enter;
-        try
-          PacketConnection := FConnectionList[N];
-          FConnectionList[N] := nil;
-        finally
-          ConnectionsCriticalSection.Leave;
-        end;
-        if (assigned (PacketConnection)) then begin
-          try
-            if (assigned (MainWindow)) and (MainWindow.IsShuttingDown) then begin
-              PacketConnection.Save (FRegKey);
-            end else begin
-              if (CommOpened) then CommandStr (N, true, 'D', U, Q);
-              PacketConnection.Disconnected (dr_normal);
-            end;
-            PacketConnection.Release;
-          except
-            on E: Exception do begin
-              DebOut (self, MethodName, 'FEHLER beim Abbau der Verbindung: ' + E.Message);
-            end;
-          end;
-          PacketConnection := nil;
-        end;
-      end;
+      DropConnections;
 
       if (CommOpened) then begin
 
@@ -2102,10 +2116,14 @@ begin
           S := Trim (FThreadTncList[N]);
           if (S <> '') then begin
             DebOut (self, MethodName, 'DeInit ' + S);
+            // With a dead TNC every command waits for its timeout: report progress,
+            // otherwise TDevice.DeInit aborts the thread after 8 s.
+            Alive;
             CommandStr (0, true, S, U, Q);
           end;
         end;
 
+        Alive;
         CommandStr (0, true, 'MN', U, Q);
         CommandStr (0, true, 'Z3', U, Q);
         CommandStr (0, true, 'S0', U, Q);
@@ -2122,6 +2140,12 @@ begin
       DebOut (self, MethodName, 'Schnittstelle schlieﬂen...');
 
       CommClose;
+
+    end else begin
+
+      // The interface could not be opened: connections restored before Init would
+      // otherwise stay in their channels as connected.
+      DropConnections;
 
     end;
 
@@ -2180,20 +2204,27 @@ begin
 
   result := false;
 
+  for Q := Low (TNCStatus) to High (TNCStatus) do TNCStatus[Q] := 0;
+
   while (not CommandStr (TNCChannel, true, 'L', U, I)) and (not Terminated) do Resync;
 
   if (Terminated) then Exit;
 
-  for Q := Low (TNCStatus) to High (TNCStatus) do TNCStatus[Q] := 0;
+  // Only code 1 carries the status; anything else is an error message.
+  if (I <> 1) then Exit;
 
   K := Low (TNCStatus);
   for Q := 1 to Length (U) do begin
     if (U[Q] = #32) then begin
       Inc (K);
-      if (K > High (TNCStatus)) then exit;
-    end else begin
+      if (K > High (TNCStatus)) then break;
+    end else if (U[Q] in ['0'..'9']) then begin
       L := Ord (U[Q]) - Ord ('0');
       TNCStatus[K] := L + 10 * TNCStatus[K];
+    end else begin
+      // not a status line: do not use half parsed values
+      for L := Low (TNCStatus) to High (TNCStatus) do TNCStatus[L] := 0;
+      Exit;
     end;
   end;
 
@@ -2852,6 +2883,82 @@ begin
 end;
 
 
+// Reads a slot under the lock: the main thread clears slots (TerminateConnection), and an
+// unlocked read could take a reference to a connection that is just being released.
+function    THostmodeDevice.GetConnection (TNCChannel: Integer): IConnection;
+begin
+  result := nil;
+  if (TNCChannel < Low (FConnectionList)) or (TNCChannel > High (FConnectionList)) then exit;
+  ConnectionsCriticalSection.Enter;
+  try
+    result := FConnectionList[TNCChannel];
+  finally
+    ConnectionsCriticalSection.Leave;
+  end;
+end;
+
+
+function    THostmodeDevice.HasConnection (TNCChannel: Integer): Boolean;
+begin
+  result := false;
+  if (TNCChannel < Low (FConnectionList)) or (TNCChannel > High (FConnectionList)) then exit;
+  ConnectionsCriticalSection.Enter;
+  try
+    result := assigned (FConnectionList[TNCChannel]);
+  finally
+    ConnectionsCriticalSection.Leave;
+  end;
+end;
+
+
+// End of Run, also when the interface could not be opened. When Paxon ends, the
+// connections stay up in the TNC and are saved; the next start restores them. When only
+// the device is stopped or reconfigured, nothing restores them: disconnect them, otherwise
+// they would stay in their channels and the new device thread would take the links over
+// as incoming connections. All slots, not only 1..FTncChannelCount: restored connections
+// (Restore runs before Init) may sit on any channel, and FTncChannelCount is still 0 if the
+// thread ended before SetOwnCallsigns.
+// Disconnected calls into the channel (SendMessage to the main thread), hence
+// outside ConnectionsCriticalSection.
+procedure   THostmodeDevice.DropConnections;
+const
+  MethodName = 'DropConnections';
+
+var
+  N, Q: Integer;
+  U: string;
+  PacketConnection: IConnection;
+
+begin
+  for N := Low (FConnectionList) to High (FConnectionList) do begin
+    ConnectionsCriticalSection.Enter;
+    try
+      PacketConnection := FConnectionList[N];
+      FConnectionList[N] := nil;
+    finally
+      ConnectionsCriticalSection.Leave;
+    end;
+    if (assigned (PacketConnection)) then begin
+      try
+        if (assigned (MainWindow)) and (MainWindow.IsShuttingDown) then begin
+          PacketConnection.Save (FRegKey);
+        end else begin
+          // not on the unproto channel 0 and the poll channel 255
+          if (CommOpened) and (N >= 1) and (N <= 254) then CommandStr (N, true, 'D', U, Q);
+          PacketConnection.Disconnected (dr_normal);
+        end;
+        PacketConnection.Release;
+      except
+        on E: Exception do begin
+          DebOut (self, MethodName, 'FEHLER beim Abbau der Verbindung: ' + E.Message);
+        end;
+      end;
+      PacketConnection := nil;
+    end;
+  end;
+end;
+
+
 procedure   THostmodeDevice.LockParam;
 begin
   FParamCriticalSection.Enter;
@@ -3135,6 +3242,26 @@ begin
     exit;
   end;
 
+  // The same for ConnectionsCriticalSection, which the device thread takes briefly for every
+  // look into the connection list: a new device thread after a restart would hang on it
+  if (TryEnterCriticalSection (TCriticalSectionAccess (ConnectionsCriticalSection).FSection)) then begin
+    ConnectionsCriticalSection.Leave;
+  end else begin
+    DebOut (self, MethodName, 'ConnectionsCriticalSection vom abgebrochenen Thread belegt - ersetzt.');
+    ConnectionsCriticalSection := TCriticalSection.Create;
+  end;
+
+  // A thread aborted with TerminateThread did not close the interface: close it here,
+  // otherwise a restart of the device fails on our own open handle. After a normal end
+  // it is closed already.
+  if (CommOpened) then begin
+    DebOut (self, MethodName, 'Schnittstelle des abgebrochenen Ger‰te-Threads schlieﬂen.');
+    try
+      CommClose;
+    except
+    end;
+  end;
+
   // An aborted thread may have died inside MessagesCriticalSection: it
   // would stay locked forever and the lists might be half modified. In that case do not wait and
   // free nothing, but replace the lock and the lists and leave the old ones behind (a leak instead of
@@ -3279,7 +3406,7 @@ const
   MethodName = 'SetOwnCallsigns';
 
 var
-  I, K, N, C, R: Integer;
+  I, J, K, N, C, R: Integer;
   S, M: string;
   E: Boolean;
   L: TStringList;
@@ -3334,7 +3461,15 @@ begin
               break;
             end else begin
               DebOut (self, MethodName, Format ('Kanal %2.2d: %s', [K, M]));
-              if (M = 'INVALID CHANNEL NUMBER') then begin
+              // The error text differs between firmwares, and 'I' + call may fail for
+              // other reasons: the plain query 'I' fails (code 2) only on an invalid channel.
+              if (AnsiStartsText ('INVALID CHANNEL', M)) then begin
+                J := 2;
+              end else begin
+                while (not CommandStr (K, true, 'I', M, J)) and (not Terminated) do Resync;
+                if (Terminated) then break;
+              end;
+              if (J = 2) then begin
                 Dec (K);
                 E := false;
                 break;
@@ -3373,12 +3508,12 @@ begin
           while (not CommandStr (K, true, 'I', M, I)) and (not Terminated) do Resync;
           if (Terminated) then break;
 
-          if (I = 2) then begin
+          // The plain query 'I' fails (code 2) only on an invalid channel: the end of the
+          // channels, whatever the firmware's text.
+          if (I = 2) or (AnsiStartsText ('INVALID CHANNEL', M)) then begin
             DebOut (self, MethodName, Format ('Kanal %2.2d: %s', [K, M]));
-            if (M = 'INVALID CHANNEL NUMBER') then begin
-              Dec (K);
-              break;
-            end;
+            Dec (K);
+            break;
           end;
 
           Inc (K);
@@ -3497,9 +3632,18 @@ end;
 
 
 function    THostmodeDevice.SendUI (aRadioChannel: IRadioChannel; aDestination, aMyCall, aText: String): Boolean;
+const
+  MethodName = 'SendUI';
 var
   P: PRecUIFrame;
 begin
+  // 'I' + call and 'C' + port + destination must fit into one command (assert in CommandStr)
+  if (Length (aMyCall) > MaxCommandLength - CommandPrefixLength) or
+     (Length (aDestination) > MaxCommandLength - CommandPrefixLength) then begin
+    DebOut (self, MethodName, 'Ziel oder Rufzeichen zu lang');
+    result := false;
+    exit;
+  end;
   New (P);
   P.Mycall := aMyCall;
   P.Dest := aDestination;

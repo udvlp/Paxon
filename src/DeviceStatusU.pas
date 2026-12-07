@@ -170,24 +170,30 @@ procedure   TDevicesStatus.Notify (DeviceItem: TDevice);
 var
   LI: TListItem;
   N: Integer;
+  Found: Boolean;
 
 begin
 
   if (assigned (DeviceItem)) then begin
 
+    // Find the row by its device, not by the index in DeviceList: while devices are
+    // added or removed (TDeviceSettings.ApplyPage), DeviceList and the rows differ.
+    Found := false;
     with ListView do begin
-      if (Items.Count > 0) then begin
-        for N := 0 to DeviceList.Quantity - 1 do begin
-          if (DeviceItem = DeviceList.DeviceItem[N]) then begin
-            with Items[N].SubItems do begin
-              Strings[0] := DeviceItem.ParameterText;
-              Strings[1] := DeviceItem.StatusText;
-            end;
-            break;
+      for N := 0 to Items.Count - 1 do begin
+        if (Items[N].Data = DeviceItem) then begin
+          with Items[N].SubItems do begin
+            Strings[0] := DeviceItem.ParameterText;
+            Strings[1] := DeviceItem.StatusText;
           end;
+          Found := true;
+          break;
         end;
       end;
     end;
+
+    // No row for this device: rebuild the list from DeviceList.
+    if (not Found) then Notify (nil);
 
   end else begin
 
@@ -196,6 +202,7 @@ begin
       Items.Clear;
       for N := 0 to DeviceList.Quantity - 1 do begin
         LI := Items.Add;
+        LI.Data := DeviceList.DeviceItem[N];
         LI.Caption := DeviceList.DeviceItem[N].Name;
         LI.SubItems.Add (DeviceList.DeviceItem[N].ParameterText);
         LI.SubItems.Add (DeviceList.DeviceItem[N].StatusText);

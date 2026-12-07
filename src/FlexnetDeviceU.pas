@@ -493,6 +493,8 @@ var
   MonitorThread: TMonitorThread;
   MonitorTerminated: Boolean;
   Reason: TDisconnectReason;
+  WaitHandles: array[0..3] of Integer;
+  WaitHandleCount: Integer;
 
 begin
 
@@ -533,6 +535,27 @@ begin
             EventSABM := OpenEvent (Windows.SYNCHRONIZE, false, EV_SABM);
             EventUI := OpenEvent (Windows.SYNCHRONIZE, false, EV_UI);
             EventCHANNELS := OpenEvent (Windows.SYNCHRONIZE, false, EV_CHANNELS);
+
+            // Wait only on events that could be opened: a 0 handle makes
+            // WaitForMultipleObjects fail at once (busy loop). EV_UI is left out:
+            // nothing fetches UI frames (l2_get_ui), so it could stay signalled.
+            WaitHandleCount := 0;
+            if (EventQSODATA <> 0) then begin
+              WaitHandles[WaitHandleCount] := EventQSODATA;
+              Inc (WaitHandleCount);
+            end;
+            if (EventQSOSTATE <> 0) then begin
+              WaitHandles[WaitHandleCount] := EventQSOSTATE;
+              Inc (WaitHandleCount);
+            end;
+            if (EventSABM <> 0) then begin
+              WaitHandles[WaitHandleCount] := EventSABM;
+              Inc (WaitHandleCount);
+            end;
+            if (EventCHANNELS <> 0) then begin
+              WaitHandles[WaitHandleCount] := EventCHANNELS;
+              Inc (WaitHandleCount);
+            end;
 
             InitRadioChannels;
 
@@ -828,8 +851,10 @@ begin
 
                 inc (Count);
 
-                if (EventQSODATA <> 0) then begin
-                  WaitForMultipleObjects ([EventQSODATA, EventQSOSTATE, EventSABM, EventUI, EventCHANNELS], 20);
+                if (WaitHandleCount > 0) then begin
+                  if (Cardinal (WaitForMultipleObjects (Slice (WaitHandles, WaitHandleCount), 20)) = WAIT_FAILED) then begin
+                    Sleep (20);
+                  end;
                 end else begin
                   Sleep (20);
                 end;
@@ -1312,7 +1337,7 @@ var
   Frame: PFrame;
   B: Boolean;
   EventTRACE: THandle;
-  I: Integer;
+  I, DigiCount: Integer;
   S: String;
 
 begin
@@ -1420,7 +1445,11 @@ begin
                   SetLength (Dest, StrLen(PChar(Dest)));
 
                   Digis := '';
-                  for I := 0 to Frame.digis - 1 do begin
+                  // digis comes from the kernel: never read past the DIGIS entries of digi
+                  // (qualified: inside "with MonitorFrame", DIGIS would be its field Digis)
+                  DigiCount := Frame.digis;
+                  if (DigiCount > FlexnetApiU.DIGIS) then DigiCount := FlexnetApiU.DIGIS;
+                  for I := 0 to DigiCount - 1 do begin
                     SetLength (S, STRCALLLEN);
                     StrCall (PChar(S), PChar(@Frame^.digi[I]));
                     SetLength (S, StrLen(PChar(S)));

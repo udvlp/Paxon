@@ -47,11 +47,15 @@ type
     FAlive: DWord;                // GetTickCount of the last sign of progress (see Alive)
     FProgramEnd: Boolean;
     CriticalSection: TCriticalSection;
+    // Protects FPendingStatusText and FParameterText: written by the device thread and
+    // the main thread, read by both. Held only for copying the strings.
+    TextCriticalSection: TCriticalSection;
 
     procedure   Error (Text: string);
     procedure   ErrorMsg (Text: string);
     procedure   Run; virtual; abstract;
     procedure   SetParameterText (S: string); virtual;
+    function    GetParameterText: string;
     procedure   ThreadTerminate (Sender: TObject); virtual;
     function    DeviceStatusText (GS: TDeviceStatus): String;
     function    GetNo: Integer; virtual;
@@ -74,7 +78,7 @@ type
     procedure   SetStatusSync;
     property    Status: TDeviceStatus read FStatus;
     property    StatusText: string read FStatusText;
-    property    ParameterText: string read FParameterText write SetParameterText;
+    property    ParameterText: string read GetParameterText write SetParameterText;
     function    RadioChannels (var aRadioChannels: array of IRadioChannel): Integer; virtual; abstract;
     function    EstablishConnection (aRadioChannel: IRadioChannel; var aCall: String; var aMyCall: String;
                                      aChannelObj: IChannel): TConnectError; overload; virtual;
@@ -118,6 +122,10 @@ uses
   DebOutU, MainU, ChannelsU, DevicesU, GlobalU, UnhandledExceptionU, SynchronizeU;
 
 
+type
+  TTextCriticalSectionAccess = class (TCriticalSection);  // access to FSection for TryEnter
+
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
@@ -130,11 +138,13 @@ begin
   FPendingStatusText := FStatusText;
   FParameterText := '';
   CriticalSection := TCriticalSection.create;
+  TextCriticalSection := TCriticalSection.create;
 end;
 
 
 destructor  TDevice.Destroy;
 begin
+  TextCriticalSection.free;
   CriticalSection.free;
   inherited;
 end;
@@ -255,6 +265,14 @@ begin
         TerminateThread (H, 1);
       except
       end;
+      // The thread may have died inside TextCriticalSection: replace it (a leak instead of
+      // a hang of the main thread in GetParameterText or the status update)
+      if (TryEnterCriticalSection (TTextCriticalSectionAccess (TextCriticalSection).FSection)) then begin
+        TextCriticalSection.Leave;
+      end else begin
+        DebOut (self, MethodName, 'TextCriticalSection vom abgebrochenen Thread belegt - ersetzt.');
+        TextCriticalSection := TCriticalSection.create;
+      end;
       DebOut (self, MethodName, 'Geräte-Thread wurde abgebrochen.');
     end;
 
@@ -289,11 +307,19 @@ end;
 procedure   TDevice.SetStatus (aStatus: TDeviceStatus; aStatusText: string);
 const
   MethodName = 'SetStatus';
+var
+  S: string;
 begin
   // FStatusText liest der Hauptthread (Einstellungen, Gerätestatus); er wird
   // deshalb erst in SetStatusSync, also im Hauptthread, gesetzt.
-  FPendingStatusText := DeviceStatusText(aStatus);
-  if (aStatusText <> '') then FPendingStatusText := FPendingStatusText + ' - ' + aStatusText;
+  S := DeviceStatusText(aStatus);
+  if (aStatusText <> '') then S := S + ' - ' + aStatusText;
+  TextCriticalSection.Enter;
+  try
+    FPendingStatusText := S;
+  finally
+    TextCriticalSection.Leave;
+  end;
   FStatus := aStatus;
   Synchronize (SetStatusSync);
 end;
@@ -301,14 +327,36 @@ end;
 
 procedure   TDevice.SetParameterText (S: string);
 begin
-  FParameterText := S;
+  TextCriticalSection.Enter;
+  try
+    FParameterText := S;
+  finally
+    TextCriticalSection.Leave;
+  end;
   Synchronize (SetStatusSync);
+end;
+
+
+// Copy under the lock: the device thread and the main thread both set and read it.
+function    TDevice.GetParameterText: string;
+begin
+  TextCriticalSection.Enter;
+  try
+    result := FParameterText;
+  finally
+    TextCriticalSection.Leave;
+  end;
 end;
 
 
 procedure   TDevice.SetStatusSync;
 begin
-  FStatusText := FPendingStatusText;
+  TextCriticalSection.Enter;
+  try
+    FStatusText := FPendingStatusText;
+  finally
+    TextCriticalSection.Leave;
+  end;
   if (assigned (DeviceList)) then begin
     DeviceList.StatusChange (self);
   end;
