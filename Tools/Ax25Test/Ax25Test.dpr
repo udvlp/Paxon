@@ -389,7 +389,7 @@ begin
   while (Now < 2000) do Step;
   A.ToSend := 'first';
   A.SendPos := 1;
-  // LINK RESET is reported only after an I frame has been received on the link
+  // LINK RESET is reported only after an I or S frame has been received on the link
   B.ToSend := 'reply';
   B.SendPos := 1;
   while (Now < 5000) do Step;
@@ -404,6 +404,32 @@ begin
   while (Now < 10000) do Step;
   Check (A.Resets = 1, 'A reports LINK RESET fm');
   Check (B.Connected = 2, 'B connected');
+
+  // B has only acknowledged A's data and sent no I frame: its SABM is a link reset as well,
+  // otherwise A goes on with the old sequence numbers and B's REJ ends in an FRMR
+  WriteLn ('B restarts after it has only acknowledged (link reset)');
+  Setup (0, 0, TestParams);
+  A.Engine.Connect (A.Call, B.Call, A.Handle);
+  while (Now < 2000) do Step;
+  A.ToSend := 'first';
+  A.SendPos := 1;
+  while (Now < 5000) do Step;
+  Check ((B.Received = 'first') and (A.Received = ''), 'data arrives, nothing back');
+  B.Engine.Free;
+  B.Engine := TAx25Engine.Create;
+  B.Engine.SetParams (TestParams);
+  B.Received := '';
+  B.Handle := 0;
+  B.Engine.Connect (B.Call, A.Call, H);
+  B.Handle := H;
+  while (Now < 8000) do Step;
+  Check (A.Resets = 1, 'A reports LINK RESET fm');
+  A.ToSend := 'after';
+  A.SendPos := 1;
+  while (Now < 15000) do Step;
+  Check (B.Received = 'after', 'data after the reset arrives (' + B.Received + ')');
+  Check ((A.RejectsTo = 0) and (A.RejectsFm = 0) and (B.RejectsTo = 0) and (B.RejectsFm = 0), 'no FRMR');
+  Check ((not A.Disconnected) and (not B.Disconnected), 'link still up');
 end;
 
 
@@ -717,6 +743,72 @@ begin
 end;
 
 
+// A frame without information field from A to B, put into B's engine directly
+procedure   InputCtl (aCtl: Byte; aCmd: Boolean);
+var
+  F: TAx25Frame;
+begin
+  FillChar (F, SizeOf (F), 0);
+  StrToId (A.Call, F.Src);
+  StrToId (B.Call, F.Dest);
+  F.Ctl := aCtl;
+  F.Cmd := aCmd;
+  F.V2 := true;
+  B.Engine.Input (EncodeFrame (F));
+  HandleEvents (B);
+end;
+
+
+// B's last frame sent since the last call; Kind 0 if none
+procedure   LastOfB (var F: TAx25Frame);
+var
+  L: TStringList;
+begin
+  FillChar (F, SizeOf (F), 0);
+  L := TStringList.Create;
+  try
+    B.Engine.TakeOutbox (L);
+    if (L.Count > 0) then DecodeFrame (L[L.Count - 1], F);
+  finally
+    L.Free;
+  end;
+end;
+
+
+// Answers to single frames: DISC without a link, a repeated SABM, an I field too long
+procedure   Answers;
+var
+  F: TAx25Frame;
+begin
+  WriteLn ('Answers to single frames');
+  Setup (0, 0, TestParams);
+  InputCtl ($43, true);
+  LastOfB (F);
+  Check ((F.Kind = AX_DM) and (not F.PF), 'DISC without link and poll: DM');
+  InputCtl ($53, true);
+  LastOfB (F);
+  Check ((F.Kind = AX_DM) and (F.PF), 'DISC without link with poll: DM with final');
+
+  InputCtl ($3F, true);
+  Check (B.Connected = 1, 'B connected');
+  LastOfB (F);
+  Check (F.Kind = AX_UA, 'UA');
+  InputCtl ($3F, true);
+  LastOfB (F);
+  Check ((F.Kind = AX_UA) and (B.Resets = 0), 'repeated SABM: UA, no link reset');
+  // an RR response from A: A has the UA, its next SABM is a link reset
+  InputCtl ($01, false);
+  InputCtl ($3F, true);
+  LastOfB (F);
+  Check ((F.Kind = AX_UA) and (B.Resets = 1), 'SABM after an RR from A: link reset');
+
+  InputI (0, $F0, StringOfChar ('x', AxMaxInfo + 1));
+  LastOfB (F);
+  Check ((F.Kind = AX_FRMR) and (Length (F.Info) = 3) and (F.Info[3] = #$04) and (B.RejectsTo = 1),
+         'I field too long: FRMR with Y');
+end;
+
+
 procedure   Frames;
 var
   F, G: TAx25Frame;
@@ -896,6 +988,7 @@ begin
     ResetLists;
     ImportEmpty;
     Collector;
+    Answers;
     Udp;
   finally
     A.Free;

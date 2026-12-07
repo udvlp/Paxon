@@ -29,6 +29,10 @@ unit Ax25U;
 // * An FRMR repeated after T1 goes to the station of the link as a response.
 // * A SABME to an own call is answered with FRMR, so that AX.25 2.2 stations fall back to
 //   SABM at once.
+// * An I frame with a too long information field gets an FRMR with Y set ($04), as in AX.25.
+// * A SABM in information transfer is a link reset also when the other station has sent only
+//   S frames on the link, not only after an I frame from it.
+// * A DISC in the disconnected state is always answered with DM (final = its poll).
 // * DAMA is not supported; the monitor only shows the marker.
 
 
@@ -316,6 +320,8 @@ const
   LF_MAXF1 = $04;   // after REJ: one I frame at a time
   LF_BUSY = $08;    // own busy
   LF_DSLE = $10;    // disconnect when everything has been sent
+  LF_PEERUP = $20;  // an I or S frame came in information transfer: the other station has the
+                    // UA, a SABM from it is a link reset and not a repeated SABM
 
   A3 = 2;           // T1 = A3 x SRTT
   RTT_MIN = 100;
@@ -1118,7 +1124,7 @@ end;
 
 
 // FRMR for the frame being processed; ZYXW: $01 control field invalid, $03 info field not
-// allowed, $08 N(R) invalid
+// allowed, $04 info field too long, $08 N(R) invalid
 procedure   TAx25Engine.SdFrmr (L: TAx25Link; aZyxw: Byte);
 var
   E: TAx25Event;
@@ -1412,6 +1418,7 @@ var
 begin
   if (L.T3 <> 0) then SetT3 (L);
   St := L.State;
+  if (St >= ST_IXFER) and (FRx.Kind in [AX_I, AX_RR, AX_RNR, AX_REJ]) then L.Flags := L.Flags or LF_PEERUP;
 
   case FRx.Kind of
 
@@ -1454,7 +1461,7 @@ begin
             end;
             if (FRx.PF) then Stma (L, PollActs, stbl00S) else Stma (L, stbl01A, stbl00S);
           end else begin
-            SdFrmr (L, $03);
+            SdFrmr (L, $04);
           end;
         end;
       end;
@@ -1550,7 +1557,9 @@ begin
           MClrLk (L);
         end;
         else begin
-          if ((L.Flags and LF_FIRCVD) <> 0) then begin
+          // A SABM before the other station has sent anything on the link repeats the
+          // connect (the UA got lost): the link stays as it is.
+          if ((L.Flags and (LF_FIRCVD or LF_PEERUP)) <> 0) then begin
             ResetData (L);
             ReversePath (FRx.Via, L.Via);
             NewEvent (ae_linkreset, L).Remote := true;
@@ -1562,7 +1571,7 @@ begin
 
     AX_DISC: begin
       if (St = ST_DSCED) then begin
-        if (FRx.PF) and (FRx.Cmd) then SendReplyU (L, CTL_DM) else SendReplyU (L, CTL_UA);
+        SendReplyU (L, CTL_DM);
         exit;
       end;
       if (St = ST_LKSUP) then begin
@@ -1898,7 +1907,7 @@ begin
     // Frames may have been lost while the program was not running: ask, as after T1. The
     // answer acknowledges what has arrived; the rest is sent again.
     L.State := ST_WA;
-    L.Flags := L.Flags or LF_DIRTY;
+    L.Flags := L.Flags or LF_DIRTY or LF_PEERUP;
     SendS (L, CTL_RR, true);
     Result := true;
   finally
