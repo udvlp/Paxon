@@ -84,7 +84,7 @@ object SendFileDlg: TSendFileDlg
           Anchors = [akLeft, akTop, akRight]
           AutoSize = False
           Caption = 'x'
-          Font.Charset = ANSI_CHARSET
+          Font.Charset = DEFAULT_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
           Font.Name = 'MS Shell Dlg'
@@ -224,7 +224,7 @@ object SendFileDlg: TSendFileDlg
               Anchors = [akLeft, akTop, akRight, akBottom]
               AutoSize = False
               Caption = 'Derzeit befinden sich keine Dateien in der Sendewarteschlange.'
-              Font.Charset = ANSI_CHARSET
+              Font.Charset = DEFAULT_CHARSET
               Font.Color = clGray
               Font.Height = -11
               Font.Name = 'MS Shell Dlg'

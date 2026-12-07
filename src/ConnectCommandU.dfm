@@ -10,7 +10,7 @@ object DlgConnectCommand: TDlgConnectCommand
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
   Font.Height = -11
-  Font.Name = 'MS Shell DLG'
+  Font.Name = 'MS Shell Dlg'
   Font.Style = []
   KeyPreview = True
   OldCreateOrder = False

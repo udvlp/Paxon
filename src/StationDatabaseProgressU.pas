@@ -15,10 +15,10 @@ unit StationDatabaseProgressU;
 interface
 
 uses
-  StdCtrls, ExtCtrls, Classes, Controls, Forms;
+  StdCtrls, ExtCtrls, Classes, Controls, Forms, FormU;
 
 type
-  TStationDatabaseProgressForm = class (TForm)
+  TStationDatabaseProgressForm = class (TFormUlf)
     Label1: TLabel;
     Shape1: TShape;
   private

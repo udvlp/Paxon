@@ -9,7 +9,7 @@ object StationDatabaseProgressForm: TStationDatabaseProgressForm
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
   Font.Height = -11
-  Font.Name = 'MS Sans Serif'
+  Font.Name = 'MS Shell Dlg'
   Font.Style = []
   FormStyle = fsStayOnTop
   OldCreateOrder = False
@@ -32,12 +32,6 @@ object StationDatabaseProgressForm: TStationDatabaseProgressForm
     Alignment = taCenter
     AutoSize = False
     Caption = 'V'#233'rification de la base de donn'#233'es...'
-    Font.Charset = DEFAULT_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'MS Sans Serif'
-    Font.Style = []
-    ParentFont = False
     Transparent = True
   end
 end

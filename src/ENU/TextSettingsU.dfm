@@ -9,7 +9,7 @@ object TextSettings: TTextSettings
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
   Font.Height = -11
-  Font.Name = 'MS Shell DLG'
+  Font.Name = 'MS Shell Dlg'
   Font.Style = []
   OldCreateOrder = True
   OnCreate = FormCreate
@@ -38,7 +38,7 @@ object TextSettings: TTextSettings
       Font.Charset = DEFAULT_CHARSET
       Font.Color = clNavy
       Font.Height = -11
-      Font.Name = 'MS Shell DLG'
+      Font.Name = 'MS Shell Dlg'
       Font.Style = []
       ParentColor = False
       ParentFont = False
