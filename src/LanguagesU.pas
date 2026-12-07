@@ -190,10 +190,33 @@ begin
 end;
 
 
+// File version of FileName; false without (readable) version information
+function    GetFixedFileVersion (const FileName: String; var MS, LS: DWord): Boolean;
+var
+  B: Pointer;
+  P: PVSFixedFileInfo;
+  Size, Dummy, L: Cardinal;
+begin
+  Result := false;
+  Size := GetFileVersionInfoSize (PChar(FileName), Dummy);
+  if (Size = 0) then exit;
+  GetMem (B, Size);
+  try
+    P := nil;
+    if (GetFileVersionInfo (PChar(FileName), 0, Size, B)) and
+       (VerQueryValue (B, '\', Pointer(P), L)) and (assigned (P)) then begin
+      MS := P^.dwFileVersionMS;
+      LS := P^.dwFileVersionLS;
+      Result := true;
+    end;
+  finally
+    FreeMem (B);
+  end;
+end;
+
+
 class function  TLanguageList.CheckVersion (Language: String): Boolean;
 var
-  B, P: PChar;
-  L: integer;
   FN1, FN2: String;
   V1L, V1H, V2L, V2H: DWord;
 
@@ -202,31 +225,8 @@ begin
   FN1 := Application.ExeName;
   FN2 := ChangeFileExt (FN1, Format ('-%s.pxl', [Language]));
 
-  GetMem (B, 4096);
-  try
-
-    V1L := 0;
-    V1H := 1;
-    V2L := 0;
-    V2H := 2;
-
-    if (GetFileVersionInfo (PChar(FN1), 0, 4096, B)) then begin
-      VerQueryValue (B, '\', Pointer(P), Cardinal(L));
-      V1L := PVSFixedFileInfo(P)^.dwFileVersionLS;
-      V1H := PVSFixedFileInfo(P)^.dwFileVersionMS;
-    end;
-
-    if (GetFileVersionInfo (PChar(FN2), 0, 4096, B)) then begin
-      VerQueryValue (B, '\', Pointer(P), Cardinal(L));
-      V2L := PVSFixedFileInfo(P)^.dwFileVersionLS;
-      V2H := PVSFixedFileInfo(P)^.dwFileVersionMS;
-    end;
-
-    result := (V1H = V2H) and (V1L = V2L);
-
-  finally
-    FreeMem (B);
-  end;
+  result := (GetFixedFileVersion (FN1, V1H, V1L)) and (GetFixedFileVersion (FN2, V2H, V2L)) and
+            (V1H = V2H) and (V1L = V2L);
 
 end;
 
@@ -270,13 +270,19 @@ begin
 
   if (Language = 'DE') then Language := '';
 
+  // Without the language file stay German, instead of reporting a version conflict
+  if (Language <> '') and (not FileExists (ChangeFileExt (Application.ExeName, Format ('-%s.pxl', [UpperCase (Language)])))) then begin
+    Language := '';
+  end;
+
   if (Language <> '') then begin
 
     if (CheckVersion (Language)) then begin
 
       FileName := ChangeFileExt (Application.ExeName, Format ('-%s.pxl', [UpperCase (Language)]));
 
-      NewInst := LoadLibraryEx (PChar(FileName), 0, 0);
+      // Resources only, as System.LoadResourceModule does: no code of the file is run
+      NewInst := LoadLibraryEx (PChar(FileName), 0, LOAD_LIBRARY_AS_DATAFILE);
 
       if (NewInst <> 0) then begin
 

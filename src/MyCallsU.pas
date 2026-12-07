@@ -36,6 +36,7 @@ type
     FPublisher: TPublisher;
 
     function    GetCall (Index: Integer): TMyCall;
+    procedure   Save;
     procedure   NotifySubscribers (P: Pointer); overload; virtual;
     procedure   NotifySubscribers; overload; virtual;
     function    GetCount: Integer; virtual;
@@ -161,38 +162,72 @@ begin
 end;
 
 
-destructor  TMyCallsInt.Destroy;
+procedure   TMyCallsInt.Save;
+// Writes the callsigns to the registry: first all current ones, then the keys of removed
+// ones are deleted. A failure in between leaves the old or the new list, never none.
+const
+  MethodName = 'Save';
 var
   N, I, M: Integer;
   MyCall: TMyCall;
   Registry: TRegistry;
+  Keep, Present: TStringList;
+begin
+  Registry := TRegistry.create (KEY_READ or KEY_WRITE);
+  Keep := TStringList.Create;
+  Present := TStringList.Create;
+  try
+    try
+      Registry.RootKey := HKEY_CURRENT_USER;
+      for N := 0 to FList.Count - 1 do begin
+        MyCall := FList.Items[N];
+        // An empty name would write into the MyCalls key itself
+        if (MyCall.Call = '') then continue;
+        if (Registry.OpenKey (RegKeyMycalls + '\' + MyCall.Call, true)) then begin
+          M := 0;
+          for I := 0 to MyCall.SSIDCount - 1 do begin
+            M := M or (1 shl MyCall.SSID[I]);
+          end;
+          Registry.WriteInteger ('SSIDs', M);
+          Registry.CloseKey;
+        end;
+        Keep.Add (UpperCase (MyCall.Call));
+      end;
+      if (Registry.OpenKey (RegKeyMycalls, true)) then begin
+        Registry.GetKeyNames (Present);
+        Registry.CloseKey;
+      end;
+      for N := 0 to Present.Count - 1 do begin
+        if (Keep.IndexOf (UpperCase (Present[N])) < 0) then begin
+          Registry.DeleteKey (RegKeyMycalls + '\' + Present[N]);
+        end;
+      end;
+    except
+      on E: Exception do DebOut (self, MethodName, E.Message);
+    end;
+  finally
+    Present.Free;
+    Keep.Free;
+    Registry.Free;
+  end;
+end;
+
+
+destructor  TMyCallsInt.Destroy;
+var
+  N: Integer;
+  MyCall: TMyCall;
 
 begin
 
-  Registry := TRegistry.create (KEY_READ or KEY_WRITE);
-
-  Registry.RootKey := HKEY_CURRENT_USER;
-  Registry.DeleteKey (RegKeyMycalls);
+  Save;
 
   for N := 0 to FList.Count - 1 do begin
-
     MyCall := FList.Items[N];
-
-    Registry.OpenKey (RegKeyMycalls + '\' + MyCall.Call, true);
-    M := 0;
-    for I := 0 to MyCall.SSIDCount - 1 do begin
-      M := M or (1 shl MyCall.SSID[I]);
-    end;
-    Registry.WriteInteger ('SSIDs', M);
-    Registry.CloseKey;
-
     MyCall.Free;
-
   end;
 
   FList.Free;
-
-  Registry.Free;
 
   FPublisher.free;
 
@@ -270,7 +305,12 @@ end;
 
 procedure   TMyCallsInt.EndWrite;
 begin
-  FCriticalSection.Leave;
+  // Save at once, not only on exit: a crash or a hard end would lose the changes
+  try
+    Save;
+  finally
+    FCriticalSection.Leave;
+  end;
   NotifySubscribers;
 end;
 

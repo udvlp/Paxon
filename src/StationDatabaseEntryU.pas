@@ -451,7 +451,10 @@ begin
 
       R := Stream.Read (@B, 1, @L);
       if (R <> S_OK) or (L <> 1) then B := 0;
-      FIncomingConnect := TIncomingConnect(B);
+      // A damaged byte must not become an invalid enumeration value
+      if (Integer (B) <= Ord (High (TIncomingConnect))) then begin
+        FIncomingConnect := TIncomingConnect(B);
+      end;
 
     end;
 
@@ -753,6 +756,7 @@ var
   S: String;
   StreamName: WideString;
   SL: TStringList;
+  I, J: Integer;
 begin
   Signal := st_undefined;
   SignalWavFile := '';
@@ -767,9 +771,15 @@ begin
       SL.CommaText := S;
       if (SL.Count = 3) then begin
         try
-          Signal := TSignalType (StrToInt (SL[0]));
-          SignalWavFile := SL[1];
-          Announcement := TAnnouncementType (StrToInt (SL[2]));
+          // Only valid enumeration values from the file
+          I := StrToInt (SL[0]);
+          J := StrToInt (SL[2]);
+          if (I >= Ord (Low (TSignalType))) and (I <= Ord (High (TSignalType))) and
+             (J >= Ord (Low (TAnnouncementType))) and (J <= Ord (High (TAnnouncementType))) then begin
+            Signal := TSignalType (I);
+            SignalWavFile := SL[1];
+            Announcement := TAnnouncementType (J);
+          end;
         except
         end;
       end;

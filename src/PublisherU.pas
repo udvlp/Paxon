@@ -119,14 +119,15 @@ end;
 procedure   TPublisher.NotifySubscribers (P: Pointer);
 var
   I, N: Integer;
-  Subscr: array[0..15] of ISubscriber;
+  Subscr: array of ISubscriber;
 
 begin
 
+  // Copy under the lock, notify outside it (a subscriber may unsubscribe while notified)
   CriticalSection.Enter;
   try
     N := Subscribers.Count - 1;
-    assert (N <= 15);
+    SetLength (Subscr, N + 1);
     for I := 0 to N do begin
       Subscr[I] := Subscribers.Items[I] as ISubscriber;
     end;
@@ -143,7 +144,12 @@ end;
 
 procedure   TPublisher.Clear;
 begin
-  Subscribers.Clear;
+  CriticalSection.Enter;
+  try
+    Subscribers.Clear;
+  finally
+    CriticalSection.Leave;
+  end;
 end;
 
 

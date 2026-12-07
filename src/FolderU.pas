@@ -18,7 +18,7 @@ interface
 
 uses
   Classes, Windows, SysUtils, Messages,
-  Forms, Registry, StrUtils,
+  Forms, Registry, StrUtils, ShlObj,
   InterfacesU, GlobalU, DebOutU;
 
 
@@ -163,21 +163,16 @@ end;
 
 
 function    TFolder.DataText: String;
+// The documents folder of the user, from the shell (the registry key "Shell Folders" may lack
+// the value; the result was then '\', the root of the drive)
 var
-  R: TRegistry;
+  P: array[0..MAX_PATH] of Char;
 begin
-  R := TRegistry.create (KEY_READ or KEY_WRITE);
-  R.RootKey := HKEY_CURRENT_USER;
-  result := '';
-  if R.OpenKey ('Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders', false) then begin
-    try
-      result := R.ReadString ('Personal');
-    except
-      result := '';
-    end;
+  if (SHGetSpecialFolderPath (0, P, CSIDL_PERSONAL, false)) and (P[0] <> #0) then begin
+    result := IncludeTrailingPathDelimiter (String (P));
+  end else begin
+    result := ApplicationDataPath;
   end;
-  result := IncludeTrailingPathDelimiter (result);
-  R.Free;
 end;
 
 

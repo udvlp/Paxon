@@ -178,6 +178,14 @@ begin
   R := StgIsStorageFile (PWideChar(FileNameStr));
   if (R = S_OK) then begin
     R := StgOpenStorage (PWideChar(FileNameStr), nil, StorageMode, nil, 0, FRootStorage);
+    // The header is fine but the file is damaged further in (without a check run, DoCheck
+    // handles this case): set it aside unchanged and start with a new file, as below
+    if (FileDamaged (R)) then begin
+      FRootStorage := nil;
+      S := BackupFile (FileNameStr);
+      ReportMessage (Format (SDatabaseSaved, [String (FileNameStr), S]));
+      R := StgCreateDocfile (PWideChar(FileNameStr), StorageMode or STGM_CREATE, 0, FRootStorage);
+    end;
   end else begin
     // Do not overwrite an existing unreadable file; rename it as a backup instead
     if (FileExists (FileNameStr)) then begin
@@ -517,7 +525,9 @@ begin
           P := Stats[I].pwcsName;
           if (assigned (P)) and (P[0] <> #0) then begin
             S := string (WideString (P));
-            if (Length (S) >= 1) then begin
+            // Password streams are "P" + kind + method + call (PasswordStreamNameToStrings
+            // asserts at least 4 characters); skip shorter names of a foreign or damaged file
+            if (Length (S) >= 4) then begin
               if (S[1] = 'P') then begin
                 List.Add (S);
               end;
@@ -805,6 +815,10 @@ begin
             if (not MoveFileEx (PChar(ChkFileName), PChar(FileName), MOVEFILE_REPLACE_EXISTING or MOVEFILE_WRITE_THROUGH)) then begin
               DebOut (self, MethodName, 'MoveFileEx: ' + GetLastErrorText);
               Completed := false;
+            end else begin
+              // A repair file of an earlier incomplete check is obsolete now; it holds
+              // passwords in plain text, so do not leave it lying around
+              DeleteFile (ChangeFileExt (FileName, '.pxdrep'));
             end;
           end;
 

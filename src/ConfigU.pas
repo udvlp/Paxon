@@ -754,6 +754,8 @@ begin
   try
     if (Value <> FMonitor) then begin
       FMonitor := Value;
+      // Save at once, not only on exit (lost after a crash otherwise)
+      WriteString (HKCU, '', 'Monitor', IntToStr (FMonitor));
     end;
   finally
     FCriticalSection.Leave;

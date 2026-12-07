@@ -175,11 +175,12 @@ begin
 
     if GetFileVersionInfo (PChar(Forms.Application.ExeName), 0, 4096, B) then begin
 
-      VerQueryValue (B, '\', Pointer(P), Cardinal(L));
-
-      with PVSFixedFileInfo(P)^ do begin
-        Version := Format ('%d.%d.%d', [dwFileVersionMS shr 16 and $FFFF, dwFileVersionMS and $FFFF, dwFileVersionLS and $FFFF]);
-        VersionIsPrivate := (dwFileFlags and VS_FF_PRIVATEBUILD) <> 0;
+      P := nil;
+      if (VerQueryValue (B, '\', Pointer(P), Cardinal(L))) and (assigned (P)) then begin
+        with PVSFixedFileInfo(P)^ do begin
+          Version := Format ('%d.%d.%d', [dwFileVersionMS shr 16 and $FFFF, dwFileVersionMS and $FFFF, dwFileVersionLS and $FFFF]);
+          VersionIsPrivate := (dwFileFlags and VS_FF_PRIVATEBUILD) <> 0;
+        end;
       end;
 
       if (VerQueryValue (B, '\StringFileInfo\040704E4\SpecialBuild', Pointer(P), Cardinal(L))) then begin
@@ -225,18 +226,26 @@ end;
 
 
 function    UniqueFilename (Filename: String): String;
+// A free name: also a folder of that name counts as taken (FileExists is false for folders,
+// MoveFile fails on them all the same).
+
+  function NameTaken (const Name: String): Boolean;
+  begin
+    Result := (GetFileAttributes (PChar (Name)) <> $FFFFFFFF);
+  end;
+
 var
   I: Integer;
   S, T, U: String;
 begin
-  if (FileExists (FileName)) then begin
+  if (NameTaken (FileName)) then begin
     I := 1;
     while (true) do begin
       T := ExtractFileName (FileName);
       U := ExtractFileExt (FileName);
       T := Copy (T, 1, Length (T) - Length (U));
       S := ExtractFilePath (FileName) + T + ' (' + IntToStr (I) + ')' + U;
-      if (not FileExists (S)) then break;
+      if (not NameTaken (S)) then break;
       Inc (I);
     end;
     result := S;
@@ -330,74 +339,26 @@ end;
 
 
 procedure   InitApplicationDataPath;
+// The roaming application data folder of the user, from the shell (not from the registry key
+// "Shell Folders", which only mirrors it for old programs and may lack the value; Paxon
+// used to write a guessed path into it).
 resourcestring
   SApplicationDataPathError = 'Fehler beim Erstellen des Ordners Anwendungsdaten.';
 
-const
-  AppDataKey = '\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders';
-  AppDataValue = 'AppData';
-
 var
-  Registry: TRegistry;
-  I, L: Integer;
-  S: String;
+  P: array[0..MAX_PATH] of Char;
 
 begin
 
-  Registry := TRegistry.create (KEY_READ or KEY_WRITE);
+  ApplicationDataPath := '';
 
-  try
+  if (SHGetSpecialFolderPath (0, P, CSIDL_APPDATA, true)) then begin
+    ApplicationDataPath := IncludeTrailingPathDelimiter (String (P)) + 'Ulf Haueisen\' + ApplicationName + '\';
+  end;
 
-    ApplicationDataPath := '';
-    Registry.RootKey := HKEY_CURRENT_USER;
-
-    if (Registry.OpenKey (AppDataKey, true)) then begin
-
-      try
-        try
-
-          try
-            ApplicationDataPath := Registry.ReadString (AppDataValue);
-          except
-            ApplicationDataPath := '';
-          end;
-
-          if (ApplicationDataPath = '') then begin
-            SetLength (ApplicationDataPath, 256);
-            SetLength (ApplicationDataPath, GetWindowsDirectory (PChar(ApplicationDataPath), 255));
-            I := GetSystemDefaultLangID;
-            if ((I and $FF) = $07) then begin
-              S := 'Anwendungsdaten';
-            end else begin
-              S := 'Application Data';
-            end;
-            ApplicationDataPath := IncludeTrailingPathDelimiter (ApplicationDataPath) + S;
-            Registry.WriteString (AppDataValue, ApplicationDataPath);
-            ApplicationDataPath := Registry.ReadString (AppDataValue);
-          end;
-
-          L := Length (ApplicationDataPath);
-          if (L > 0) then begin
-            if ApplicationDataPath[L] <> '\' then ApplicationDataPath := ApplicationDataPath + '\';
-            ApplicationDataPath := ApplicationDataPath + 'Ulf Haueisen\' + ApplicationName + '\';
-          end;
-
-        except
-        end;
-
-      finally
-        Registry.CloseKey;
-      end;
-
-      if (not (ForceDirectories (ApplicationDataPath))) then begin
-        MessageBox (GetDesktopWindow, PChar(SApplicationDataPathError), ApplicationName, MB_OK or MB_ICONSTOP);
-        Halt (4);
-      end;
-
-    end;
-
-  finally
-    Registry.free;
+  if (ApplicationDataPath = '') or (not (ForceDirectories (ApplicationDataPath))) then begin
+    MessageBox (GetDesktopWindow, PChar(SApplicationDataPathError), ApplicationName, MB_OK or MB_ICONSTOP);
+    Halt (4);
   end;
 
 end;
@@ -411,13 +372,16 @@ var
   B: Boolean;
   E: DWord;
   S: string;
+  Tries: Integer;
 begin
   result := false;
   DebOut (DebPrefix + 'begin...');
   DebOut (DebPrefix + 'Quelle: ' + ExistingFileName);
   DebOut (DebPrefix + 'Ziel (ursprünglich): ' + NewFileName);
-  if (Length (ExistingFileName) >= 0) and (Length (NewFileName) >= 0) then begin
+  Tries := 0;
+  if (Length (ExistingFileName) > 0) and (Length (NewFileName) > 0) then begin
     while true do begin
+      inc (Tries);
       if RenameUnique then begin
         S := UniqueFileName (NewFileName);
       end else begin
@@ -433,7 +397,9 @@ begin
         E := GetLastError;
         DebOut (DebPrefix + 'Fehler: ' + IntToStr(E) + ', ' + GetLastErrorText (E));
         if (E = ERROR_ALREADY_EXISTS) or (E = ERROR_FILE_EXISTS) then begin
-          if not RenameUnique then begin
+          // With RenameUnique another attempt with a new name (the name may have been
+          // taken in the meantime), but not endlessly
+          if (not RenameUnique) or (Tries >= 10) then begin
             break;
           end;
         end else begin
