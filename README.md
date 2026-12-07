@@ -129,7 +129,7 @@ package must be installed to open the forms in the designer.
 
 **Resources:** The `.res` files are in the repository. After changing `src/*.rc` or files
 under `src/Resources/`, `src/MakeRes.cmd` rebuilds them (`brcc32` from Delphi 7 must be on the
-path).
+path); `Build.cmd` runs it first.
 
 **Language DLLs:** Run `dcc32 -B -Q Paxon.dpr` in `src/ENU/` and `src/FRA/`. This produces
 `Bin/Paxon.ENU` and `Bin/Paxon.FRA`; they are shipped as `Paxon-EN.pxl` and `Paxon-FR.pxl`

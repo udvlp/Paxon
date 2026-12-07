@@ -131,7 +131,7 @@ lassen.
 
 **Ressourcen:** Die `.res`-Dateien liegen im Repository. Nach Änderungen an `src/*.rc` oder
 an Dateien unter `src/Resources/` erzeugt `src/MakeRes.cmd` sie neu (`brcc32` aus Delphi 7
-muss im Suchpfad liegen).
+muss im Suchpfad liegen); `Build.cmd` ruft es als Erstes auf.
 
 **Sprach-DLLs:** In `src/ENU/` bzw. `src/FRA/` jeweils `dcc32 -B -Q Paxon.dpr` aufrufen. Das
 ergibt `Bin/Paxon.ENU` bzw. `Bin/Paxon.FRA`; ausgeliefert werden sie als `Paxon-EN.pxl` und

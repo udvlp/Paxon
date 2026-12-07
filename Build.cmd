@@ -11,6 +11,12 @@ for %%d in (Bin Temp Temp\debugmon src\VCL\paxon\build) do (
   if not exist %%d mkdir %%d
 )
 
+rem The .res files are generated from the .rc scripts: compile them, so that a changed
+rem script (e.g. a regenerated Paxon_DRC.rc) does not leave a stale .res in the build
+echo Resources
+call "%~dp0src\MakeRes.cmd" || goto error
+cd /d "%~dp0"
+
 echo Paxon.exe
 rem -GD writes src\Paxon.drc (the resourcestring IDs) and a detailed Bin\Paxon.map
 if exist src\Paxon.drc del src\Paxon.drc
