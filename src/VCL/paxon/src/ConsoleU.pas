@@ -1552,7 +1552,11 @@ begin
             P := AnsiBuff;
           end;
 
-          ExtTextOut (CanvasHandle, M * FCharSize.X - DX, PY - DY, 0, nil, P, X - M, nil);
+          // Background over the whole line height, not only the font's cell: with GDI scaling
+          // (manifest) the font is realised at the device size, and its cell can be a pixel lower
+          // than the scaled line; an unpainted stripe would keep old pixels after scrolling.
+          TR := Rect (M * FCharSize.X - DX, PY - DY, X * FCharSize.X - DX, PY - DY + FCharSize.Y);
+          ExtTextOut (CanvasHandle, TR.Left, TR.Top, eto_opaque, @TR, P, X - M, nil);
 
           // Canvas.Pixels [M * FCharSize.X - DX, PY - DY] := clRed;
 
