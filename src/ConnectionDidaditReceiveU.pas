@@ -45,6 +45,7 @@ type
     BlockList: TDidaditReceiveBlockList;
     IndexName: String;
     FileOpened: Boolean;
+    StartText: String;            // START sent for the accepted INFO
 
     procedure   InfoBlock (const DataText: String); virtual;
     function    DataBlock (const DataText: String; const BlockMD5: TMD5Digest): Boolean; virtual;
@@ -285,6 +286,21 @@ resourcestring
   SInvalidHeader = 'Ungültiger Header.';
   SCannotOpenFile = 'Datei kann nicht geöffnet werden.';
 
+  function SameInfo: Boolean;
+  var
+    L: TStringList;
+  begin
+    // Same file as the accepted INFO: same MD5 and size.
+    L := TStringList.create;
+    try
+      L.Text := DataText;
+      result := (CompareText (L.Values['MD5'], MD5ToString (MD5)) = 0)
+            and (StrToIntDef (L.Values['SIZE'], -1) = BlockList.Size);
+    finally
+      L.free;
+    end;
+  end;
+
 var
   SL: TStringList;
   N: Integer;
@@ -295,6 +311,8 @@ var
   Features: TStringList;
   Offset: Integer;
   MD5Ok: Boolean;
+  Need, FreeBytes, TotalBytes: Int64;
+  FAD: TWin32FileAttributeData;
 
 begin
 
@@ -384,6 +402,18 @@ begin
           end;
         end;
       end;
+      // Data is written at the offsets the sender gives, up to SIZE: refuse a file
+      // that does not fit on the drive (a forged SIZE near 2 GB would fill it with
+      // zeros). If the free space cannot be determined, the check is skipped.
+      Need := FileLen;
+      if (Offset >= 0) and (GetFileAttributesEx (PChar(S), GetFileExInfoStandard, @FAD)) then begin
+        Dec (Need, Int64 (FAD.nFileSizeHigh) shl 32 + FAD.nFileSizeLow);
+      end;
+      if (Windows.GetDiskFreeSpaceEx (PChar(ApplicationDataPath), FreeBytes, TotalBytes, nil)) and (Need > FreeBytes) then begin
+        DebOut (self, MethodName, 'Nicht genug Platz: %d Bytes nötig, %d frei.', [Need, FreeBytes]);
+        SendError (300);
+        exit;
+      end;
       if (Offset < 0) then begin
         S := CreateIncompleteFile (T);
         Offset := 0;
@@ -450,6 +480,7 @@ begin
 
         DebOut (self, MethodName, 'Sende START.');
 
+        StartText := S;
         SendBlock (DIDADIT_BLOCK_START, S);
 
         State := state_data;
@@ -461,6 +492,13 @@ begin
       SL.free;
 
     end;
+
+  end else if (State = state_data) and (SameInfo) then begin
+
+    // A sender repeats INFO when START is late (timeout): answer it again
+    // instead of aborting. Blocks already received stay; FIN/REQ fill gaps.
+    DebOut (self, MethodName, 'Empfange INFO erneut: Sende START erneut.');
+    SendBlock (DIDADIT_BLOCK_START, StartText);
 
   end else begin
 
@@ -711,22 +749,25 @@ begin
   end;
   BlockList.free;
 
-  FileSender.TransferEnd;
-  if (FileSender.Stream is TFileStreamUlf) then begin
-    (FileSender.Stream as TFileStreamUlf).Close;
-    // Delete a complete file with wrong MD5 so that a new attempt starts from scratch.
-    if (MD5Error) then begin
-      try
-        (FileSender.Stream as TFileStreamUlf).Delete;
-      except
-        on E: Exception do DebOut (self, MethodName, 'Löschen fehlgeschlagen: ' + E.Message);
+  // FileSender is missing if Init failed early.
+  if (assigned (FileSender)) then begin
+
+    FileSender.TransferEnd;
+    if (FileSender.Stream is TFileStreamUlf) then begin
+      (FileSender.Stream as TFileStreamUlf).Close;
+      // Delete a complete file with wrong MD5 so that a new attempt starts from scratch.
+      if (MD5Error) then begin
+        try
+          (FileSender.Stream as TFileStreamUlf).Delete;
+        except
+          on E: Exception do DebOut (self, MethodName, 'Löschen fehlgeschlagen: ' + E.Message);
+        end;
       end;
     end;
-  end;
 
-  if (assigned (FileSender)) then begin
     FileSender.release;
     FileSender := nil;
+
   end;
 
   inherited;

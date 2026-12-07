@@ -249,9 +249,12 @@ begin
     end;
   end;
 
-  PacketConnection.FileSender.TransferEnd;
-  PacketConnection.FileSender.Release;
-  PacketConnection.FileSender := nil;
+  // FileSender is missing if Init failed early.
+  if (assigned (PacketConnection.FileSender)) then begin
+    PacketConnection.FileSender.TransferEnd;
+    PacketConnection.FileSender.Release;
+    PacketConnection.FileSender := nil;
+  end;
 
   if (Why <> e_finish) or (not FileOpened) then begin
     try

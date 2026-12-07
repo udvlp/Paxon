@@ -129,7 +129,7 @@ const
 
 resourcestring
   SFileSaved = 'Empfangene Datei gespeichert:'#13'%s';
-  SErrorSavingFile = 'Fehler beim Speichern der Datei:'#13'%s';
+  SErrorSavingFile = 'Fehler beim Speichern der Datei:'#13'%s'#13'Die empfangene Datei liegt noch unter:'#13'%s';
   SFileNotSaved = 'Empfangene Datei NICHT gespeichert.';
   SErrorCreatingFolder = 'Empfangene Datei NICHT gespeichert.'#13'Empfangs-Ordner konnte nicht angelegt werden:'#13'%s';
 
@@ -181,7 +181,9 @@ begin
         if (MoveFileUlf (Q, S, true)) then begin
           ChannelPrompt (Format (SFileSaved, [S]), dt_pgp);
         end else begin
-          ChannelPrompt (Format (SErrorSavingFile, [S]), dt_pgp);
+          // Name the kept file: otherwise it stays unnoticed under a hash name in
+          // the folder for incomplete files.
+          ChannelPrompt (Format (SErrorSavingFile, [S, Q]), dt_pgp);
         end;
       end else begin
         ChannelPrompt (SFileNotSaved, dt_pgp);

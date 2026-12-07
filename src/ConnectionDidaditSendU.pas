@@ -26,7 +26,7 @@ uses
 
 type
 
-  TState = (state_unknown, state_ok, state_start, state_data, state_req);
+  TState = (state_unknown, state_ok, state_start, state_data, state_req, state_end);
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -137,6 +137,11 @@ begin
   Stream.Position := 0;
   SetLength (S, 65536);
   while (true) do begin
+    // On disconnect stop at once: the EventLoop then ends the module.
+    if (StopRequested) then begin
+      DebOut (self, MethodName, 'Verbindungsende: MD5-Berechnung abgebrochen.');
+      exit;
+    end;
     N := Stream.Read (S[1], 65536);
     if (N <= 0) then break;
     MD5UpdateBuffer (MD5Context, PChar(S), N);
@@ -215,11 +220,13 @@ begin
 
   DebOut (self, MethodName, 'begin...');
 
-  while (not PacketConnection.ReceiveQueue.isEmpty) do begin
+  // After an end or abort, do not evaluate any further blocks (a late #OK# or
+  // START must not enable sending again).
+  while (State <> state_end) and (not PacketConnection.ReceiveQueue.isEmpty) do begin
 
     Receivebuffer := Receivebuffer + PacketConnection.ReceiveQueue.dequeue;
 
-    while (true) do begin
+    while (State <> state_end) do begin
 
       case State of
 
@@ -292,6 +299,10 @@ begin
                     end;
                     State := state_data;
                     UseEvent[e_sendingpossible] := true;
+                  end else if (State = state_data) then begin
+                    // The receiver repeats START when it gets INFO twice (an INFO repeated by
+                    // another implementation): the transfer is already running
+                    DebOut (self, MethodName, 'Empfange START: wiederholt, ignoriert.');
                   end else begin
                     DebOut (self, MethodName, 'Empfange START: Falscher Zustand.');
                     SendError (100, ['START']);
@@ -492,6 +503,15 @@ begin
     SetLength (S, L);
     Stream.Position := O;
     N := Stream.Read (S[1], L);
+    // Short only at the end of the file. Otherwise a read error (e.g. network
+    // drive gone): a FIN would make the receiver request the gap again and
+    // again (REQ/FIN ping-pong over the air).
+    if (N < L) and (Int64 (O) + N < Stream.Size) then begin
+      DebOut (self, MethodName, 'Lesefehler bei Offset %d: Abbruch.', [O]);
+      SendBlock (DIDADIT_BLOCK_ABORT, '');
+      AbortTransfer;
+      exit;
+    end;
     if (not IsReq) then Offset := Stream.Position;
     if (N <> L) then SetLength (S, N);
   end;
@@ -583,12 +603,16 @@ begin
     FileSender := nil;
   end;
 
-  while (true) do begin
-    Req := ReqQueue.dequeue;
-    if (Req = nil) then break;
-    Dispose (Req);
+  // nil if Init failed before creating it
+  if (assigned (ReqQueue)) then begin
+    while (true) do begin
+      Req := ReqQueue.dequeue;
+      if (Req = nil) then break;
+      Dispose (Req);
+    end;
+    ReqQueue.free;
+    ReqQueue := nil;
   end;
-  ReqQueue.free;
 
   inherited;
 
@@ -600,6 +624,7 @@ const
   MethodName = 'AbortTransfer';
 begin
   DebOut (self, MethodName, 'begin...');
+  State := state_end;
   UseEvent[e_receivedata] := false;
   inherited;
   DebOut (self, MethodName, 'end.');
@@ -611,6 +636,7 @@ const
   MethodName = 'Finish';
 begin
   DebOut (self, MethodName, 'begin...');
+  State := state_end;
   UseEvent[e_receivedata] := false;
   inherited;
   DebOut (self, MethodName, 'end.');

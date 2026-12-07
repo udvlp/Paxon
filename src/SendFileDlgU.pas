@@ -819,7 +819,7 @@ end;
 
 procedure   TSendFileDlg.PartSizeMemoChange (Sender: TObject);
 var
-  I, N, M, J, K, Q: Integer;
+  I, N, M, J: Integer;
   LI: TListItem;
 begin
   N := StrToIntDef (PartSizeMemo.Text, -1);
@@ -830,12 +830,11 @@ begin
         J := N * 1024;
         M := (FileEntries[I].SizeValue - 1) div J + 1;
         FileEntries[I].Quantity := M;
-        if (not FileEntries[I].AllParts) then begin
-          K := Length (FileEntries[I].PartItems);
-          SetLength (FileEntries[I].PartItems, M);
-          if (M > K) then begin
-            for Q := K to M - 1 do FileEntries[I].PartItems[Q] := false;
-          end;
+        // A selection of parts belongs to the part size it was made with: with another
+        // number of parts the same index stands for other bytes. Send all parts then.
+        if (not FileEntries[I].AllParts) and (Length (FileEntries[I].PartItems) <> M) then begin
+          FileEntries[I].AllParts := true;
+          SetLength (FileEntries[I].PartItems, 0);
         end;
         assert (LI.SubItems.Count >= 1);
         LI.SubItems[1] := Format ('%d', [FileEntries[I].Quantity]);
@@ -1157,6 +1156,8 @@ resourcestring
   SNoPGPKeyTitle = 'PGP';
   SFileOpenError = 'Datei konnte nicht geöffnet werden. Noch einmal versuchen?';
   SFileOpenErrorTitle = 'Fehler';
+  SFileTooLarge = 'Die Datei "%s" ist größer als 2 GB und kann nicht gesendet werden.';
+  SFileTooManyParts = 'Die Datei "%s" ergäbe mehr als 65535 Teile. Bitte größere Teile wählen.';
 
 const
   MethodName = 'ButtonDoneClick';
@@ -1231,8 +1232,24 @@ begin
           S := FileEntries[N].Name;
 
           // Sizes beyond MaxInt cannot be announced (AutoBIN, DIDADIT, BinSplit header).
+          // The file stays in the list and the dialog open.
           if (GetFileSize64 (S) > MaxInt) then begin
             DebOut (self, MethodName, 'Datei zu groß, nicht gesendet: ' + S);
+            Failed := true;
+            with TDlgMessage.create (self) do begin
+              Run (SFileOpenErrorTitle, Format (SFileTooLarge, [ExtractFileName (S)]), [mbOk]);
+              Release;
+            end;
+            continue;
+          end;
+
+          // A receiver accepts at most $FFFF parts (BinSplitPartU)
+          if (PartsCheckbox.Enabled) and (PartsCheckbox.Checked) and (FileEntries[N].Quantity > $FFFF) then begin
+            Failed := true;
+            with TDlgMessage.create (self) do begin
+              Run (SFileOpenErrorTitle, Format (SFileTooManyParts, [ExtractFileName (S)]), [mbOk]);
+              Release;
+            end;
             continue;
           end;
 

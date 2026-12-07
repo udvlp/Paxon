@@ -219,6 +219,12 @@ begin
 
   PartsCount := (FileByteSize - 1) div PartSizeBytes + 1;
 
+  // A receiver accepts at most $FFFF parts (BinSplitPartU); the dialog refuses more
+  if (PartsCount > $FFFF) then begin
+    DebOut (self, MethodName, 'Zu viele Teile, nicht gesendet: %d', [PartsCount]);
+    exit;
+  end;
+
   // Die Teileauswahl im Dialog gilt nur für die Teilezahl, mit der sie
   // getroffen wurde. Passt sie nicht mehr (Teilgröße geändert, Datei
   // gewachsen), alle Teile senden, statt hinter der Auswahl zu lesen.

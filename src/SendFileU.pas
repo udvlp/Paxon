@@ -440,9 +440,13 @@ end;
 
 
 procedure   TSendFile.TransferEnd;
+var
+  C: IConnection;
 begin
 
-  FPacketConnection.Status.EffectiveBaudrate := 0;
+  // nil after release (connection released while the transfer module still runs)
+  C := FPacketConnection;
+  if (assigned (C)) and (assigned (C.Status)) then C.Status.EffectiveBaudrate := 0;
 
   KillTimer (TimerWindow, 0);
   DestroyTimerWindow;

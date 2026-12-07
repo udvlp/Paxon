@@ -29,6 +29,9 @@ type
   TConnectionAutobinSend = class (TConnectionAbstract)
   private
     WaitforOk: Boolean;
+    ReceiverActive: Boolean;      // header sent, receiver has not refused or aborted
+    FileLen: Integer;             // length announced in the header
+    BytesSent: Integer;
     Stream: TStream;
     FileSender: ISendFile;
     Receivebuffer: String;
@@ -95,6 +98,8 @@ begin
   WaitForOK := true;
 
   L := Stream.Size;
+  FileLen := L;
+  BytesSent := 0;
 
   FileSender.Absolute := L;
   FileSender.TransferBegin;
@@ -104,6 +109,11 @@ begin
   Stream.Position := 0;
   SetLength (S, BlockLen);
   while true do begin
+    // On disconnect stop at once: the EventLoop then ends the module.
+    if (StopRequested) then begin
+      DebOut (self, MethodName, 'Verbindungsende: CRC-Berechnung abgebrochen.');
+      exit;
+    end;
     N := Stream.Read (S[1], BlockLen);
     if (N <= 0) then break;
     CalcCRC16OfStringLen (S, N, MyCRC);
@@ -149,6 +159,7 @@ begin
 
   PacketConnection.DeviceQueue.enqueue (S);
   PacketConnection.ChannelSendText (S);
+  ReceiverActive := true;
 
   Sounds.PlayEvent (se_transfer_start, PacketConnection);
 
@@ -178,6 +189,7 @@ begin
 
       if (WaitForOk) then begin
         if (copy (S, 1, 4) = '#NO#') or (copy (S, 1, 7) = '#ABORT#') then begin
+          ReceiverActive := false;
           AbortTransfer;
           break;
         end else if (copy (S, 1, 4) = '#OK#') then begin
@@ -186,6 +198,7 @@ begin
         end;
       end else begin
         if (copy (S, 1, 7) = '#ABORT#') then begin
+          ReceiverActive := false;
           AbortTransfer;
           break;
         end;
@@ -220,20 +233,38 @@ end;
 
 
 procedure   TConnectionAutobinSend.SendingPossible;
+const
+  MethodName = 'SendingPossible';
 var
   S: string;
   N, I: Integer;
 begin
+  if (BytesSent >= FileLen) then begin
+    // Only now, with the last blocks gone (SendingPossible comes with an empty device
+    // queue): until then an #ABORT# of the receiver still counts as an abort
+    Finish;
+    exit;
+  end;
   for I := 1 to 5 do begin
-    SetLength (S, PackLen);
-    N := Stream.Read (S[1], PackLen);
-    SetLength (S, N);
+    // Not more than announced: further bytes would reach the receiver as text.
+    N := FileLen - BytesSent;
+    if (N > PackLen) then N := PackLen;
     if (N <= 0) then break;
+    SetLength (S, N);
+    N := Stream.Read (S[1], N);
+    if (N <= 0) then break;
+    SetLength (S, N);
+    Inc (BytesSent, N);
     FileSender.Transfer (N);
     FileSender.Progress := FileSender.Progress + N;
     PacketConnection.DeviceQueue.enqueue (S);
   end;
-  if N <= 0 then Finish;
+  if (BytesSent < FileLen) and (N <= 0) then begin
+    // Read error (e.g. network drive gone; THandleStream.Read then returns 0) or
+    // file shortened: not "ok", and the receiver must not wait for the rest.
+    DebOut (self, MethodName, 'Lesefehler bei %d von %d Bytes: Abbruch.', [BytesSent, FileLen]);
+    AbortTransfer;
+  end;
 end;
 
 
@@ -257,9 +288,11 @@ begin
 
   if (assigned (PacketConnection)) then begin
 
-    if (Why = e_cancel) then begin
+    if (Why in [e_cancel, e_abort]) then begin
 
-      PacketConnection.DeviceQueue.enqueue ('#ABORT#'#13);
+      // Also on an own abort (read error, exception): the receiver would otherwise
+      // wait for the rest and take the following text for file data.
+      if (ReceiverActive) then PacketConnection.DeviceQueue.enqueue ('#ABORT#'#13);
 
     end else if (Why = e_finish) then begin
 

@@ -35,6 +35,7 @@ type
   TConnectionAutobinReceive = class (TConnectionAbstract)
   private
     Abort: Boolean;
+    SenderActive: Boolean;        // sender got #OK# and has not aborted itself
     CRC: Boolean;
     MyCRC, OtherCRC: Word;
     FileLen, BytesRemaining: Integer;
@@ -212,6 +213,7 @@ begin
     Sounds.PlayEvent (se_transfer_start, PacketConnection);
 
     PacketConnection.SendTextData ('#OK#'#13, true);
+    SenderActive := true;
 
     FileSender.SourceFilename := (FileSender.Stream as TFileStreamUlf).FileName;
     FileSender.TransferProtocol := prot_Autobin;
@@ -251,6 +253,7 @@ begin
     PacketConnection.ReceiveQueue.dequeue;
     if (S = '#ABORT#'#13) then begin
       Abort := true;
+      SenderActive := false;
     end else begin
       if (assigned (PacketConnection.ChannelRef)) then PacketConnection.ChannelReceiveText (copy (S, 5, MaxInt));
     end;
@@ -313,9 +316,12 @@ begin
 
   if (assigned (PacketConnection)) then begin
 
-    if (Why = e_cancel) then begin
+    if (Why in [e_cancel, e_abort]) then begin
 
-      PacketConnection.DeviceQueue.enqueue ('#ABORT#'#13);
+      // Also on an own abort (write error, exception): otherwise the sender sends
+      // the rest of the file, which arrives as text (a #BIN# line even starts a
+      // new reception).
+      if (SenderActive) then PacketConnection.DeviceQueue.enqueue ('#ABORT#'#13);
 
     end else if (Why = e_finish) then begin
 
@@ -364,24 +370,27 @@ begin
 
   end;
 
-  FileSender.TransferEnd;
+  // FileSender is missing if Init failed early.
+  if (assigned (FileSender)) then begin
 
-  if (FileSender.Stream is TFileStreamUlf) then begin
-    (FileSender.Stream as TFileStreamUlf).Close;
-    if (Why <> e_finish) or (Abort) then begin
-      // Recycle wirft, wenn der Papierkorb die Datei nicht nimmt (z. B. gesperrt).
-      // Das darf das Aufräumen unten nicht überspringen.
-      try
-        (FileSender.Stream as TFileStreamUlf).Recycle;
-      except
-        on E: Exception do DebOut (self, MethodName, 'Recycle: ' + E.Message);
+    FileSender.TransferEnd;
+
+    if (FileSender.Stream is TFileStreamUlf) then begin
+      (FileSender.Stream as TFileStreamUlf).Close;
+      if (Why <> e_finish) or (Abort) then begin
+        // Recycle wirft, wenn der Papierkorb die Datei nicht nimmt (z. B. gesperrt).
+        // Das darf das Aufräumen unten nicht überspringen.
+        try
+          (FileSender.Stream as TFileStreamUlf).Recycle;
+        except
+          on E: Exception do DebOut (self, MethodName, 'Recycle: ' + E.Message);
+        end;
       end;
     end;
-  end;
 
-  if (assigned (FileSender)) then begin
     FileSender.release;
     FileSender := nil;
+
   end;
 
   inherited;

@@ -49,6 +49,7 @@ type
     FCanCancel: Boolean;
     FinishEvent: TEvent;
     FWhyFinished: TWhyTerminated;
+    FFinishing: Integer;
     FTerminatedCalled: Boolean;
     UsedEventsSet: TEventSet;
     UsedEventHandleCount: Cardinal;
@@ -58,6 +59,7 @@ type
 
     function    GetUseEvent (aEvent: TUserEventEnum): Boolean;
     procedure   SetUseEvent (aEvent: TUserEventEnum; Use: Boolean);
+    procedure   SetFinished (Why: TWhyTerminated);
 
     procedure   EventLoop; virtual;
 
@@ -74,6 +76,7 @@ type
     procedure   SendFile; virtual;
     procedure   Terminated (Why: TWhyTerminated); virtual;
     procedure   AbortTransfer; virtual;
+    function    StopRequested: Boolean;
     property    UseEvent [aEvent: TUserEventEnum]: Boolean read GetUseEvent write SetUseEvent;
 
     function    GetCanCancel: Boolean; virtual;
@@ -132,7 +135,20 @@ begin
 
   inherited;
 
-  Init;
+  try
+    Init;
+  except
+    // Clean up a half-started module like an abort (close the file, release the
+    // FileSender that Init may already have registered with the connection).
+    if (not FTerminatedCalled) then begin
+      FTerminatedCalled := true;
+      try
+        Terminated (e_abort);
+      except
+      end;
+    end;
+    raise;
+  end;
 
 end;
 
@@ -193,8 +209,8 @@ begin
     ConnectionModule := VClass.Create (self, aConnectionObj);
   except
     // A module that fails to start (Init) only ends this transfer, like an exception
-    // in its EventLoop: the half-built module has already unregistered itself
-    // (BeforeDestruction -> Release), so register this module again.
+    // in its EventLoop: the half-built module has cleaned up (AfterConstruction ->
+    // Terminated) and may have unregistered itself, so register this module again.
     on E: Exception do begin
       ShowUnhandledException (E, ClassName, MethodName + ' (' + VClass.ClassName + ')');
       aConnectionObj.ConnectionModule := self;
@@ -273,6 +289,16 @@ var
   D: DWord;
   Msg: TMsg;
 
+  procedure EndAfterWaitError;
+  begin
+    // Clean up like an abort: otherwise the file stays open and
+    // PacketConnection.FileSender stays set and blocks the next transfer.
+    if (not FTerminatedCalled) then begin
+      FTerminatedCalled := true;
+      Terminated (e_abort);
+    end;
+  end;
+
 begin
 
   DebOut (self, MethodName, 'begin...');
@@ -321,21 +347,25 @@ begin
 
           WAIT_ABANDONED_0..WAIT_ABANDONED_0+6: begin
             DebOut (self, MethodName, 'Error: WAIT_ABANDONED');
+            EndAfterWaitError;
             break;
           end;
 
           WAIT_TIMEOUT: begin
             DebOut (self, MethodName, 'Error: WAIT_TIMEOUT');
+            EndAfterWaitError;
             break;
           end;
 
           WAIT_FAILED: begin
             DebOut (self, MethodName, 'Error: WAIT_FAILED, ' + GetLastErrorText);
+            EndAfterWaitError;
             break;
           end;
 
           else begin
             DebOut (self, MethodName, 'Error: Unbekannter Rückgabewert.');
+            EndAfterWaitError;
             break;
           end;
 
@@ -368,26 +398,43 @@ begin
 end;
 
 
+procedure   TConnectionAbstract.SetFinished (Why: TWhyTerminated);
+begin
+  // The first reason counts: "Abbrechen" clicked in the main thread at the moment
+  // of the end, or a late block after an abort, must not change it.
+  if (InterlockedExchange (FFinishing, 1) = 0) then begin
+    FWhyFinished := Why;
+    FinishEvent.SetEvent;
+  end;
+end;
+
+
 procedure   TConnectionAbstract.Finish;
 begin
-  FWhyFinished := e_finish;
-  FinishEvent.SetEvent;
+  SetFinished (e_finish);
 end;
 
 
 procedure   TConnectionAbstract.AbortTransfer;
 begin
-  FWhyFinished := e_abort;
-  FinishEvent.SetEvent;
+  SetFinished (e_abort);
 end;
 
 
 procedure   TConnectionAbstract.CancelTransfer;
 begin
   if (FCanCancel) then begin
-    FWhyFinished := e_cancel;
-    FinishEvent.SetEvent;
+    SetFinished (e_cancel);
   end;
+end;
+
+
+function    TConnectionAbstract.StopRequested: Boolean;
+begin
+  // Connection thread is to end (disconnect): long work in Init (checksum of a
+  // large file) stops early, because StopThread waits only a few seconds for the
+  // thread. The events stay set; the EventLoop then ends the module.
+  result := (Windows.WaitForMultipleObjects (2, PWOHandleArray (@UsedEventHandles[1]), false, 0) < WAIT_OBJECT_0 + 2);
 end;
 
 
