@@ -553,6 +553,170 @@ begin
 end;
 
 
+// A UI frame with poll on a link in information transfer: the answer is RR or RNR with final,
+// not DM (which would end the link at the other station).
+procedure   UiPoll;
+var
+  P: TAx25Params;
+  Info: TAx25LinkInfo;
+begin
+  WriteLn ('UI frame with poll on a connected link');
+  Setup (0, 0, TestParams);
+  A.Engine.Connect (A.Call, B.Call, A.Handle);
+  while (Now < 2000) do Step;
+  Check (A.Connected = 1, 'connected');
+  P := TestParams;
+  P.UIPoll := true;
+  A.Engine.SetParams (P);
+  Check (A.Engine.SendUI (A.Call, B.Call, 'beacon'), 'UI frame sent');
+  while (Now < 4000) do Step;
+  Check ((not A.Disconnected) and (not B.Disconnected), 'link still up');
+  Check (A.Engine.LinkInfo (A.Handle, Info) and (Info.State = ST_IXFER), 'A in information transfer');
+  A.ToSend := 'after';
+  A.SendPos := 1;
+  while (Now < 6000) do Step;
+  Check (B.Received = 'after', 'data arrives');
+end;
+
+
+// B restarts and connects A again while A holds data: what A had received goes to A's host
+// before the reset, what A had not got acknowledged belongs to the old connection and is not
+// sent on the new one. A's own busy ends after the reset.
+procedure   ResetLists;
+var
+  H: Integer;
+  Info: TAx25LinkInfo;
+begin
+  WriteLn ('Link reset drops the data of the old connection');
+  Setup (0, 0, TestParams);
+  A.Engine.Connect (A.Call, B.Call, A.Handle);
+  while (Now < 2000) do Step;
+  A.ToSend := 'first';
+  A.SendPos := 1;
+  B.ToSend := 'reply';
+  B.SendPos := 1;
+  while (Now < 5000) do Step;
+  Check ((B.Received = 'first') and (A.Received = 'reply'), 'data arrives');
+  // A's host takes nothing: B's next data waits in A's layer 2, A reports busy
+  A.Room := 0;
+  B.ToSend := 'pending';
+  B.SendPos := 1;
+  while (Now < 7000) do Step;
+  Check (A.Received = 'reply', 'A holds received data');
+  // A's next data gets lost
+  LossAB := 100;
+  A.ToSend := 'stale';
+  A.SendPos := 1;
+  while (Now < 7500) do Step;
+  Check (A.Engine.LinkInfo (A.Handle, Info) and (Info.Unack = 1), 'A has unacknowledged data');
+  LossAB := 0;
+  NewEngine (B);
+  B.Received := '';
+  B.Handle := 0;
+  B.Engine.Connect (B.Call, A.Call, H);
+  B.Handle := H;
+  while (Now < 8000) do Step;
+  Check (A.Resets = 1, 'A reports LINK RESET fm');
+  Check (A.Received = 'replypending', 'received data went to A''s host at the reset');
+  A.Room := 1000;
+  B.ToSend := 'after';
+  B.SendPos := 1;
+  while (Now < 12000) do Step;
+  Check (B.Received = '', 'old unacknowledged data not sent after the reset');
+  Check (A.Received = 'replypendingafter', 'data after the reset arrives');
+  Check (A.Engine.LinkInfo (A.Handle, Info) and (Info.State = ST_IXFER) and (Info.Unack = 0), 'A in information transfer');
+end;
+
+
+// A link exported with an empty received I frame is imported again
+procedure   ImportEmpty;
+var
+  V: TStringList;
+begin
+  WriteLn ('Import of a link with an empty I frame');
+  Setup (0, 0, TestParams);
+  A.Engine.Connect (A.Call, B.Call, A.Handle);
+  while (Now < 2000) do Step;
+  A.ToSend := 'before';
+  A.SendPos := 1;
+  while (Now < 4000) do Step;
+  V := TStringList.Create;
+  try
+    Check (A.Engine.ExportLink (A.Handle, V), 'link exported');
+    NewEngine (A);
+    V.Add ('R=4');
+    Check (not A.Engine.ImportLink (A.Handle, V), 'invalid hex refused');
+    V.Delete (V.Count - 1);
+    // as ExportLink writes an empty received I frame
+    V.Add ('R=');
+    Check (A.Engine.ImportLink (A.Handle, V), 'link imported');
+  finally
+    V.Free;
+  end;
+  A.ToSend := 'after';
+  A.SendPos := 1;
+  while (Now < 8000) do Step;
+  Check ((not A.Disconnected) and (not B.Disconnected), 'link still up');
+  Check (B.Received = 'beforeafter', 'data after the import arrives');
+end;
+
+
+// An I frame from A to B, put into B's engine directly
+procedure   InputI (NS: Integer; aPid: Byte; const aInfo: String);
+var
+  F: TAx25Frame;
+begin
+  FillChar (F, SizeOf (F), 0);
+  StrToId (A.Call, F.Src);
+  StrToId (B.Call, F.Dest);
+  F.Kind := AX_I;
+  F.Ctl := NS shl 1;
+  F.Cmd := true;
+  F.V2 := true;
+  F.Pid := aPid;
+  F.Info := aInfo;
+  B.Engine.Input (EncodeFrame (F));
+  B.Engine.SetHostRoom (B.Handle, 1000);
+  B.Engine.Process;
+  HandleEvents (B);
+end;
+
+
+// The frame collector with I frames of another PID (NET/ROM, $CF): V(R) moves past the
+// collected frames in any case, only text reaches the host.
+procedure   Collector;
+var
+  F: TAx25Frame;
+begin
+  WriteLn ('Frame collector with another PID');
+  Setup (0, 0, TestParams);
+  FillChar (F, SizeOf (F), 0);
+  StrToId (A.Call, F.Src);
+  StrToId (B.Call, F.Dest);
+  F.Kind := AX_SABM;
+  F.Ctl := $3F;
+  F.Cmd := true;
+  F.V2 := true;
+  F.PF := true;
+  B.Engine.Input (EncodeFrame (F));
+  HandleEvents (B);
+  Check (B.Connected = 1, 'B connected');
+  InputI (0, $F0, 'a');
+  // 1 is lost, 2 goes into the collector; 1 comes again with another PID
+  InputI (2, $F0, 'c');
+  InputI (1, $CF, 'b');
+  // A repeats 2 (it has not seen an acknowledgement yet): out of sequence now
+  InputI (2, $F0, 'c');
+  InputI (3, $F0, 'd');
+  Check (B.Received = 'acd', 'collected frame taken over once (' + B.Received + ')');
+  // 4 is lost, 5 (another PID) goes into the collector, 4 comes again
+  InputI (5, $CF, 'x');
+  InputI (4, $F0, 'e');
+  InputI (6, $F0, 'f');
+  Check (B.Received = 'acdef', 'collected frame of another PID not passed on (' + B.Received + ')');
+end;
+
+
 procedure   Frames;
 var
   F, G: TAx25Frame;
@@ -728,6 +892,10 @@ begin
     Reconnect;
     RoundTrip;
     Restart;
+    UiPoll;
+    ResetLists;
+    ImportEmpty;
+    Collector;
     Udp;
   finally
     A.Free;

@@ -213,6 +213,7 @@ type
     procedure   ClrRtt (L: TAx25Link);
     procedure   ResLnk (L: TAx25Link);
     procedure   ClrLnk (L: TAx25Link);
+    procedure   ResetData (L: TAx25Link);
     procedure   MClrLk (L: TAx25Link);
     procedure   Disc (L: TAx25Link);
     procedure   SendS (L: TAx25Link; aType: Byte; aCommand: Boolean);
@@ -363,7 +364,7 @@ const
   stbl14S: TStRow = (0, 1, 2, 3, 8, 14, 8, 9, 8, 9, 9, 8, 9, 15, 14, 15);
   // SABM
   stbl08A: TActRow = (aUA, aUA, aUA, aUA, aUA, aUA, aUA, aUA, aUA, aUA, aUA, aUA, aUA, aUA, aUA, aUA);
-  stbl08S: TStRow = (4, 4, 4, 0, 4, 4, 4, 7, 4, 7, 7, 4, 7, 7, 4, 4);
+  stbl08S: TStRow = (4, 4, 4, 0, 4, 4, 4, 7, 4, 7, 7, 4, 7, 7, 4, 7);
   // DISC
   stbl09A: TActRow = (aDM, aDM, aUA, aUA, aUA, aUA, aUA, aUA, aUA, aUA, aUA, aUA, aUA, aUA, aUA, aUA);
   AllZero: TStRow = (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -383,7 +384,7 @@ const
   // T1 expired
   stbl23A: TActRow = (aNull, aSABM, aFRMR, aDISC, aIPoll, aIPoll, aIPoll, aRNRc, aRRc, aRNRc, aRNRc, aRRc, aRNRc, aRNRc,
                       aRRc, aRNRc);
-  stbl23S: TStRow = (0, 1, 2, 3, 6, 6, 6, 10, 11, 12, 10, 11, 12, 10, 11, 10);
+  stbl23S: TStRow = (0, 1, 2, 3, 6, 6, 6, 10, 11, 12, 10, 11, 12, 10, 11, 12);
   // T3 expired
   stbl24A: TActRow = (aNull, aSABM, aFRMR, aDISC, aRRc, aRRc, aNull, aRNRc, aRRc, aRNRc, aNull, aNull, aNull, aRNRc, aRRc,
                       aRNRc);
@@ -1038,6 +1039,22 @@ begin
 end;
 
 
+// Link reset (SABM or UA on a connected link): the host ends the connection and starts a
+// new one (ae_linkreset). What has been received still goes to the old connection; what waits
+// to be sent belongs to it as well and is dropped, as the I frame queue in AX.25 2.2. Own busy
+// remains, so that it fits the state the state table sets; Process ends it.
+procedure   TAx25Engine.ResetData (L: TAx25Link);
+var
+  Busy: Integer;
+begin
+  Deliver (L, true);
+  Busy := L.Flags and LF_BUSY;
+  ResLnk (L);
+  L.Flags := L.Flags or Busy;
+  L.SendList.Clear;
+end;
+
+
 procedure   TAx25Engine.MClrLk (L: TAx25Link);
 begin
   EventReason (L, ar_normal);
@@ -1390,7 +1407,8 @@ end;
 
 procedure   TAx25Engine.Receive (L: TAx25Link);
 var
-  St, I: Integer;
+  St, I, N: Integer;
+  Keep: Boolean;
 begin
   if (L.T3 <> 0) then SetT3 (L);
   St := L.State;
@@ -1398,7 +1416,11 @@ begin
   case FRx.Kind of
 
     AX_UI: begin
-      if (FRx.PF) and (FRx.Cmd) then SendReplyU (L, CTL_DM);
+      // a poll on a link in information transfer gets RR or RNR with final; a DM would end
+      // the link at the other station
+      if (FRx.PF) and (FRx.Cmd) then begin
+        if (St >= ST_IXFER) then DoAction (L, PollActs[St]) else SendReplyU (L, CTL_DM);
+      end;
     end;
 
     AX_I: begin
@@ -1407,20 +1429,27 @@ begin
         if (I <> 0) then begin
           if (Length (FRx.Info) <= AxMaxInfo) then begin
             if (I = 1) then begin
-              if (St >= ST_IXFER) and ((L.Flags and LF_DSLE) = 0) and (FRx.Pid = PID_TEXT) then begin
+              Keep := (St >= ST_IXFER) and ((L.Flags and LF_DSLE) = 0);
+              if (Keep) and (FRx.Pid = PID_TEXT) then begin
                 L.RcvdList.Add (FRx.Info);
                 L.Flags := L.Flags or LF_FIRCVD;
-                if (L.Colled > 0) then begin
-                  L.RcvdList.AddStrings (L.CollList);
-                  L.CollList.Clear;
-                  L.Colled := 0;
-                  L.VR := L.LastVR;
-                end else begin
-                  L.XpctVR := 8;
+              end;
+              // IsNxtI has counted the collected frames as received: V(R) moves past them
+              // whatever their PID, only text goes to the host
+              if (L.Colled > 0) then begin
+                if (Keep) then begin
+                  for N := 0 to L.CollList.Count - 1 do begin
+                    if (Integer (L.CollList.Objects[N]) = PID_TEXT) then L.RcvdList.Add (L.CollList[N]);
+                  end;
                 end;
+                L.CollList.Clear;
+                L.Colled := 0;
+                L.VR := L.LastVR;
+              end else if (Keep) and (FRx.Pid = PID_TEXT) then begin
+                L.XpctVR := 8;
               end;
             end else begin
-              L.CollList.Add (FRx.Info);
+              L.CollList.AddObject (FRx.Info, TObject (FRx.Pid));
               exit;
             end;
             if (FRx.PF) then Stma (L, PollActs, stbl00S) else Stma (L, stbl01A, stbl00S);
@@ -1522,7 +1551,7 @@ begin
         end;
         else begin
           if ((L.Flags and LF_FIRCVD) <> 0) then begin
-            ResLnk (L);
+            ResetData (L);
             ReversePath (FRx.Via, L.Via);
             NewEvent (ae_linkreset, L).Remote := true;
           end;
@@ -1555,7 +1584,7 @@ begin
           MClrLk (L);
         end;
       end else begin
-        ResLnk (L);
+        ResetData (L);
         NewEvent (ae_linkreset, L).Remote := false;
       end;
       Stma (L, stbl16A, stbl16S);
@@ -1844,7 +1873,8 @@ begin
     for N := 0 to aValues.Count - 1 do begin
       S := aValues.Names[N];
       if (S = 'S') or (S = 'R') then begin
-        if (not UnHexStr (Copy (aValues[N], 3, MaxInt), T)) or (T = '') then exit;
+        // an I frame without data is valid (and lands in RcvdList as well)
+        if (not UnHexStr (Copy (aValues[N], 3, MaxInt), T)) then exit;
         if (S = 'S') then L.SendList.Add (T) else L.RcvdList.Add (T);
       end;
     end;

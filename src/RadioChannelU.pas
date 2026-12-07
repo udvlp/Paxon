@@ -124,11 +124,11 @@ begin
   DebOut (self, MethodName, 'begin...');
   if (assigned (FOwnerDevice)) then begin
     S := aText;
+    result := true;
     while (Length (S) > 0) do begin
-      FOwnerDevice.SendUI (self, aDestination, aMyCall, Copy (S, 1, 256));
+      if (not FOwnerDevice.SendUI (self, aDestination, aMyCall, Copy (S, 1, 256))) then result := false;
       Delete (S, 1, 256);
     end;
-    result := true;
   end else begin
     result := false;
   end;

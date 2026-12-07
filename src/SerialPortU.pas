@@ -251,9 +251,13 @@ end;
 
 
 procedure   TSerialPort.Close;
+var
+  N: DWord;
 begin
   if (FHandle <> INVALID_HANDLE_VALUE) then begin
     CancelIo (FHandle);
+    // the cancelled read may still write into FReadOv and FReadBuf until it has ended
+    if (FReadPending) then GetOverlappedResult (FHandle, FReadOv, N, true);
     CloseHandle (FHandle);
     FHandle := INVALID_HANDLE_VALUE;
   end;

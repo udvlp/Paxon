@@ -185,6 +185,7 @@ const
   SixLedTx = #$70;
   SixResyncTimeout = 5000;      // without TNC: send the resync byte again after
   SixSyncTimeout = 1500;        // in step: resync when no priority byte came for
+  SixMaxQueue = 8192;           // coded bytes waiting for the channel at most (half duplex)
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -628,13 +629,15 @@ end;
 function    TKissDevice.Encode (aCommand: Integer; const aData: String): String;
 var
   N, L: Integer;
+  S: String;
 begin
-  SetLength (Result, 2 * Length (aData) + 3);
+  // the type byte is escaped as well: KISS port 12 gives FEND
+  S := Chr (((FRun.KissPort shl 4) or aCommand) and $FF) + aData;
+  SetLength (Result, 2 * Length (S) + 2);
   Result[1] := KissFend;
-  Result[2] := Chr (((FRun.KissPort shl 4) or aCommand) and $FF);
-  L := 2;
-  for N := 1 to Length (aData) do begin
-    case aData[N] of
+  L := 1;
+  for N := 1 to Length (S) do begin
+    case S[N] of
       KissFend: begin
         Result[L + 1] := KissFesc;
         Result[L + 2] := KissTfend;
@@ -646,7 +649,7 @@ begin
         Inc (L, 2);
       end;
       else begin
-        Result[L + 1] := aData[N];
+        Result[L + 1] := S[N];
         Inc (L);
       end;
     end;
@@ -943,6 +946,13 @@ begin
   end else begin
     if (FQueue = '') then FNextTry := GetTickCount;
     FQueue := FQueue + S;
+    // While the channel is busy, T1 adds repetitions of frames already waiting: drop the
+    // oldest frames (each starts with the TX priority byte, which the coded data never has).
+    while (Length (FQueue) > SixMaxQueue) do begin
+      N := Pos (#$A0, Copy (FQueue, 2, MaxInt));
+      if (N = 0) then break;
+      Delete (FQueue, 1, N);
+    end;
   end;
 end;
 
@@ -964,7 +974,8 @@ begin
   // channel access: p-persistence while the TNC reports no DCD
   if (FQueue <> '') then begin
     if (Integer (aNow - FNextTry) >= 0) then begin
-      if ((FStatus1 and $08) = 0) and (Random (256) < FRun.Persistence) then begin
+      // p = (P + 1) / 256 as in KISS; P = 0 must still send
+      if ((FStatus1 and $08) = 0) and (Random (256) <= FRun.Persistence) then begin
         WritePort (SixLedTx + FQueue + SixLedIdle);
         FQueue := '';
       end else begin

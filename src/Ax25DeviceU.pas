@@ -635,6 +635,8 @@ var
 begin
   for N := 0 to aEvents.Count - 1 do begin
     E := TAx25Event (aEvents[N]);
+    // handled before an exception ended the last call (Run calls again at its end)
+    if (not assigned (E)) then continue;
     aEvents[N] := nil;
     try
 
@@ -753,7 +755,6 @@ begin
         FEngine.TakeOutbox (Outbox);
         FEngine.TakeEvents (Events);
         FEngine.SetParams (ParseAx25Params (Ax25ParamsText));
-        FRunning := true;
       finally
         FEngine.Unlock;
       end;
@@ -761,8 +762,16 @@ begin
       for N := 0 to Events.Count - 1 do TAx25Event (Events[N]).Free;
       Events.Clear;
 
-      // links kept at the last end of the program; their poll goes out in the first round
+      // links kept at the last end of the program; their poll goes out in the first round.
+      // Before FRunning: a connect from the main thread must not take a saved handle.
       ResumeLinks;
+
+      FEngine.Lock;
+      try
+        FRunning := true;
+      finally
+        FEngine.Unlock;
+      end;
 
       R := TRadioChannel.Create (self);
       R.Name := RadioName;
