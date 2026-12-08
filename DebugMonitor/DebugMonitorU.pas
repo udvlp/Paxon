@@ -66,7 +66,7 @@ begin
   Left := Screen.Width - Width;
   Top := 28;
   Caption := 'Paxon DebugMonitor';
-  H := FindWindow (nil, ApplicationName);
+  H := FindWindow ('TMainWindow', nil);
   if (H <> 0) then begin
     SendMessage (H, WM_DEBUGMONITOR, Handle, 0);
     Console.ClrScr;
@@ -79,7 +79,7 @@ procedure   TMainForm.FormDestroy (Sender: TObject);
 var
   H: THandle;
 begin
-  H := FindWindow (nil, ApplicationName);
+  H := FindWindow ('TMainWindow', nil);
   if (H <> 0) then PostMessage (H, WM_DEBUGMONITOR, 0, 0);
 end;
 

@@ -53,6 +53,7 @@ const
 var
   Version: String;
   VersionIsPrivate: Boolean;
+  WindowCaption: String;   // "Paxon 3.8.3034": title of the main window
   DesktopWindow: HWnd;
   ApplicationDataPath: String;
   IncompleteFilesPath: string;
@@ -171,6 +172,7 @@ var
 begin
 
   Version := '?.?.?';
+  WindowCaption := WindowCaptionName;
 
   VersionIsPrivate := true;
   GetMem (B, 4096);
@@ -182,6 +184,7 @@ begin
       if (VerQueryValue (B, '\', Pointer(P), Cardinal(L))) and (assigned (P)) then begin
         with PVSFixedFileInfo(P)^ do begin
           Version := Format ('%d.%d.%d', [dwFileVersionMS shr 16 and $FFFF, dwFileVersionMS and $FFFF, dwFileVersionLS and $FFFF]);
+          WindowCaption := Format ('%s %d.%d.%d', [WindowCaptionName, dwFileVersionMS shr 16 and $FFFF, dwFileVersionMS and $FFFF, dwFileVersionLS and $FFFF]);
           VersionIsPrivate := (dwFileFlags and VS_FF_PRIVATEBUILD) <> 0;
         end;
       end;

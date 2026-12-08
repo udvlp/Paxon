@@ -340,8 +340,8 @@ begin
   Application.HintShortPause :=   100;
   Application.HintHidePause  := 20000;
 
-  Caption := WindowCaptionName;
-  Forms.Application.Title := WindowCaptionName;
+  Caption := WindowCaption;
+  Forms.Application.Title := WindowCaption;
 
   Config := TConfig.create;
 
