@@ -25,7 +25,7 @@ uses
 
 const
   ApplicationName = 'Paxon';
-  WindowCaptionName = 'Paxon Terminal';
+  WindowCaptionName = 'Paxon';
 
   ConsoleFontName = 'Paxon';             // Paxon.ttf next to Paxon.exe, see SetConsoleFont
   ConsoleFontNameSmall = 'Paxon Small';  // for 75 %

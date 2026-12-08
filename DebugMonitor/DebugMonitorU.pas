@@ -25,7 +25,7 @@ uses
 
 
 const
-  ApplicationName = 'Paxon Terminal';
+  ApplicationName = 'Paxon';
   WM_DebugMonitor = wm_user + $4091;
 
 

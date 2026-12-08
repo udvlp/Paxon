@@ -113,7 +113,7 @@ begin
     AlreadyRunning := (FindWindow (InstanceWindowClassName, nil) <> 0);
   end;
   if (AlreadyRunning) then begin
-    H := FindWindow (nil, WindowCaptionName);
+    H := FindWindow ('TMainWindow', WindowCaptionName);
     if (H <> 0) then begin
       SetForegroundWindow (H);
       PostMessage (H, wm_activate_instance, 0, 0);
