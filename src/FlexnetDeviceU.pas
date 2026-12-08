@@ -206,7 +206,7 @@ begin
           L.Free;
         end;
       end else if (Status = gs_inactive) then begin
-        HeadingLabel.Caption := 'Inaktiv: Schließen Sie dieses Fenster mit OK und klicken Sie dann auf ''übernehmen'', um FlexNet zu aktivieren.';
+        HeadingLabel.Caption := 'Inaktiv: Schließe dieses Fenster mit OK und klicke dann auf ''übernehmen'', um FlexNet zu aktivieren.';
       end else begin
         HeadingLabel.Caption := StatusText;
       end;

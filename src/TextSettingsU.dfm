@@ -34,7 +34,7 @@ object TextSettings: TTextSettings
       Width = 365
       Height = 13
       Caption = 
-        'In der Stationendatenbank k'#246'nnen Sie rufzeichenabh'#228'ngige Texte e' +
+        'In der Stationendatenbank kannst du rufzeichenabh'#228'ngige Texte e' +
         'instellen.'
       Color = clInfoBk
       Font.Charset = DEFAULT_CHARSET

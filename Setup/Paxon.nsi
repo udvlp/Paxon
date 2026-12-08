@@ -361,7 +361,7 @@ Function .onInit
 	!insertmacro MUI_INSTALLOPTIONS_EXTRACT "install.ini"
 
 	!define MUI_LANGDLL_WINDOWTITLE "Paxon ${VersionMajor}.${VersionMinor}.${VersionBuild} Setup"
-	!define MUI_LANGDLL_INFO "Please select a language.$\r$\nBitte wählen Sie eine Sprache.$\r$\nSélectionnez la langue, s'il vous plait."
+	!define MUI_LANGDLL_INFO "Please select a language.$\r$\nBitte wähle eine Sprache.$\r$\nSélectionnez la langue, s'il vous plait."
 	!define MUI_LANGDLL_ALWAYSSHOW
 
 	!insertmacro MUI_LANGDLL_DISPLAY

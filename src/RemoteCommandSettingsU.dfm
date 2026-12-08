@@ -34,7 +34,7 @@ object RemoteCommandSettings: TRemoteCommandSettings
       Width = 351
       Height = 13
       Caption = 
-        'Treffen Sie rufzeichenabh'#228'ngige Einstellungen in der Stationenda' +
+        'Triff rufzeichenabh'#228'ngige Einstellungen in der Stationenda' +
         'tenbank.'
       Color = clInfoBk
       Font.Charset = DEFAULT_CHARSET

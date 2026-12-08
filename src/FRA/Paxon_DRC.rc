@@ -725,15 +725,15 @@ BEGIN
   SendFilePartsSelectionDlgU_SListItem "Partie %0:3.3d (.B%0:2.2x)"
 	/* ID:SendFileDlgU_SSendTitleOrig:"Senden - %s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   SendFileDlgU_SSendTitle "Envoyer - %s"
-	/* ID:SendFileDlgU_SNeedPGPOrig:"Um Nachrichten signieren zu können, benötigen Sie GnuPG (z. B. Gpg4win)."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+	/* ID:SendFileDlgU_SNeedPGPOrig:"Um Nachrichten signieren zu können, benötigst du GnuPG (z. B. Gpg4win)."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   SendFileDlgU_SNeedPGP "Il vous faut GnuPG (par ex. Gpg4win) pour signer les messages."
 	/* ID:SendFileDlgU_SReallyCancelTextInputOrig:"Texteingabe wirklich abbrechen?"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   SendFileDlgU_SReallyCancelTextInput "Cesser la saisie de texte?"
-	/* ID:SendFileDlgU_SDescTextOrig:"Senden Sie Text (*.txt) und 7Plus-Dateien (*.7pl, *.p01, ...) mit diesem Protokoll."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+	/* ID:SendFileDlgU_SDescTextOrig:"Sende Text (*.txt) und 7Plus-Dateien (*.7pl, *.p01, ...) mit diesem Protokoll."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   SendFileDlgU_SDescText "Envoyer des fichiers texte (*.TXT) et des fichiers 7plus (*.7pl, *.p01,...) avec ce protocole."
-	/* ID:SendFileDlgU_SDescAutoBinOrig:"Benutzen Sie das AutoBin-Protokoll, um Bild-, Programm- und andere binäre Dateien zu übertragen. Wenn Ihre Gegenstation jedoch das neuere Didadit-Protokoll unterstützt, verwenden Sie dieses."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+	/* ID:SendFileDlgU_SDescAutoBinOrig:"Benutze das AutoBin-Protokoll, um Bild-, Programm- und andere binäre Dateien zu übertragen. Wenn deine Gegenstation jedoch das neuere Didadit-Protokoll unterstützt, verwende dieses."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   SendFileDlgU_SDescAutoBin "Utilisez ce protocole pour le transfert de fichiers binaires (images, programmes). Si votre partenaire supporte DIDADIT, vous devriez utiliser ce nouveau Protocole."
-	/* ID:SendFileDlgU_SDescDidaditOrig:"Benutzen Sie Didadit, um Bild-, Programm- und andere binäre Dateien zu übertragen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+	/* ID:SendFileDlgU_SDescDidaditOrig:"Benutze Didadit, um Bild-, Programm- und andere binäre Dateien zu übertragen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   SendFileDlgU_SDescDidadit "Utilisez ce protocole pour le transfert de fichiers binaires (images, programmes)."
 	/* ID:SendFileDlgU_SOpenDialogFilterOrig:"Alle Dateien (*)|*.*"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   SendFileDlgU_SOpenDialogFilter "Tous les fichiers (*.*)|*.*"
@@ -755,7 +755,7 @@ BEGIN
   SendFileDlgU_SNotConnected "non connecté"
 	/* ID:ChannelU_SSaveDialogTitleOrig:"Speichern"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ChannelU_SSaveDialogTitle "Sauvegarder"
-	/* ID:ChannelU_SOverwriteOrAppendOrig:"Soll die bereits existierende Datei \"%s\" überschrieben werden oder möchten Sie den Text an diese anhängen?"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+	/* ID:ChannelU_SOverwriteOrAppendOrig:"Soll die bereits existierende Datei \"%s\" überschrieben werden oder möchtest du den Text an diese anhängen?"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ChannelU_SOverwriteOrAppend "Remplacer le fichier existant \"%s\" ou attacher à ce fichier?"
 	/* ID:ChannelU_SFileErrorOrig:"Datei kann nicht zum Schreiben geöffnet werden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ChannelU_SFileError "Le fichier ne peut pas être ouvert pour l''écriture."
@@ -841,7 +841,7 @@ BEGIN
   ChannelU_STimestamp "c"
 	/* ID:ChannelU_SMonitorCaptionOrig:"Monitor"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ChannelU_SMonitorCaption "Moniteur"
-	/* ID:ChannelU_SBufferErrorOrig:"Fehler beim Öffnen der Textpuffer. Bitte starten Sie Windows neu."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+	/* ID:ChannelU_SBufferErrorOrig:"Fehler beim Öffnen der Textpuffer. Bitte starte Windows neu."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ChannelU_SBufferError "Erreur d''ouverture des tampons de texte. Veuillez redémarrer Windows."
 	/* ID:ChannelU_SBufferErrorCaptionOrig:"Fehler"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ChannelU_SBufferErrorCaption "Erreur"

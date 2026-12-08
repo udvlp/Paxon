@@ -240,7 +240,7 @@ uses
 
 ResourceString
   SSendTitle = 'Senden - %s';
-  SNeedPGP = 'Um Nachrichten signieren zu können, benötigen Sie GnuPG (z. B. Gpg4win).';
+  SNeedPGP = 'Um Nachrichten signieren zu können, benötigst du GnuPG (z. B. Gpg4win).';
 
 
 procedure   TSendFileDlg.FormCreate (Sender: TObject);
@@ -995,9 +995,9 @@ end;
 
 procedure   TSendFileDlg.ProtocolRadiobuttonClick(Sender: TObject);
 resourcestring
-  SDescText = 'Senden Sie Text (*.txt) und 7Plus-Dateien (*.7pl, *.p01, ...) mit diesem Protokoll.';
-  SDescAutoBin = 'Benutzen Sie das AutoBin-Protokoll, um Bild-, Programm- und andere binäre Dateien zu übertragen. Wenn Ihre Gegenstation jedoch das neuere Didadit-Protokoll unterstützt, verwenden Sie dieses.';
-  SDescDidadit = 'Benutzen Sie Didadit, um Bild-, Programm- und andere binäre Dateien zu übertragen.';
+  SDescText = 'Sende Text (*.txt) und 7Plus-Dateien (*.7pl, *.p01, ...) mit diesem Protokoll.';
+  SDescAutoBin = 'Benutze das AutoBin-Protokoll, um Bild-, Programm- und andere binäre Dateien zu übertragen. Wenn deine Gegenstation jedoch das neuere Didadit-Protokoll unterstützt, verwende dieses.';
+  SDescDidadit = 'Benutze Didadit, um Bild-, Programm- und andere binäre Dateien zu übertragen.';
 
 begin
 

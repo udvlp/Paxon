@@ -22,7 +22,7 @@ object LanguagesRestartForm: TLanguagesRestartForm
     Width = 247
     Height = 26
     AutoSize = False
-    Caption = 'Sie m'#252'ssen Paxon neu starten, um die neue Sprache zu aktivieren.'
+    Caption = 'Du musst Paxon neu starten, um die neue Sprache zu aktivieren.'
     WordWrap = True
   end
   object Label2: TLabel

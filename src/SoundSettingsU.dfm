@@ -139,7 +139,7 @@ object SoundSettings: TSoundSettings
       Height = 13
       Cursor = crHandPoint
       Caption = 
-        'In der Stationendatenbank k'#246'nnen Sie rufzeichenabh'#228'ngige Kl'#228'nge ' +
+        'In der Stationendatenbank kannst du rufzeichenabh'#228'ngige Kl'#228'nge ' +
         'einstellen.'
       Color = clInfoBk
       Font.Charset = DEFAULT_CHARSET

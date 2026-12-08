@@ -24,7 +24,7 @@ object LanguagesForm: TLanguagesForm
     Width = 211
     Height = 13
     AutoSize = False
-    Caption = 'Bitte w'#228'hlen Sie eine Sprache aus.'
+    Caption = 'Bitte w'#228'hle eine Sprache aus.'
   end
   object Label2: TLabel
     Left = 6

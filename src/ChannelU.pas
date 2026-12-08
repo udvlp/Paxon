@@ -326,7 +326,7 @@ end;
 
 constructor  TChannel.Create (aChannelNo: Integer; aQuantity: Integer);
 resourcestring
-  SBufferError = 'Fehler beim Öffnen der Textpuffer. Bitte starten Sie Windows neu.';
+  SBufferError = 'Fehler beim Öffnen der Textpuffer. Bitte starte Windows neu.';
   SBufferErrorCaption = 'Fehler';
 
 var
@@ -1786,7 +1786,7 @@ const
 resourcestring
   SSaveDialogFilter = 'Text Dateien (*.txt)|*.txt|Alle Dateien (*.*)|*.*';
   SSaveDialogTitle = 'Speichern';
-  SOverwriteOrAppend = 'Soll die bereits existierende Datei "%s" überschrieben werden oder möchten Sie den Text an diese anhängen?';
+  SOverwriteOrAppend = 'Soll die bereits existierende Datei "%s" überschrieben werden oder möchtest du den Text an diese anhängen?';
   SFileError = 'Datei kann nicht zum Schreiben geöffnet werden.';
   SChannel = 'Kanal%2.2d';
 

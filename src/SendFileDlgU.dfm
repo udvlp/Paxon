@@ -317,7 +317,7 @@ object SendFileDlg: TSendFileDlg
         Width = 472
         Height = 296
         Anchors = [akLeft, akTop, akRight, akBottom]
-        Caption = 'Geben Sie hier den Text ein, den Sie aussenden m'#246'chten:'
+        Caption = 'Gib hier den Text ein, den du aussenden m'#246'chtest:'
         TabOrder = 0
         DesignSize = (
           472
