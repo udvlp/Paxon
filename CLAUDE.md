@@ -7,6 +7,10 @@ Paxon is a packet radio terminal in Object Pascal for **Delphi 7** (VCL, 32-bit 
 this file covers what is needed to work on the code. The Rust reimplementation "Paxon NT"
 lives in a separate repository (`D:\Paxon-NT`) and uses this one as its reference.
 
+- The code needs a compiler older than Delphi 2009: `String` is an ANSI string, `Char` one
+  byte. Do not use language features or RTL units newer than Delphi 7.
+- `README.md` and `README.de.md` are kept in step: a change to one goes into the other.
+
 ## Encoding and line endings
 
 - `.pas`, `.dpr`, `.dpk`, `.inc`, `.dfn`, `.rc`, `Setup/*.nsh`, `Setup/*.nsi` are
@@ -26,13 +30,8 @@ Needs `dcc32` from Delphi 7 on the path or `DCC32` set (here:
 Build.cmd
 ```
 
-- Builds `Bin/Paxon.exe`, both language DLLs (`Bin/Paxon-EN.pxl`, `Bin/Paxon-FR.pxl`), the
-  component package and `DebugMonitor.exe`. It runs `src/MakeRes.cmd` (brcc32) first and
-  stops if `src/ENU|FRA/Paxon_DRC.rc` do not match the resourcestring IDs in `src/Paxon.drc`.
 - Program only: create `Bin/` and `Temp/`, then `dcc32 -B -Q -GD Paxon.dpr` in `src/`.
   `Paxon.ttf` must be next to the exe, or Paxon does not start.
-- Installer: `makensis Setup\Paxon.nsi` writes `Bin\SetupPaxon<build>.exe` (`/DSign` also
-  signs; needs the Certum certificate).
 - The build is with assertions on (`-$C+` in `src/Paxon.cfg`). Delphi stores the full source
   path of every `Assert` in the exe, so code size depends on the length of the build path.
   Compare sizes or binaries only between builds from folders with paths of the same length.
@@ -48,8 +47,8 @@ dcc32 -Q Ax25Test.dpr
 Ax25Test.exe
 ```
 
-The exit code is 0 if all tests pass. They cover two engines on a simulated channel with a
-virtual clock, delay and loss, then AXUDP over loopback on ports 10193/10194.
+The exit code is 0 if all tests pass. There is no switch to pick single tests: to run only
+some, comment out calls in the main block at the end of `Ax25Test.dpr`.
 `AxudpPeer.dpr` is a scriptable AXUDP station (`connect` / `listen`) for testing Paxon's AXUDP
 device against 127.0.0.1 without a TNC.
 
