@@ -361,7 +361,7 @@ begin
 
                 else begin
                   DebOut (self, MethodName, 'Empfange UNBEKANNTEN BLOCK.');
-                  SendError (150);
+                  SendError (150, [BlockID]);
                 end;
 
               end;
