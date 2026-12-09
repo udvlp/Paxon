@@ -67,16 +67,9 @@ thread needs can deadlock. Fields shared between threads are documented at their
 the lock, or use a local copy. Change notification uses `IPublisher`/`ISubscriber`
 (`PublisherU`; e.g. the device list notifies the device status window).
 
-**Devices** (`DeviceU`, `DevicesU`; `TDevice` subclasses):
-- `FlexnetDeviceU`: FlexNet through `flxapi32.dll` (`FlexnetApiU`).
-- `HostmodeDeviceU`, `HostmodeSerialDeviceU`: WA8DED/TheFirmware hostmode over a serial
-  port.
-- `Ax25DeviceU`: devices that run AX.25 layer 2 themselves. They share connections, the
-  monitor and the event loop. Subclasses:
-  - `AxudpDeviceU` (with `AxudpSocketU`): AX.25 over UDP;
-  - `TncDeviceU`: KISS/6PACK over `SerialPortU`.
-
-The thread of an AX.25 device waits on events and does not poll.
+**Devices** are `TDevice` subclasses (`DeviceU`). Those that run AX.25 layer 2 themselves
+(`Ax25DeviceU`: AXUDP, KISS/6PACK) share connections, the monitor and the event loop; their
+thread waits on events and does not poll.
 
 **AX.25 engine** (`Ax25U`) reproduces the behaviour of TheFirmware 2.7b, reimplemented from
 its description. It is pure logic:
@@ -91,52 +84,27 @@ Parameters are in `Ax25ParamsU`.
 - The main window (`MainU`) is SDI, not MDI.
 - A channel (`ChannelU`, `ChannelsU`) is a console/input pair that the channel bar switches
   between. Channel 0 is the monitor.
-- A `TConnection` runs one *module* at a time, each a `TConnectionAbstract` subclass:
-  - `ConnectionStandardU`: plain text;
-  - AutoBin send/receive;
-  - Didadit send/receive (common base `ConnectionDidaditU`);
-  - 7Plus and GoText receive;
-  - text send.
-- A file transfer swaps the module and swaps it back when it ends. An exception in a module
-  ends only the transfer, not the connection thread.
-- `SendFile*` units hold the send wizard, its queue and templates, and BinSplit. Received
-  files are post-processed in `ReceiveFilePostprocessorU`.
+- A `TConnection` runs one *module* (`TConnectionAbstract` subclass: plain text, AutoBin,
+  Didadit, 7Plus, GoText, text send) at a time. A file transfer swaps the module and swaps it
+  back when it ends. An exception in a module ends only the transfer, not the connection
+  thread.
 
 **Settings** live in the registry under `HKEY_CURRENT_USER\Software\Ulf Haueisen\Paxon`
 (`ConfigU`, `RootRegKey`). All registry access goes through the basic functions in `ConfigU`.
 They share one `TRegistry` and lock themselves, because the connection thread and the main
-thread read at the same time. Station database: `StationDatabase*U`. Remote commands:
-`RemoteCommandsU`. PGP calls `gpg.exe` as a separate process: `PGPClassU`, `PGPCheckU`.
+thread read at the same time.
 
 **Own components** are in `src/VCL/paxon/src`, package `PaxonComponents.dpk`, which must be
-installed to open forms in the IDE designer:
-- the terminal console `ConsoleU`, drawn by Paxon itself;
-- Office-XP-style menus and toolbars `ToolbarU`/`ToolbarPaintU` (own code that replaced TBX;
-  do not bring TBX back);
-- `StatusbarU`, `HintU`, colour and combo controls.
+installed to open forms in the IDE designer. The Office-XP-style menus and toolbars
+(`ToolbarU`/`ToolbarPaintU`) are own code that replaced TBX; do not bring TBX back.
 
 ## Translations
 
-The German forms and resourcestrings are the source. `src/ENU` and `src/FRA` are Delphi ITE
-resource DLL projects:
-- translated `.dfm` files;
-- translation repositories `.dfn` (they contain the German original as `Orig:`);
-- `Paxon_DRC.rc` with the translated resourcestrings, keyed by IDs that change whenever
-  resourcestrings are added or removed.
-
-A language DLL loads only if its version matches `Paxon.exe` exactly. The IDE workflow is in
-`README.md`. The local script `Tools/Language/erzeuge_und_baue.sh` is outdated and aborts.
-For small changes, do this instead:
-
-1. Build with `-GD`.
-2. Regenerate `src/ENU|FRA/Paxon_DRC.rc` from the new `src/Paxon.drc`, keeping the existing
-   translations for unchanged German text.
-3. Run `brcc32 -fo Paxon_DRC.res Paxon_DRC.rc` in each language folder (the `.res` files
-   are checked in).
-4. Edit the language DLL's DFMs by hand.
-
-When you change a German text, also change it in the `Orig:` fields of the `.dfn`/`.rc`
-files. The UI addresses the user with "du".
+The German forms and resourcestrings are the source; `src/ENU` and `src/FRA` hold the English
+and French language DLLs, which load only if their version matches `Paxon.exe` exactly. When
+you add, remove or change German texts or forms, follow the `update-translations` skill; a
+changed German text also changes in the `Orig:` fields of the `.dfn`/`.rc` files. The UI
+addresses the user with "du".
 
 ## Decided behaviour (do not reopen)
 
