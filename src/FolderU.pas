@@ -81,6 +81,24 @@ implementation
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
+procedure   SortFileEntries (var Files: TFileEntryArray);
+// Sorts by name, ignoring case (insertion sort: at most MaxFileCount entries).
+var
+  I, J: Integer;
+  E: TFileEntry;
+begin
+  for I := 1 to Length (Files) - 1 do begin
+    E := Files[I];
+    J := I - 1;
+    while (J >= 0) and (AnsiCompareText (Files[J].Name, E.Name) > 0) do begin
+      Files[J + 1] := Files[J];
+      dec (J);
+    end;
+    Files[J + 1] := E;
+  end;
+end;
+
+
 function    ContainsReparsePoint (const BaseFolder, Path: String): Boolean;
 // True if Path itself or one of its parent folders below BaseFolder is a junction or symbolic link.
 // Both are expanded; BaseFolder itself is not checked. Parts that do not exist are ignored.
@@ -269,6 +287,9 @@ begin
     end;
 
     SetLength (Files, N);
+
+    // FindFirst returns the order of the file system (on FAT: order of creation).
+    SortFileEntries (Files);
 
     result := true;
 
