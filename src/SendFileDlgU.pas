@@ -154,6 +154,7 @@ type
     procedure   WordwrapCheckBoxClick (Sender: TObject);
     procedure   FormCloseQuery (Sender: TObject; var CanClose: Boolean);
     procedure ButtonCancelSendClick(Sender: TObject);
+    procedure   QueueDeleteButtonClick (Sender: TObject);
 
   private
 
@@ -1357,6 +1358,19 @@ begin
 end;
 
 
+procedure   TSendFileDlg.QueueDeleteButtonClick (Sender: TObject);
+// Removes the files waiting in the queue; the file being sent stays.
+var
+  V: IConnection;
+  Queue: ISendFileQueue;
+begin
+  V := FChannel.PacketConnection;
+  Queue := nil;
+  if (assigned (V)) then Queue := V.SendFileQueue;
+  if (assigned (Queue)) then Queue.RemoveWaiting;
+end;
+
+
 procedure   TSendFileDlg.SendFileQueueChanged;
 const
   MethodName = 'SendFileQueueChanged';
@@ -1391,6 +1405,7 @@ begin
         end else begin
           QueueNotebook.PageIndex := 1;
         end;
+        QueueDeleteButton.Enabled := B and (WaitingCount >= 1);
       finally
         UnLock;
       end;

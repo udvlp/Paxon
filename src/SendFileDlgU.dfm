@@ -197,6 +197,7 @@ object SendFileDlg: TSendFileDlg
               Caption = '&Alle l'#246'schen'
               Enabled = False
               TabOrder = 1
+              OnClick = QueueDeleteButtonClick
             end
             object QueueListbox: TListBox
               Left = 6

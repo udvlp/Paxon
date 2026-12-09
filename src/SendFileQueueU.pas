@@ -34,6 +34,7 @@ type
     FEvent: TEvent;
     FCriticalSection: TCriticalSection;
     FPublisher: TPublisher;
+    FCurrent: ISendFile;     // the file being sent (returned by Current), under FCriticalSection
 
     function    GetCount: Integer; virtual;
     function    GetItems(Index: Integer): ISendFile; virtual;
@@ -54,6 +55,8 @@ type
     function    Current: ISendFile; virtual;
     property    Event: TEvent read GetEvent;
     function    Remove (FileSender: ISendFile): Integer; virtual;
+    function    RemoveWaiting: Integer; virtual;
+    function    WaitingCount: Integer; virtual;
     procedure   Lock; virtual;
     procedure   UnLock; virtual;
     procedure   Subscribe (Subscriber: ISubscriber); virtual;
@@ -119,6 +122,7 @@ begin
   FCriticalSection.Enter;
   try
     FEvent.ResetEvent;
+    FCurrent := nil;
     if (assigned (FList)) then begin
       for I := FList.Count - 1 downto 0 do begin
         D := FList.Items[I] as ISendFile;
@@ -250,21 +254,28 @@ end;
 
 
 function    TSendFileQueue.Current: ISendFile;
+// Returns the first file and marks it as being sent: RemoveWaiting keeps it.
 const
   MethodName = 'Current';
+var
+  Started: Boolean;
 begin
   DebOut (self, MethodName, 'begin...');
+  Started := false;
   FCriticalSection.Enter;
   try
     if (assigned (FList)) then begin
       assert (FList.Count >= 1);
       result := FList.Items[0] as ISendFile;
+      Started := (result <> FCurrent);
+      FCurrent := result;
     end else begin
       result := nil;
     end;
   finally
     FCriticalSection.Leave;
   end;
+  if (Started) then NotifySubscribers;
   DebOut (self, MethodName, 'end.');
 end;
 
@@ -278,6 +289,7 @@ begin
   try
     if (assigned (FList)) then begin
       Result := FList.remove (FileSender);
+      if (FileSender = FCurrent) then FCurrent := nil;
       if (FList.Count <= 0) then FEvent.ResetEvent;
     end else begin
       Result := -1;
@@ -287,6 +299,62 @@ begin
   end;
   if (Result >= 0) then NotifySubscribers;
   DebOut (self, MethodName, 'end.');
+end;
+
+
+function    TSendFileQueue.RemoveWaiting: Integer;
+// Removes and releases every file except the one being sent; returns how many.
+const
+  MethodName = 'RemoveWaiting';
+var
+  I: Integer;
+  D: ISendFile;
+  Removed: TInterfaceList;
+begin
+  DebOut (self, MethodName, 'begin...');
+  Removed := TInterfaceList.create;
+  try
+    FCriticalSection.Enter;
+    try
+      if (assigned (FList)) then begin
+        for I := FList.Count - 1 downto 0 do begin
+          D := FList.Items[I] as ISendFile;
+          if (D <> FCurrent) then begin
+            Removed.Add (D);
+            FList.delete (I);
+          end;
+        end;
+        D := nil;
+        if (FList.Count <= 0) then FEvent.ResetEvent;
+      end;
+    finally
+      FCriticalSection.Leave;
+    end;
+    // Released outside the lock, as Release in TConnectionStandard.SendFile.
+    result := Removed.Count;
+    for I := 0 to Removed.Count - 1 do (Removed.Items[I] as ISendFile).Release;
+  finally
+    Removed.free;
+  end;
+  if (result > 0) then NotifySubscribers;
+  DebOut (self, MethodName, 'end.');
+end;
+
+
+function    TSendFileQueue.WaitingCount: Integer;
+// Number of files that are not being sent.
+begin
+  FCriticalSection.Enter;
+  try
+    if (assigned (FList)) then begin
+      result := FList.Count;
+      if (assigned (FCurrent)) and (FList.IndexOf (FCurrent) >= 0) then dec (result);
+    end else begin
+      result := 0;
+    end;
+  finally
+    FCriticalSection.Leave;
+  end;
 end;
 
 

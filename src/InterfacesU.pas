@@ -534,12 +534,14 @@ type
     property    Items [Index: Integer]: ISendFile read GetItems; default;
     procedure   Enqueue (FileSender: ISendFile);
     function    Dequeue: ISendFile;
-    function    Current: ISendFile;
+    function    Current: ISendFile;     // first file; marks it as being sent
     function    GetEvent: TEvent;
     property    Event: TEvent read GetEvent;
     procedure   Lock;
     procedure   Unlock;
     function    Remove (FileSender: ISendFile): Integer;
+    function    RemoveWaiting: Integer; // all files except the one being sent
+    function    WaitingCount: Integer;
 
   end;
 

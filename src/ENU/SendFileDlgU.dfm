@@ -197,6 +197,7 @@ object SendFileDlg: TSendFileDlg
               Caption = '&Remove all'
               Enabled = False
               TabOrder = 1
+              OnClick = QueueDeleteButtonClick
             end
             object QueueListbox: TListBox
               Left = 6
