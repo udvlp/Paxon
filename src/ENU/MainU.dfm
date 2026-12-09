@@ -572,14 +572,6 @@ object MainWindow: TMainWindow
       Caption = '&Clear output window'
       OnExecute = ActionClearConsoleExecute
     end
-    object ActionShowDosUmlauts: TAction
-      Caption = 'Show DOS umlauts'
-      OnExecute = ActionShowDosUmlautsExecute
-    end
-    object ActionSendDosUmlauts: TAction
-      Caption = 'Send DOS umlauts'
-      OnExecute = ActionSendDosUmlautsExecute
-    end
     object ActionEditCopy: TAction
       Caption = '&Copy'
       ImageIndex = 14
@@ -637,9 +629,6 @@ object MainWindow: TMainWindow
       ShortCut = 16453
       OnExecute = ActionLocalEchoExecute
     end
-    object ActionMacro: TAction
-      Caption = '&Macros'
-    end
     object ActionPactorChangeover: TAction
       Caption = '&ChangeOver'
       Enabled = False
@@ -675,9 +664,6 @@ object MainWindow: TMainWindow
     object ActionRepairStationDatabase: TAction
       Caption = '&Repair database'
       OnExecute = ActionRepairStationDatabaseExecute
-    end
-    object ActionAddStations: TAction
-      Caption = '&Add...'
     end
     object ActionStop: TAction
       Caption = 'Sto&p'

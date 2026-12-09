@@ -572,14 +572,6 @@ object MainWindow: TMainWindow
       Caption = 'Effacer la fen'#234'tre de r'#233'ception'
       OnExecute = ActionClearConsoleExecute
     end
-    object ActionShowDosUmlauts: TAction
-      Caption = 'Afficher les "Umlauts" DOS'
-      OnExecute = ActionShowDosUmlautsExecute
-    end
-    object ActionSendDosUmlauts: TAction
-      Caption = 'Envoyer les "Umlauts" DOS'
-      OnExecute = ActionSendDosUmlautsExecute
-    end
     object ActionEditCopy: TAction
       Caption = '&Copier'
       ImageIndex = 14
@@ -637,9 +629,6 @@ object MainWindow: TMainWindow
       ShortCut = 16453
       OnExecute = ActionLocalEchoExecute
     end
-    object ActionMacro: TAction
-      Caption = '&Macros'
-    end
     object ActionPactorChangeover: TAction
       Caption = '&ChangeOver'
       Enabled = False
@@ -675,9 +664,6 @@ object MainWindow: TMainWindow
     object ActionRepairStationDatabase: TAction
       Caption = '&R'#233'parer la base de donn'#233'es'
       OnExecute = ActionRepairStationDatabaseExecute
-    end
-    object ActionAddStations: TAction
-      Caption = '&Ajouter...'
     end
     object ActionStop: TAction
       Caption = 'A&rr'#234'ter'

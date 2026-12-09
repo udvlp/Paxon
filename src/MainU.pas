@@ -42,18 +42,14 @@ type
     ActionConnect: TAction;
     ActionDeviceStatus: TAction;
     ActionDisconnect: TAction;
-    ActionShowDosUmlauts: TAction;
-    ActionSendDosUmlauts: TAction;
     ActionEnd: TAction;
     ActionHelpInfo: TAction;
     ActionLanguage: TAction;
     ActionList: TActionList;
-    ActionMacro: TAction;
     ActionSave: TAction;
     ActionSend: TAction;
     ActionSettings: TAction;
     ActionStationDatabase: TAction;
-    ActionAddStations: TAction;
     ActionStop: TAction;
     ApplicationEvents: TApplicationEvents;
     OutputPanel: TPanelUlf;
@@ -132,8 +128,6 @@ type
     procedure   ActionConnectExecute (Sender: TObject);
     procedure   ActionDeviceStatusExecute (Sender: TObject);
     procedure   ActionDisconnectExecute (Sender: TObject);
-    procedure   ActionShowDosUmlautsExecute (Sender: TObject);
-    procedure   ActionSendDosUmlautsExecute (Sender: TObject);
     procedure   ActionEditCopyExecute (Sender: TObject);
     procedure   ActionEditCutExecute (Sender: TObject);
     procedure   ActionEditDeleteExecute (Sender: TObject);
@@ -156,7 +150,6 @@ type
     procedure   FormDestroy (Sender: TObject);
     procedure   FormKeyDown (Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure   FormShortCut (var Msg: TWMKey; var Handled: Boolean);
-    procedure   ProgressBarMouseUp (Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     procedure   ResizeDock2Resize (Sender: TObject);
     procedure   ResizePanel1Resize (Sender: TObject);
     procedure   ResizePanel2Resize (Sender: TObject);
@@ -1406,12 +1399,6 @@ begin
 end;
 
 
-procedure   TMainWindow.ProgressBarMouseUp (Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
-begin
-  Beep;
-end;
-
-
 procedure   TMainWindow.ActionStationDatabaseExecute (Sender: TObject);
 begin
   Application.ProcessMessages;
@@ -1488,30 +1475,6 @@ begin
 
   end;
 
-end;
-
-
-procedure   TMainWindow.ActionShowDosUmlautsExecute (Sender: TObject);
-var
-  B: Boolean;
-begin
-  if (assigned (ChannelList)) and (assigned (ChannelList.CurrentChannel)) then begin
-    B := not ChannelList.CurrentChannel.ShowDOSUmlauts;
-    ChannelList.CurrentChannel.ShowDOSUmlauts := B;
-    ActionShowDosUmlauts.Checked := B;
-  end;
-end;
-
-
-procedure   TMainWindow.ActionSendDosUmlautsExecute (Sender: TObject);
-var
-  B: Boolean;
-begin
-  if (assigned (ChannelList)) and (assigned (ChannelList.CurrentChannel)) then begin
-    B := not ChannelList.CurrentChannel.SendDOSUmlauts;
-    ChannelList.CurrentChannel.SendDOSUmlauts := B;
-    ActionSendDosUmlauts.Checked := B;
-  end;
 end;
 
 

@@ -828,9 +828,6 @@ begin
       FSaveCriticalSection.Leave;
     end;
 
-    MainWindow.ActionShowDosUmlauts.Checked := FConsole.ShowDOS;
-    MainWindow.ActionSendDosUmlauts.Checked := FSendDosUmlauts;
-
     FocusSet := false;
     if (assigned (FSendFileDialog)) and (FSendFileDialog.CanFocus) and (FSendFileDialog.Visible) then begin
       if (not FSendFileDialog.Active) then begin
