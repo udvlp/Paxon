@@ -203,8 +203,7 @@ begin
 
   if (Abort) then begin
 
-    Sounds.PlayEvent (se_transfer_error, PacketConnection);
-
+    // the error sound comes with the end of the transfer (Terminated)
     PacketConnection.SendTextData ('#NO#'#13, true);
     AbortTransfer;
 
@@ -308,8 +307,8 @@ var
 
 begin
 
+  // e_finish: after the CRC check below
   case Why of
-    e_finish: Sounds.PlayEvent (se_transfer_success, PacketConnection);
     e_cancel: Sounds.PlayEvent (se_transfer_cancel, PacketConnection);
     e_abort: Sounds.PlayEvent (se_transfer_error, PacketConnection);
   end;
@@ -334,6 +333,12 @@ begin
         end;
       end else begin
         S := SAutobinOkWithoutCRC;
+      end;
+
+      if (Abort) then begin
+        Sounds.PlayEvent (se_transfer_error, PacketConnection);
+      end else begin
+        Sounds.PlayEvent (se_transfer_success, PacketConnection);
       end;
 
       if (PacketConnection.StationType in [st_unknown, st_terminal]) then begin
