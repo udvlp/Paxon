@@ -39,16 +39,20 @@ type
     FRemotePort: Integer;
     FLastError: String;
     FRemoteIsName: Boolean;
+    FResolved: Boolean;
     FForeign: Boolean;
     function    Resolve (const Host: String; var Addr: Longint): Boolean;
   public
     constructor Create;
     destructor  Destroy; override;
     // Resolves the host, binds the local port and arms the event. False: LastError says why.
+    // A host name that cannot be resolved (yet) does not fail: the socket opens unresolved
+    // (Resolved false, LastError says why) and sends nothing until Reresolve succeeds.
     function    Open (const aRemoteHost: String; aRemotePort, aLocalPort: Integer): Boolean;
     procedure   Close;
     function    Opened: Boolean;
     // Resolves the remote host again (dynamic addresses); keeps the old address on failure.
+    // Also the first resolution of a host not resolved by Open.
     function    Reresolve: Boolean;
     // True once after a datagram from another address than the remote station's has arrived:
     // the remote station may have a new address.
@@ -72,6 +76,8 @@ type
     property    LocalPort: Integer read FLocalPort;
     // The remote host is a name, not a numeric address; its address can change.
     property    RemoteIsName: Boolean read FRemoteIsName;
+    // The remote host has an address; false while a name could not be resolved yet.
+    property    Resolved: Boolean read FResolved;
   end;
 
 
@@ -204,8 +210,13 @@ begin
     exit;
   end;
 
-  if (not Resolve (aRemoteHost, A)) then exit;
   FRemoteIsName := (inet_addr (PChar (aRemoteHost)) = Longint (INADDR_NONE));
+  FResolved := Resolve (aRemoteHost, A);
+  if (not FResolved) then begin
+    // a name may become resolvable later (network not up yet, dynamic DNS)
+    if (not FRemoteIsName) or (aRemoteHost = '') then exit;
+    A := 0;
+  end;
   FForeign := false;
 
   FillChar (FRemoteAddr, SizeOf (FRemoteAddr), 0);
@@ -237,7 +248,8 @@ begin
     exit;
   end;
 
-  FLastError := '';
+  // without an address LastError tells why
+  if (FResolved) then FLastError := '';
   Result := true;
 end;
 
@@ -264,7 +276,10 @@ var
   A: Longint;
 begin
   Result := Resolve (FRemoteHost, A);
-  if (Result) then FRemoteAddr.sin_addr.S_addr := A;
+  if (Result) then begin
+    FRemoteAddr.sin_addr.S_addr := A;
+    FResolved := true;
+  end;
 end;
 
 
@@ -281,7 +296,7 @@ var
   C: Word;
 begin
   Result := false;
-  if (FSocket = INVALID_SOCKET) or (Frame = '') then exit;
+  if (FSocket = INVALID_SOCKET) or (not FResolved) or (Frame = '') then exit;
   C := AxFcs (Frame, 1, Length (Frame));
   S := Frame + Chr (C and $FF) + Chr (C shr 8);
   Result := (sendto (FSocket, S[1], Length (S), 0, TSockAddr (FRemoteAddr), SizeOf (FRemoteAddr)) = Length (S));
@@ -293,7 +308,7 @@ var
   Dummy: Char;
 begin
   Result := false;
-  if (FSocket = INVALID_SOCKET) then exit;
+  if (FSocket = INVALID_SOCKET) or (not FResolved) then exit;
   Dummy := #0;
   Result := (sendto (FSocket, Dummy, 0, 0, TSockAddr (FRemoteAddr), SizeOf (FRemoteAddr)) = 0);
 end;

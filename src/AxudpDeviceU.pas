@@ -47,6 +47,8 @@ type
     FLastHeard: Cardinal;         // device thread
     FLastResolve: Cardinal;
     FLastSent: Cardinal;          // device thread
+    FReadyText: String;           // device thread: status text once the remote host is resolved
+    FUnresolvedShown: Boolean;    // device thread: the status says that it is not resolved
 
   protected
 
@@ -301,10 +303,13 @@ begin
   // the local port, which only one device can have
   aRadioID := Format ('AXUDP%d', [P.LocalPort]);
   aReadyText := Format ('%s:%d', [P.Host, P.RemotePort]);
+  FReadyText := aReadyText;
+  FUnresolvedShown := false;
   FLastHeard := GetTickCount;
   FLastResolve := FLastHeard;
   FLastSent := FLastHeard;
-  // opens the port mapping of a router at once, so that connects can come in
+  // opens the port mapping of a router at once, so that connects can come in (not before the
+  // host name is resolved: TransportService)
   if (P.Keepalive > 0) then FSocket.SendKeepalive;
   Result := true;
 end;
@@ -349,9 +354,11 @@ end;
 // Keepalive: an empty datagram after Keepalive seconds without any sent datagram. A NAT
 // router keeps the port mapping open with it, so that frames of the remote station still
 // reach Paxon while no link is up or a link is quiet.
+// A host name that could not be resolved when opening: the status shows Init with the reason,
+// and the name is looked up again every ResolveInterval; then the device is ready.
 function    TAxudpDevice.TransportService (aNow: Cardinal; var aError: String): Cardinal;
 var
-  K: Cardinal;
+  K, T: Cardinal;
 begin
   CriticalSection.Enter;
   try
@@ -359,15 +366,31 @@ begin
   finally
     CriticalSection.Leave;
   end;
-  if (K = 0) then begin
-    Result := INFINITE;
-    exit;
+  Result := INFINITE;
+  if (not FSocket.Resolved) then begin
+    if (not FUnresolvedShown) then begin
+      SetStatus (gs_init, FSocket.LastError);
+      FUnresolvedShown := true;
+    end;
+    if (aNow - FLastResolve >= ResolveInterval) then begin
+      FLastResolve := aNow;
+      if (not FSocket.Reresolve) then SetStatus (gs_init, FSocket.LastError);
+    end;
+    if (not FSocket.Resolved) then Result := ResolveInterval - (aNow - FLastResolve);
   end;
+  // resolved here or in TransportSend: ready, and the keepalive goes out at once
+  if (FSocket.Resolved) and (FUnresolvedShown) then begin
+    FUnresolvedShown := false;
+    SetStatus (gs_ready, FReadyText);
+    FLastSent := aNow - K;
+  end;
+  if (K = 0) or (not FSocket.Resolved) then exit;
   if (aNow - FLastSent >= K) then begin
     FSocket.SendKeepalive;
     FLastSent := aNow;
   end;
-  Result := K - (aNow - FLastSent);
+  T := K - (aNow - FLastSent);
+  if (T < Result) then Result := T;
 end;
 
 
