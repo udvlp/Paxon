@@ -208,6 +208,79 @@ begin
 end;
 
 
+const
+  // Files of one part number that are looked at; more of them are left alone (each candidate
+  // can cost a pass over its data for every candidate of the part before).
+  MaxCandidates = 16;
+
+
+// One candidate per part number (Chosen[part index] = index in Candidates[part index]) such
+// that each accumulated CRC continues that of the part before: these parts were split from one
+// file. false if there is no such choice; aFurthest is then the number of the furthest part no
+// candidate fitted for. A search with stepping back, without recursion (a set has up to $FFFF
+// parts); a part with the CRC before it from which there is no way to the end is not tried
+// again.
+function    ChooseParts (const Candidates: array of TList; var Chosen: array of Integer; var aFurthest: Integer): Boolean;
+var
+  Count, I, K, Furthest: Integer;
+  Accs: array of Cardinal;        // Accs[I]: the CRC over the chosen parts before part I
+  Next: array of Integer;         // Next[I]: the candidate of part I to try next
+  Dead: TStringList;
+  A: Cardinal;
+  Found: Boolean;
+  Key: String;
+begin
+  Result := false;
+  Count := Length (Candidates);
+  SetLength (Accs, Count + 1);
+  SetLength (Next, Count + 1);
+  Dead := TStringList.Create;
+  try
+    Dead.Sorted := true;
+    Dead.Duplicates := dupIgnore;
+    I := 0;
+    Accs[0] := $FFFFFFFF;
+    Next[0] := 0;
+    Furthest := 0;
+    A := 0;
+    while (true) do begin
+      if (I = Count) then begin
+        Result := true;
+        break;
+      end;
+      Key := IntToHex (I, 4) + IntToHex (Accs[I], 8);
+      Found := false;
+      K := Next[I];
+      if (Dead.IndexOf (Key) < 0) then begin
+        while (K < Candidates[I].Count) do begin
+          A := Accs[I];
+          if (TBinSplitPart (Candidates[I][K]).CheckAccumulatedCRC (A)) then begin
+            Found := true;
+            break;
+          end;
+          Inc (K);
+        end;
+      end;
+      if (Found) then begin
+        Next[I] := K + 1;
+        Chosen[I] := K;
+        Accs[I + 1] := A;
+        Next[I + 1] := 0;
+        Inc (I);
+      end else begin
+        if (I > Furthest) then Furthest := I;
+        Dead.Add (Key);
+        if (I = 0) then break;
+        Dec (I);
+      end;
+    end;
+  finally
+    Dead.Free;
+  end;
+  aFurthest := Furthest + 1;
+end;
+
+
 function    TReceiveFilePostprocessor.BinSplitCombine: Boolean;
 // false: kein gültiger BinSplit-Header oder CRC-Fehler im Teil; die Datei ist dann nicht angefasst.
 const
@@ -236,13 +309,15 @@ var
   SR: TSearchRec;
   U, S, T: string;
   I: Integer;
-  B, A, C: Boolean;
+  B, C: Boolean;
   FS: TFileStreamUlf;
   HasError: Boolean;
-  AccumulatedCRC32: Cardinal;
   Prompt: string;
   DontDelete: Boolean;
   FileWasOpened: Boolean;
+  Candidates: array of TList;
+  Chosen: array of Integer;
+  N: Integer;
 
 begin
 
@@ -263,198 +338,209 @@ begin
 
         if (ActualPart.CheckPartCRC) then begin
 
+          // All parts of the set in the folder, by part number; the one just received first.
+          // A part number can be there more than once: a part sent again, or one somebody
+          // else made up (the header of a set is on the air, and a set is not bound to a
+          // station). Which of them belong together, the accumulated CRCs tell (ChooseParts).
+          SetLength (Candidates, ActualPart.PartCount);
+          for I := Low(Candidates) to High (Candidates) do Candidates[I] := TList.Create;
           SetLength (Parts, ActualPart.PartCount);
           for I := Low(Parts) to High (Parts) do Parts[I] := nil;
 
-          U := (FSendFile.Stream as TFileStreamUlf).FileName;
-          S := ExtractFilePath (U);
-          T := ExtractFileName (U);
+          try
 
-          // Parse has checked part number and part count for valid ranges.
-          Parts [ActualPart.PartNumber - 1] := ActualPart;
+            U := (FSendFile.Stream as TFileStreamUlf).FileName;
+            S := ExtractFilePath (U);
+            T := ExtractFileName (U);
 
-          Prompt := Format (SPartReceived + #13, [ActualPart.PartNumber, ActualPart.FileName]);
+            Prompt := Format (SPartReceived + #13, [ActualPart.PartNumber, ActualPart.FileName]);
 
-          I := FindFirst (S + '*', faReadOnly or faHidden or faSysFile or faArchive, SR);
-          while (I = 0) do begin
-            if (CompareText (SR.Name, T) <> 0) then begin
-              DebOut (self, MethodName, 'Öffnen: ' + SR.Name + '...');
-              try
-                AnotherPart := TBinSplitPart.CreateFromFile (S + SR.Name);
-              except
-                AnotherPart := nil;
-              end;
-              if (assigned (AnotherPart)) then begin
+            I := FindFirst (S + '*', faReadOnly or faHidden or faSysFile or faArchive, SR);
+            while (I = 0) do begin
+              if (CompareText (SR.Name, T) <> 0) then begin
+                DebOut (self, MethodName, 'Öffnen: ' + SR.Name + '...');
                 try
-                  if (AnotherPart.ReadHeader) then begin
-                    if (AnotherPart.Parse) then begin
-                      if (AnotherPart.PartCount = ActualPart.PartCount)
-                        and (AnotherPart.Splitsize = ActualPart.SplitSize)
-                        and (AnotherPart.Originalsize = ActualPart.Originalsize)
-                        and (AnotherPart.FileName = ActualPart.FileName)
-                        and (AnotherPart.Date = ActualPart.Date) then begin
-                        DebOut (self, MethodName,
-                                Format ('Ist Teil %3.3d von %3.3d', [AnotherPart.PartNumber, AnotherPart.PartCount]));
-                        if (Parts [AnotherPart.PartNumber - 1] = nil) then begin
-                          // A defective copy must not take the place of a good one for good.
-                          if (AnotherPart.CheckPartCRC) then begin
-                            Parts [AnotherPart.PartNumber - 1] := AnotherPart;
+                  AnotherPart := TBinSplitPart.CreateFromFile (S + SR.Name);
+                except
+                  AnotherPart := nil;
+                end;
+                if (assigned (AnotherPart)) then begin
+                  try
+                    if (AnotherPart.ReadHeader) then begin
+                      if (AnotherPart.Parse) then begin
+                        if (AnotherPart.PartCount = ActualPart.PartCount)
+                          and (AnotherPart.Splitsize = ActualPart.SplitSize)
+                          and (AnotherPart.Originalsize = ActualPart.Originalsize)
+                          and (AnotherPart.FileName = ActualPart.FileName)
+                          and (AnotherPart.Date = ActualPart.Date) then begin
+                          DebOut (self, MethodName,
+                                  Format ('Ist Teil %3.3d von %3.3d', [AnotherPart.PartNumber, AnotherPart.PartCount]));
+                          // Parse has checked part number and part count for valid ranges.
+                          // A defective copy is no candidate.
+                          if (Candidates [AnotherPart.PartNumber - 1].Count < MaxCandidates - 1)
+                            and (AnotherPart.CheckPartCRC) then begin
+                            Candidates [AnotherPart.PartNumber - 1].Add (AnotherPart);
                             AnotherPart := nil;
                           end else begin
-                            DebOut (self, MethodName, 'CRC-Fehler: übergangen.');
+                            DebOut (self, MethodName, 'CRC-Fehler oder zu viele Kandidaten: übergangen.');
                           end;
+                        end else begin
+                          DebOut (self, MethodName, 'Passt nicht zu diesem Set.');
                         end;
                       end else begin
-                        DebOut (self, MethodName, 'Passt nicht zu diesem Set.');
+                        DebOut (self, MethodName, 'Fehler: Parse');
                       end;
                     end else begin
-                      DebOut (self, MethodName, 'Fehler: Parse');
+                      DebOut (self, MethodName, 'Fehler: ReadHeader');
                     end;
-                  end else begin
-                    DebOut (self, MethodName, 'Fehler: ReadHeader');
-                  end;
-                finally
-                  if (assigned (AnotherPart)) then begin
-                    AnotherPart.free;
-                    AnotherPart := nil;
+                  finally
+                    if (assigned (AnotherPart)) then begin
+                      AnotherPart.free;
+                      AnotherPart := nil;
+                    end;
                   end;
                 end;
               end;
+              I := FindNext (SR);
             end;
-            I := FindNext (SR);
-          end;
-          FindClose (SR);
+            FindClose (SR);
 
-          B := true;
-          for I := Low(Parts) to High (Parts) do begin
-            if (not assigned (Parts[I])) then begin
-              B := false;
-            end else begin
-              DebOut (self, MethodName, 'Teil %3.3d: %s', [Parts[I].PartNumber, Parts[I].Stream.Filename]);
-            end;
-          end;
+            Candidates [ActualPart.PartNumber - 1].Insert (0, ActualPart);
+            // the candidates own it now
+            ActualPart := nil;
 
-          if (B) then begin
-
-            // all parts present
-
-            Prompt := Prompt + SAllPartsAvailable + #13#13;
-
-            HasError := false;
-
-            DebOut (self, MethodName, 'Überprüfe akkumulierten CRC...');
-            AccumulatedCRC32 := $FFFFFFFF;
-            for I := Low(Parts) to High (Parts) do begin
-              A := Parts[I].CheckAccumulatedCRC (AccumulatedCRC32);
-              DebOut (self, MethodName, Format ('Teil %3.3d: Akkumulierter CRC = %8.8x', [Parts[I].PartNumber, AccumulatedCRC32]));
-              if (not A) then begin
-                Prompt := Prompt + Format (SErrorInAccumulatedCRC, [Parts[I].PartNumber]);
-                HasError := true;
-                break;
+            B := true;
+            for I := Low(Candidates) to High (Candidates) do begin
+              if (Candidates[I].Count = 0) then begin
+                B := false;
+              end else begin
+                Parts[I] := TBinSplitPart (Candidates[I][0]);
               end;
             end;
 
-            if (not HasError) then begin
+            if (B) then begin
 
-              try
-                C := ForceDirectories (Folders.Reception);
-              except
-                C := false;
-              end;
+              // all parts present
 
-              if (not C) then begin
-                Prompt := Prompt + Format (SReceivedFileNotSavedFolderCouldNotCreateFolder, [Folders.Reception]);
+              Prompt := Prompt + SAllPartsAvailable + #13#13;
+
+              HasError := false;
+
+              DebOut (self, MethodName, 'Überprüfe akkumulierten CRC...');
+              SetLength (Chosen, Length (Candidates));
+              if (ChooseParts (Candidates, Chosen, I)) then begin
+                for I := Low(Parts) to High (Parts) do begin
+                  Parts[I] := TBinSplitPart (Candidates[I][Chosen[I]]);
+                end;
+              end else begin
+                Prompt := Prompt + Format (SErrorInAccumulatedCRC, [I]);
                 HasError := true;
               end;
 
-            end;
+              if (not HasError) then begin
 
-            if not HasError then begin
-
-              FS := TFileStreamUlf.create;
-
-              try
-
-                FS.FileName := CreateUniqueFile (Folders.Reception + ReceiveFilename (Parts[0].FileName, 'binsplit.bin'));
-                FS.Mode := fmCreate or fmShareDenyWrite;
-                FileWasOpened := false;
                 try
-                  FS.Open;
-                  FileWasOpened := true;
+                  C := ForceDirectories (Folders.Reception);
                 except
-                  Prompt := Prompt + Format (SCannotOpenDestinationFile, [FS.FileName]);
+                  C := false;
+                end;
+
+                if (not C) then begin
+                  Prompt := Prompt + Format (SReceivedFileNotSavedFolderCouldNotCreateFolder, [Folders.Reception]);
                   HasError := true;
                 end;
 
-                // Only write to an opened target file, otherwise only further error messages follow.
-                if (FileWasOpened) then begin
-                  for I := Low(Parts) to High (Parts) do begin
-                    try
-                      Parts[I].WriteToStream (FS);
-                    except
-                      Prompt := Prompt + Format (SErrorWritingDestinationFile, [FS.FileName]);
-                      HasError := true;
-                      break;
-                    end;
-                  end;
-                end;
+              end;
 
-                if (HasError) then begin
+              if not HasError then begin
+
+                FS := TFileStreamUlf.create;
+
+                try
+
+                  FS.FileName := CreateUniqueFile (Folders.Reception + ReceiveFilename (Parts[0].FileName, 'binsplit.bin'));
+                  FS.Mode := fmCreate or fmShareDenyWrite;
+                  FileWasOpened := false;
                   try
-                    // Only delete a target file we created ourselves.
-                    if (FileWasOpened) and (not DontDelete) then FS.Delete;
+                    FS.Open;
+                    FileWasOpened := true;
                   except
-                    on E: Exception do begin
-                      Prompt := Prompt + Format (SCannotDeleteFile, [FS.FileName, E.Message]);
+                    Prompt := Prompt + Format (SCannotOpenDestinationFile, [FS.FileName]);
+                    HasError := true;
+                  end;
+
+                  // Only write to an opened target file, otherwise only further error messages follow.
+                  if (FileWasOpened) then begin
+                    for I := Low(Parts) to High (Parts) do begin
+                      try
+                        Parts[I].WriteToStream (FS);
+                      except
+                        Prompt := Prompt + Format (SErrorWritingDestinationFile, [FS.FileName]);
+                        HasError := true;
+                        break;
+                      end;
                     end;
                   end;
-                end else begin
-                  for I := Low(Parts) to High (Parts) do begin
+
+                  if (HasError) then begin
                     try
-                      if (not DontDelete) then Parts[I].Stream.Delete;
+                      // Only delete a target file we created ourselves.
+                      if (FileWasOpened) and (not DontDelete) then FS.Delete;
                     except
-                      Prompt := Prompt + Format (SCannotDeletePart, [Parts[I].Stream.FileName]);
+                      on E: Exception do begin
+                        Prompt := Prompt + Format (SCannotDeleteFile, [FS.FileName, E.Message]);
+                      end;
+                    end;
+                  end else begin
+                    // The set is combined: its parts go, and with them the candidates that
+                    // were not taken. They would never be combined, and would count as parts
+                    // of the set should it come again.
+                    for I := Low(Candidates) to High (Candidates) do begin
+                      for N := 0 to Candidates[I].Count - 1 do begin
+                        try
+                          if (not DontDelete) then TBinSplitPart (Candidates[I][N]).Stream.Delete;
+                        except
+                          Prompt := Prompt + Format (SCannotDeletePart, [TBinSplitPart (Candidates[I][N]).Stream.FileName]);
+                        end;
+                      end;
                     end;
                   end;
+
+                  if not HasError then begin
+
+                    Prompt := Prompt + Format (SReceivedFileSaved, [FS.FileName]);
+
+                  end;
+
+                finally
+
+                  FS.Close;
+                  FS.free;
+
                 end;
-
-                if not HasError then begin
-
-                  Prompt := Prompt + Format (SReceivedFileSaved, [FS.FileName]);
-
-                end;
-
-              finally
-
-                FS.Close;
-                FS.free;
 
               end;
 
+              ChannelPrompt (Prompt, dt_pgp);
+
+            end else begin
+
+              // not all parts present
+
+              Prompt := Prompt + SPartsMissing + #13;
+              Prompt := Prompt + SDec + ' ' + PartsAsString (Parts, false) + #13;
+              Prompt := Prompt + SHex + ' ' + PartsAsString (Parts, true) + #13;
+              ChannelPrompt (Prompt, dt_pgp);
+
             end;
 
-            ChannelPrompt (Prompt, dt_pgp);
+          finally
 
-          end else begin
+            for I := Low(Candidates) to High (Candidates) do begin
+              for N := 0 to Candidates[I].Count - 1 do TBinSplitPart (Candidates[I][N]).Free;
+              Candidates[I].Free;
+            end;
 
-            // not all parts present
-
-            Prompt := Prompt + SPartsMissing + #13;
-            Prompt := Prompt + SDec + ' ' + PartsAsString (Parts, false) + #13;
-            Prompt := Prompt + SHex + ' ' + PartsAsString (Parts, true) + #13;
-            ChannelPrompt (Prompt, dt_pgp);
-
-          end;
-
-          for I := Low(Parts) to High (Parts) do begin
-            if (Parts[I] = ActualPart) then ActualPart := nil;
-            Parts[I].free;
-            Parts[I] := nil;
-          end;
-
-          if (assigned (ActualPart)) then begin
-            ActualPart.free;
-            ActualPart := nil;
           end;
 
         end else begin
