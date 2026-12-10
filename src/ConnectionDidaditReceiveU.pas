@@ -699,6 +699,7 @@ resourcestring
 
 var
   ReceiveFilePostprocessor: TReceiveFilePostprocessor;
+  Empty: Boolean;
 
 begin
 
@@ -745,6 +746,10 @@ begin
 
   end;
 
+  // An unfinished transfer into which nothing was received: there is nothing to resume, and no
+  // empty partial file stays behind for every INFO block a station sends.
+  Empty := (FileOpened) and (Why <> e_finish) and (BlockList.HighEnd = 0);
+
   // Index file only if INFO was accepted and the partial file was opened.
   // A failure must not skip closing the file and releasing the FileSender.
   if (FileOpened) then begin
@@ -763,7 +768,7 @@ begin
     if (FileSender.Stream is TFileStreamUlf) then begin
       (FileSender.Stream as TFileStreamUlf).Close;
       // Delete a complete file with wrong MD5 so that a new attempt starts from scratch.
-      if (MD5Error) then begin
+      if (MD5Error) or (Empty) then begin
         try
           (FileSender.Stream as TFileStreamUlf).Delete;
         except
