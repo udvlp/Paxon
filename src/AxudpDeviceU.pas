@@ -142,10 +142,13 @@ begin
       Result := ShowModal;
       if (Result = mrOk) then begin
         P.Host := Trim (HostEdit.Text);
-        P.RemotePort := StrToIntDef (Trim (RemotePortEdit.Text), AxudpDefaultPort);
-        if (P.RemotePort < 1) or (P.RemotePort > 65535) then P.RemotePort := AxudpDefaultPort;
-        P.LocalPort := StrToIntDef (Trim (LocalPortEdit.Text), AxudpDefaultPort);
-        if (P.LocalPort < 1) or (P.LocalPort > 65535) then P.LocalPort := AxudpDefaultPort;
+        // empty or invalid: the old value stays; otherwise limited to 1..65535
+        P.RemotePort := StrToIntDef (Trim (RemotePortEdit.Text), P.RemotePort);
+        if (P.RemotePort < 1) then P.RemotePort := 1;
+        if (P.RemotePort > 65535) then P.RemotePort := 65535;
+        P.LocalPort := StrToIntDef (Trim (LocalPortEdit.Text), P.LocalPort);
+        if (P.LocalPort < 1) then P.LocalPort := 1;
+        if (P.LocalPort > 65535) then P.LocalPort := 65535;
         P.Keepalive := StrToIntDef (Trim (KeepaliveEdit.Text), P.Keepalive);
         if (P.Keepalive < 0) then P.Keepalive := 0;
         if (P.Keepalive > AxudpMaxKeepalive) then P.Keepalive := AxudpMaxKeepalive;
