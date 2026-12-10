@@ -34,6 +34,13 @@ unit Ax25U;
 //   S frames on the link, not only after an I frame from it.
 // * A DISC in the disconnected state is always answered with DM (final = its poll).
 // * DAMA is not supported; the monitor only shows the marker.
+// * In own busy at most 64 received I frames are kept; further ones are not acknowledged and
+//   answered with RNR.
+// * SendData refuses data once the DISC has been sent.
+// * A disconnect requested after the data (Disconnect without aNow) survives a link reset:
+//   the data waiting to be sent is dropped with the reset and the DISC follows.
+// * Frames with an invalid call in an address field (other characters than A-Z and 0-9) are
+//   only monitored.
 
 
 interface
@@ -326,6 +333,9 @@ const
   A3 = 2;           // T1 = A3 x SRTT
   RTT_MIN = 100;
   RTT_MAX = 40950;
+  // received I frames a link keeps for a host that takes nothing; further ones are not taken
+  // (and answered with RNR)
+  RCVD_MAX = 64;
 
   // actions of the state tables
   aNull = 0;
@@ -1460,6 +1470,17 @@ begin
 
     AX_I: begin
       if (SrxdNR (L)) then begin
+        // The host takes nothing and the other station ignores our RNR: nothing more is kept.
+        // V(R) stays, so the frame is not acknowledged and comes again after the busy state;
+        // the answer is RNR (TheFirmware has no such limit).
+        if (St >= ST_IXFER) and (L.RcvdList.Count >= RCVD_MAX) then begin
+          if ((L.Flags and LF_BUSY) = 0) then begin
+            L.Flags := L.Flags or LF_BUSY;
+            Stma (L, NoActs, stbl21S);
+          end;
+          if (FRx.PF) then SendS (L, CTL_RNR, false) else SetT2 (L, CTL_RNR);
+          exit;
+        end;
         I := IsNxtI (L);
         if (I <> 0) then begin
           if (Length (FRx.Info) <= AxMaxInfo) then begin
