@@ -10,8 +10,9 @@
 #define HostmodeDeviceU_SReceiving 64932
 #define HostmodeDeviceU_SSwitchingToHostmode 64933
 #define HostmodeDeviceU_SErrorCount 64934
-#define TncDeviceU_STncNoPort 64935
-#define TncDeviceU_STncNoAnswer 64936
+#define Ax25DeviceU_SLinkNotResumed 64935
+#define TncDeviceU_STncNoPort 64936
+#define TncDeviceU_STncNoAnswer 64937
 #define PGPClassU_SKeysKnown 64944
 #define PGPClassU_SSecretKeyRefused 64945
 #define GeneralSettingsU_SRowsChanged 64946
@@ -621,6 +622,8 @@ BEGIN
   HostmodeDeviceU_SSwitchingToHostmode "Switching to hostmode"
 	/* ID:HostmodeDeviceU_SErrorCountOrig:"%d Fehler"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   HostmodeDeviceU_SErrorCount "%d Error(s)"
+	/* ID:Ax25DeviceU_SLinkNotResumedOrig:"Die Verbindung mit %s wurde getrennt, weil kein Kanal für sie frei ist."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  Ax25DeviceU_SLinkNotResumed "The connection with %s was disconnected because no channel is free for it."
 	/* ID:TncDeviceU_STncNoPortOrig:"Keine Schnittstelle eingetragen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   TncDeviceU_STncNoPort "No serial port entered"
 	/* ID:TncDeviceU_STncNoAnswerOrig:"TNC antwortet nicht"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */

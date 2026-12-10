@@ -33,6 +33,7 @@ uses
 
 const
   wm_DebugMonitor = WM_USER + $4091;
+  wm_user_message = WM_USER + $4022;
 
 type
 
@@ -207,6 +208,7 @@ type
     procedure   PaxonDestroy;
 
     procedure   wmActivateInstance (var Msg: TMessage); message wm_activate_instance;
+    procedure   wmUserMessage (var Msg: TMessage); message wm_user_message;
     procedure   wmDebugMonitor (var Msg: TMessage); message wm_debugmonitor;
     procedure   wmEndSession (var Msg: TMessage); message wm_endsession;
     procedure   wmGetMinMaxInfo (var Msg: TMessage); message wm_getminmaxinfo;
@@ -250,6 +252,10 @@ type
 
 var
   MainWindow: TMainWindow;
+
+
+// Shows aText in a message window. Any thread may call it; it does not wait for the window.
+procedure   PostUserMessage (const aText: String);
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -852,6 +858,37 @@ begin
   SetForegroundWindow (MainWindow.Handle);
   SetWindowPos (Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE or SWP_NOSIZE or SWP_SHOWWINDOW);
   SetWindowPos (Handle, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE or SWP_NOSIZE or SWP_SHOWWINDOW);
+end;
+
+
+procedure   PostUserMessage (const aText: String);
+var
+  P: PString;
+  W: TMainWindow;
+begin
+  W := MainWindow;
+  if (not assigned (W)) or (not W.HandleAllocated) then exit;
+  New (P);
+  // a copy of its own: the string goes to the main thread
+  P^ := Copy (aText, 1, MaxInt);
+  if (not PostMessage (W.Handle, wm_user_message, 0, Integer (P))) then Dispose (P);
+end;
+
+
+// The text of PostUserMessage; nothing is shown any more once Paxon is shutting down.
+procedure   TMainWindow.wmUserMessage (var Msg: TMessage);
+var
+  P: PString;
+  S: String;
+begin
+  P := PString (Msg.LParam);
+  S := P^;
+  Dispose (P);
+  if (PaxonDestroyed) then exit;
+  with TDlgMessage.create (self) do begin
+    Run (ApplicationName, S, [mbOk]);
+    Release;
+  end;
 end;
 
 

@@ -249,31 +249,38 @@ end;
 procedure   TAx25Device.ResumeLinks;
 const
   MethodName = 'ResumeLinks';
+resourcestring
+  SLinkNotResumed = 'Die Verbindung mit %s wurde getrennt, weil kein Kanal für sie frei ist.';
 var
   N, H: Integer;
   V: TStringList;
   Ok: Boolean;
   C: IConnection;
+  NoChannel: String;
 begin
   V := TStringList.Create;
   try
     for N := 0 to FSaved.Count - 1 do begin
       H := StrToIntDef (FSaved.Names[N], 0);
       V.CommaText := Copy (FSaved[N], Length (FSaved.Names[N]) + 2, MaxInt);
+      NoChannel := '';
       FEngine.Lock;
       try
         C := FindConnection (H);
         Ok := (assigned (C)) and (FEngine.ImportLink (H, V));
         // No channel was free for it (Restore): the other station is told with a DISC instead
-        // of holding the link until its link failure; the connection ends with the link.
+        // of holding the link until its link failure; the connection ends with the link, and
+        // the user learns why it is gone.
         if (Ok) and (not assigned (C.ChannelRef)) then begin
           DebOut (self, MethodName, 'Link %d hat keinen freien Kanal und wird getrennt.', [H]);
           FEngine.Disconnect (H, true);
+          NoChannel := C.Call;
         end;
         C := nil;
       finally
         FEngine.Unlock;
       end;
+      if (NoChannel <> '') then PostUserMessage (Format (SLinkNotResumed, [NoChannel]));
       if (not Ok) then begin
         DebOut (self, MethodName, 'Link %d l'#$E4'sst sich nicht fortsetzen.', [H]);
         C := TakeConnection (H);
