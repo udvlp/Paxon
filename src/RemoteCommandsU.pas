@@ -33,6 +33,8 @@ type
     LoginDigest: String;      // expected answer to the //sys challenge, '' if none is pending
     LoginLines: Integer;      // received lines in which the answer counts
     SysopLoggedIn: Boolean;   // //sys succeeded on this connection
+    LoginCall: String;        // the call that asked for the challenge; the login counts only for it
+    FailedLogins: Integer;    // wrong answers on this connection
   public
     constructor create (aConnectionObj: IConnectionForModule); virtual;
     destructor  Destroy; override;
@@ -233,6 +235,7 @@ uses
 
 const
   LoginAnswerLines = 5;   // received lines after the //sys challenge in which the answer counts
+  MaxFailedLogins = 3;    // wrong //sys answers after which a connection gets no further challenge
   // Remote commands are ignored while this many blocks wait for sending: a short command
   // can produce a long answer (help, dir), and the queues have no limit.
   MaxQueuedForRemote = 100;
@@ -577,6 +580,8 @@ begin
   LoginDigest := '';
   LoginLines := 0;
   SysopLoggedIn := false;
+  LoginCall := '';
+  FailedLogins := 0;
 end;
 
 
@@ -602,6 +607,7 @@ begin
     SysopLoggedIn := (S = LoginDigest);
     LoginDigest := '';
     LoginLines := 0;
+    if (SysopLoggedIn) then FailedLogins := 0 else Inc (FailedLogins);
     if (SysopLoggedIn) then begin
       PacketConnection.SendTextData (RemotePrompt + SRemoteCommandSysOk + #13, true, false, false, true);
     end else begin
@@ -683,6 +689,11 @@ begin
       if (assigned (RemoteCommandClass)) then begin
 
         State := RemoteCommandAllowed (PacketConnection.Call, CommandStr);
+
+        // No endless guessing: the //sys answers of one connection are limited.
+        if (State) and (RemoteCommandClass = TRemoteCommandSys) and (FailedLogins >= MaxFailedLogins) then begin
+          State := false;
+        end;
 
         if (not State) then RemoteCommandClass := nil;
 
@@ -1523,7 +1534,12 @@ var
 begin
 
   // The callsign of the remote station can be faked (over AXUDP by anyone): deleting
-  // needs the //sys login with the sysop password stored for the station.
+  // needs the //sys login with the sysop password stored for the station. The login is that of
+  // the station which asked for the challenge: once the connection leads to another one
+  // ("*** reconnected to"), it is gone.
+  if (RemoteCommands.SysopLoggedIn) and (UpperCase (PacketConnection.Call) <> RemoteCommands.LoginCall) then begin
+    RemoteCommands.SysopLoggedIn := false;
+  end;
   if (not RemoteCommands.SysopLoggedIn) then begin
     SendTextData (RemotePrompt + SRemoteCommandLoginRequired + #13);
     exit;
@@ -1659,6 +1675,7 @@ begin
   Challenge := RandomDigits (LoginChallengeDigits);
   RemoteCommands.LoginDigest := LowerCase (GetMD5OfString (Challenge + Pwd));
   RemoteCommands.LoginLines := LoginAnswerLines;
+  RemoteCommands.LoginCall := UpperCase (PacketConnection.Call);
   SendTextData (StripSSID (PacketConnection.MyCall) + '> [' + Challenge + ']' + #13);
 end;
 
