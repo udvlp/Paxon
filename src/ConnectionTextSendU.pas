@@ -40,6 +40,17 @@ type
   end;
 
 
+const
+  // A larger text file goes as it is (the largest text file Paxon receives).
+  MaxConvertSize = 16 * 1024 * 1024;
+
+
+// The text S of a file as it goes on the air: a UTF-8 file as Windows-1252, one with a BOM
+// (removed) or one that is valid UTF-8 and not plain ASCII; characters without an ANSI form
+// become "?". false: S goes as it is. Text in memory (typed) is ANSI already.
+function    TextFileToAnsi (const S: String; var T: String): Boolean;
+
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
@@ -55,8 +66,6 @@ uses
 
 
 const
-  // A larger file goes as it is (the largest text file Paxon receives).
-  MaxConvertSize = 16 * 1024 * 1024;
   MB_ERR_INVALID_CHARS = 8;
 
 
@@ -85,35 +94,47 @@ begin
 end;
 
 
-// A UTF-8 file goes as Windows-1252 (the text of packet radio): one with a BOM (removed), or
-// one that is valid UTF-8 and not plain ASCII. Text in memory (typed, signed) is ANSI already.
-procedure   TConnectionTextSend.ConvertUtf8;
+function    TextFileToAnsi (const S: String; var T: String): Boolean;
 var
-  S, T: String;
+  U: String;
   I: Integer;
   Bom, Ascii: Boolean;
 begin
-  if (not (Stream is TFileStream)) or (Stream.Size <= 0) or (Stream.Size > MaxConvertSize) then exit;
-  SetLength (S, Stream.Size);
-  Stream.Position := 0;
-  Stream.ReadBuffer (S[1], Length (S));
-  Bom := (Copy (S, 1, 3) = #$EF#$BB#$BF);
-  if (Bom) then Delete (S, 1, 3);
+  Result := false;
+  T := '';
+  U := S;
+  Bom := (Copy (U, 1, 3) = #$EF#$BB#$BF);
+  if (Bom) then Delete (U, 1, 3);
   Ascii := true;
-  for I := 1 to Length (S) do begin
-    if (Ord (S[I]) >= $80) then begin
+  for I := 1 to Length (U) do begin
+    if (Ord (U[I]) >= $80) then begin
       Ascii := false;
       break;
     end;
   end;
   if (Ascii) then begin
     if (not Bom) then exit;
-    T := S;
-  end else if (not Utf8TextToAnsi (S, T)) then begin
+    T := U;
+  end else if (not Utf8TextToAnsi (U, T)) then begin
     // not UTF-8: as it is (without a BOM)
     if (not Bom) then exit;
-    T := S;
+    T := U;
   end;
+  Result := true;
+end;
+
+
+// A UTF-8 file goes as Windows-1252 (the text of packet radio), see TextFileToAnsi. A signed
+// file was converted before signing (TSendFilePreprocessor.PGPSign).
+procedure   TConnectionTextSend.ConvertUtf8;
+var
+  S, T: String;
+begin
+  if (not (Stream is TFileStream)) or (Stream.Size <= 0) or (Stream.Size > MaxConvertSize) then exit;
+  SetLength (S, Stream.Size);
+  Stream.Position := 0;
+  Stream.ReadBuffer (S[1], Length (S));
+  if (not TextFileToAnsi (S, T)) then exit;
   OwnStream := TStringStream.Create (T);
   Stream := OwnStream;
 end;

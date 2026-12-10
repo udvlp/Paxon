@@ -110,150 +110,150 @@
 #define ChannelU_SStateConnected 65037
 #define ChannelU_SFilenameUnknown 65038
 #define ChannelU_SSaveDialogFilter 65039
-#define ConnectionAutobinSendU_SAutobinSendCanceled 65040
-#define ConnectionDidaditSendU_SDidaditSendOK 65041
-#define ConnectionDidaditSendU_SDidaditSendAbort 65042
-#define ConnectionDidaditReceiveU_SDidaditReceiveOk 65043
-#define ConnectionDidaditReceiveU_SDidaditReceiveAbort 65044
-#define ConnectionStandardU_SNoRemote 65045
-#define ConnectionStandardU_STooManyValues 65046
-#define ConnectionStandardU_SInvalidChars 65047
-#define ConnectionStandardU_STooShort 65048
-#define ConnectionStandardU_SNotLength1620 65049
+#define MainU_SInitChannels 65040
+#define MainU_SInitDevices 65041
+#define MainU_SReady 65042
+#define MainU_SErrorDatabase 65043
+#define MainU_SHintReady 65044
+#define MainU_SHintNotReady 65045
+#define MainU_SDatabaseRepair 65046
+#define MainU_SClearConsole 65047
+#define MainU_SClearConsoleTitle 65048
+#define MainU_SCanNotLoadRequiredFile 65049
 #define ChannelU_STimestamp 65050
 #define ChannelU_SMonitorCaption 65051
 #define ChannelU_SBufferError 65052
 #define ChannelU_SBufferErrorCaption 65053
 #define ChannelU_SNoUIPort 65054
 #define ChannelU_SNoUIDestination 65055
-#define PGPCheckU_SNoAutoAddPublicKey 65056
-#define PGPCheckU_SPGPMessageTooBig 65057
-#define Connection7PlusReceiveU_S7PlusReceiveOk 65058
-#define Connection7PlusReceiveU_S7PlusReceiveError 65059
-#define Connection7PlusReceiveU_SReceivedFileSaved 65060
-#define Connection7PlusReceiveU_SReceivedFileNotSaved 65061
-#define ConnectionGoTextReceiveU_SGoTextReceiveOk 65062
-#define ConnectionGoTextReceiveU_SGoTextReceiveError 65063
-#define ConnectionGoTextReceiveU_SReceivedFileSaved 65064
-#define ConnectionGoTextReceiveU_SReceivedFileNotSaved 65065
-#define ConnectionAutobinReceiveU_SAutobinOk 65066
-#define ConnectionAutobinReceiveU_SAutobinOkWithoutCRC 65067
-#define ConnectionAutobinReceiveU_SAutobinCanceled 65068
-#define ConnectionAutobinReceiveU_SAutobinCRCErr 65069
-#define ConnectionTextSendU_STextFileSendCanceled 65070
-#define ConnectionAutobinSendU_SAutobinSendOk 65071
-#define ReceiveFilePostprocessorU_SErrorWritingDestinationFile 65072
-#define ReceiveFilePostprocessorU_SCannotDeleteFile 65073
-#define ReceiveFilePostprocessorU_SCannotDeletePart 65074
-#define ReceiveFilePostprocessorU_SReceivedFileSaved 65075
-#define MainU_SInitFonts 65076
-#define MainU_SInitStations 65077
-#define MainU_SInitChannels 65078
-#define MainU_SInitDevices 65079
-#define MainU_SReady 65080
-#define MainU_SErrorDatabase 65081
-#define MainU_SHintReady 65082
-#define MainU_SHintNotReady 65083
-#define MainU_SDatabaseRepair 65084
-#define MainU_SClearConsole 65085
-#define MainU_SClearConsoleTitle 65086
-#define MainU_SCanNotLoadRequiredFile 65087
-#define ConnectCommandU_SNotSimultaneous 65088
-#define ReceiveFilePostprocessorU_SFileSaved 65089
-#define ReceiveFilePostprocessorU_SErrorSavingFile 65090
-#define ReceiveFilePostprocessorU_SFileNotSaved 65091
-#define ReceiveFilePostprocessorU_SErrorCreatingFolder 65092
-#define ReceiveFilePostprocessorU_SPartReceived 65093
-#define ReceiveFilePostprocessorU_SAllPartsAvailable 65094
-#define ReceiveFilePostprocessorU_SPartsMissing 65095
-#define ReceiveFilePostprocessorU_SDec 65096
-#define ReceiveFilePostprocessorU_SHex 65097
-#define ReceiveFilePostprocessorU_SCRCError 65098
-#define ReceiveFilePostprocessorU_SWrongDataInHeader 65099
-#define ReceiveFilePostprocessorU_SHeaderInvalidOrTooShort 65100
-#define ReceiveFilePostprocessorU_SErrorInAccumulatedCRC 65101
-#define ReceiveFilePostprocessorU_SReceivedFileNotSavedFolderCouldNotCreateFolder 65102
-#define ReceiveFilePostprocessorU_SCannotOpenDestinationFile 65103
-#define StationDatabaseDlgU_SInvalidCallsign 65104
-#define StationDatabaseDlgU_SStationExists 65105
-#define StationDatabaseDlgU_SCannotAddStation 65106
-#define StationDatabaseDlgU_SPropertiesOf 65107
-#define ConnectCommandU_SUIDestination 65108
-#define ConnectCommandU_SUIDestinationTitle 65109
-#define ConnectCommandU_SMessageboxCaption 65110
-#define ConnectCommandU_SNoChannelSelected 65111
-#define ConnectCommandU_SDeviceTimeout 65112
-#define ConnectCommandU_SNoDevice 65113
-#define ConnectCommandU_SChannelAlreadyConnected 65114
-#define ConnectCommandU_SNoSSID 65115
-#define ConnectCommandU_SDeviceError 65116
-#define ConnectCommandU_SUnknownError 65117
-#define ConnectCommandU_SUnhandledError 65118
-#define ConnectCommandU_SNoFreeChannel 65119
-#define RemoteCommandsU_SRemoteCommandCDHelp 65120
-#define RemoteCommandsU_SRemoteCommandReadFolderAccessDenied 65121
-#define RemoteCommandsU_SRemoteCommandReadHelp 65122
-#define RemoteCommandsU_SRemoteCommandDeleteNoParam 65123
-#define RemoteCommandsU_SRemoteCommandDeleteNotFound 65124
-#define RemoteCommandsU_SRemoteCommandDeleteFileDeleted 65125
-#define RemoteCommandsU_SRemoteCommandDeleteFileAccessDenied 65126
-#define RemoteCommandsU_SRemoteCommandLoginRequired 65127
-#define RemoteCommandsU_SRemoteCommandDeleteHelp 65128
-#define RemoteCommandsU_SRemoteCommandBinmodeHelp 65129
-#define RemoteCommandsU_SRemoteCommandSysNoPassword 65130
-#define RemoteCommandsU_SRemoteCommandSysHelp 65131
-#define StationDatabasePasswordDlgU_SAddPassword 65132
-#define StationDatabasePasswordDlgU_SEditPassword 65133
-#define StationDatabaseDlgU_SRemoveCaption 65134
-#define StationDatabaseDlgU_SRemove 65135
-#define RemoteCommandsU_SNameHello 65136
-#define RemoteCommandsU_SNameError 65137
-#define RemoteCommandsU_SRemoteCommandNameHelp 65138
-#define RemoteCommandsU_SNoNews 65139
-#define RemoteCommandsU_SRemoteCommandNewsHelp 65140
-#define RemoteCommandsU_SCStatusTitle 65141
-#define RemoteCommandsU_SRemoteCommandCStatusHelp 65142
-#define RemoteCommandsU_SRttError 65143
-#define RemoteCommandsU_SRttResult 65144
-#define RemoteCommandsU_SRemoteCommandRTTHelp 65145
-#define RemoteCommandsU_SRemoteCommandDirFolderAccessDenied 65146
-#define RemoteCommandsU_SRemoteCommandDirHeader 65147
-#define RemoteCommandsU_SRemoteCommandDirSummary 65148
-#define RemoteCommandsU_SRemoteCommandDirHelp 65149
-#define RemoteCommandsU_SRemoteCommandCDCurrentDirectory 65150
-#define RemoteCommandsU_SRemoteCommandCDInvalidParameter 65151
-#define RemoteCommandsU_SRemoteCommandError 65152
-#define RemoteCommandsU_SRemoteCommandEchoHelp 65153
-#define RemoteCommandsU_SHelpEnabled 65154
-#define RemoteCommandsU_SHelpDisabled 65155
-#define RemoteCommandsU_SRemoteCommandHelpHelp 65156
-#define RemoteCommandsU_SRemoteCommandQuitHelp 65157
-#define RemoteCommandsU_SVersion 65158
-#define RemoteCommandsU_SRemoteCommandVersionHelp 65159
-#define RemoteCommandsU_SRemoteCommandDisconnectHelp 65160
-#define RemoteCommandsU_SRemoteCommandSIDHelp 65161
-#define RemoteCommandsU_SDidRing 65162
-#define RemoteCommandsU_SDidntRing 65163
-#define RemoteCommandsU_SRemoteCommandRingHelp 65164
-#define RemoteCommandsU_SNoInfo 65165
-#define RemoteCommandsU_SRemoteCommandInfoHelp 65166
-#define RemoteCommandsU_SNameUnknown 65167
-#define SendFilePreprocessorU_SNoResult 65168
-#define SendFilePreprocessorU_SPGPSignError 65169
-#define MyCallsU_SIncomingConnectAccept 65170
-#define MyCallsU_SIncomingConnectIgnore 65171
-#define MyCallsU_SIncomingConnectBusy 65172
-#define SoundsFormU_SLoadSaveDialogFilter 65173
-#define SoundsFormU_SOpenDialogFilter 65174
-#define SoundsFormU_SOpenDialogTitle 65175
-#define SoundsFormU_SLoadDialogTitle 65176
-#define SoundsFormU_SSaveDialogTitle 65177
-#define TextsU_SDefaultConnectText 65178
-#define TextsU_SDefaultQuitText 65179
-#define RemoteCommandsU_SRemoteCommandSysOk 65180
-#define RemoteCommandsU_SRemoteCommandSysFailed 65181
-#define RemoteCommandsU_SInvalidRemoteCommand 65182
-#define RemoteCommandsU_SRemoteCommandDenied 65183
+#define StationDatabaseDlgU_SPropertiesOf 65056
+#define ConnectCommandU_SUIDestination 65057
+#define ConnectCommandU_SUIDestinationTitle 65058
+#define ConnectCommandU_SMessageboxCaption 65059
+#define ConnectCommandU_SNoChannelSelected 65060
+#define ConnectCommandU_SDeviceTimeout 65061
+#define ConnectCommandU_SNoDevice 65062
+#define ConnectCommandU_SChannelAlreadyConnected 65063
+#define ConnectCommandU_SNoSSID 65064
+#define ConnectCommandU_SDeviceError 65065
+#define ConnectCommandU_SUnknownError 65066
+#define ConnectCommandU_SUnhandledError 65067
+#define ConnectCommandU_SNoFreeChannel 65068
+#define ConnectCommandU_SNotSimultaneous 65069
+#define MainU_SInitFonts 65070
+#define MainU_SInitStations 65071
+#define RemoteCommandsU_SRemoteCommandDeleteNoParam 65072
+#define RemoteCommandsU_SRemoteCommandDeleteNotFound 65073
+#define RemoteCommandsU_SRemoteCommandDeleteFileDeleted 65074
+#define RemoteCommandsU_SRemoteCommandDeleteFileAccessDenied 65075
+#define RemoteCommandsU_SRemoteCommandLoginRequired 65076
+#define RemoteCommandsU_SRemoteCommandDeleteHelp 65077
+#define RemoteCommandsU_SRemoteCommandBinmodeHelp 65078
+#define RemoteCommandsU_SRemoteCommandSysNoPassword 65079
+#define RemoteCommandsU_SRemoteCommandSysHelp 65080
+#define StationDatabasePasswordDlgU_SAddPassword 65081
+#define StationDatabasePasswordDlgU_SEditPassword 65082
+#define StationDatabaseDlgU_SRemoveCaption 65083
+#define StationDatabaseDlgU_SRemove 65084
+#define StationDatabaseDlgU_SInvalidCallsign 65085
+#define StationDatabaseDlgU_SStationExists 65086
+#define StationDatabaseDlgU_SCannotAddStation 65087
+#define RemoteCommandsU_SNoNews 65088
+#define RemoteCommandsU_SRemoteCommandNewsHelp 65089
+#define RemoteCommandsU_SCStatusTitle 65090
+#define RemoteCommandsU_SRemoteCommandCStatusHelp 65091
+#define RemoteCommandsU_SRttError 65092
+#define RemoteCommandsU_SRttResult 65093
+#define RemoteCommandsU_SRemoteCommandRTTHelp 65094
+#define RemoteCommandsU_SRemoteCommandDirFolderAccessDenied 65095
+#define RemoteCommandsU_SRemoteCommandDirHeader 65096
+#define RemoteCommandsU_SRemoteCommandDirSummary 65097
+#define RemoteCommandsU_SRemoteCommandDirHelp 65098
+#define RemoteCommandsU_SRemoteCommandCDCurrentDirectory 65099
+#define RemoteCommandsU_SRemoteCommandCDInvalidParameter 65100
+#define RemoteCommandsU_SRemoteCommandCDHelp 65101
+#define RemoteCommandsU_SRemoteCommandReadFolderAccessDenied 65102
+#define RemoteCommandsU_SRemoteCommandReadHelp 65103
+#define RemoteCommandsU_SHelpDisabled 65104
+#define RemoteCommandsU_SRemoteCommandHelpHelp 65105
+#define RemoteCommandsU_SRemoteCommandQuitHelp 65106
+#define RemoteCommandsU_SVersion 65107
+#define RemoteCommandsU_SRemoteCommandVersionHelp 65108
+#define RemoteCommandsU_SRemoteCommandDisconnectHelp 65109
+#define RemoteCommandsU_SRemoteCommandSIDHelp 65110
+#define RemoteCommandsU_SDidRing 65111
+#define RemoteCommandsU_SDidntRing 65112
+#define RemoteCommandsU_SRemoteCommandRingHelp 65113
+#define RemoteCommandsU_SNoInfo 65114
+#define RemoteCommandsU_SRemoteCommandInfoHelp 65115
+#define RemoteCommandsU_SNameUnknown 65116
+#define RemoteCommandsU_SNameHello 65117
+#define RemoteCommandsU_SNameError 65118
+#define RemoteCommandsU_SRemoteCommandNameHelp 65119
+#define MyCallsU_SIncomingConnectIgnore 65120
+#define MyCallsU_SIncomingConnectBusy 65121
+#define SoundsFormU_SLoadSaveDialogFilter 65122
+#define SoundsFormU_SOpenDialogFilter 65123
+#define SoundsFormU_SOpenDialogTitle 65124
+#define SoundsFormU_SLoadDialogTitle 65125
+#define SoundsFormU_SSaveDialogTitle 65126
+#define TextsU_SDefaultConnectText 65127
+#define TextsU_SDefaultQuitText 65128
+#define RemoteCommandsU_SRemoteCommandSysOk 65129
+#define RemoteCommandsU_SRemoteCommandSysFailed 65130
+#define RemoteCommandsU_SInvalidRemoteCommand 65131
+#define RemoteCommandsU_SRemoteCommandDenied 65132
+#define RemoteCommandsU_SRemoteCommandError 65133
+#define RemoteCommandsU_SRemoteCommandEchoHelp 65134
+#define RemoteCommandsU_SHelpEnabled 65135
+#define ConnectionAutobinSendU_SAutobinSendCanceled 65136
+#define ConnectionDidaditSendU_SDidaditSendOK 65137
+#define ConnectionDidaditSendU_SDidaditSendAbort 65138
+#define ConnectionDidaditReceiveU_SDidaditReceiveOk 65139
+#define ConnectionDidaditReceiveU_SDidaditReceiveAbort 65140
+#define ConnectionStandardU_SNoRemote 65141
+#define ConnectionStandardU_STooManyValues 65142
+#define ConnectionStandardU_SInvalidChars 65143
+#define ConnectionStandardU_STooShort 65144
+#define ConnectionStandardU_SNotLength1620 65145
+#define SendFilePreprocessorU_SPartFileError 65146
+#define SendFilePreprocessorU_SPGPNotAvailable 65147
+#define SendFilePreprocessorU_SNoPGPKey 65148
+#define SendFilePreprocessorU_SNoResult 65149
+#define SendFilePreprocessorU_SPGPSignError 65150
+#define MyCallsU_SIncomingConnectAccept 65151
+#define ReceiveFilePostprocessorU_SCannotDeletePart 65152
+#define ReceiveFilePostprocessorU_SReceivedFileSaved 65153
+#define Connection7PlusReceiveU_S7PlusReceiveOk 65154
+#define Connection7PlusReceiveU_S7PlusReceiveError 65155
+#define Connection7PlusReceiveU_SReceivedFileSaved 65156
+#define Connection7PlusReceiveU_SReceivedFileNotSaved 65157
+#define ConnectionGoTextReceiveU_SGoTextReceiveOk 65158
+#define ConnectionGoTextReceiveU_SGoTextReceiveError 65159
+#define ConnectionGoTextReceiveU_SReceivedFileSaved 65160
+#define ConnectionGoTextReceiveU_SReceivedFileNotSaved 65161
+#define ConnectionAutobinReceiveU_SAutobinOk 65162
+#define ConnectionAutobinReceiveU_SAutobinOkWithoutCRC 65163
+#define ConnectionAutobinReceiveU_SAutobinCanceled 65164
+#define ConnectionAutobinReceiveU_SAutobinCRCErr 65165
+#define ConnectionTextSendU_STextFileSendCanceled 65166
+#define ConnectionAutobinSendU_SAutobinSendOk 65167
+#define ReceiveFilePostprocessorU_SErrorSavingFile 65168
+#define ReceiveFilePostprocessorU_SFileNotSaved 65169
+#define ReceiveFilePostprocessorU_SErrorCreatingFolder 65170
+#define ReceiveFilePostprocessorU_SPartReceived 65171
+#define ReceiveFilePostprocessorU_SAllPartsAvailable 65172
+#define ReceiveFilePostprocessorU_SPartsMissing 65173
+#define ReceiveFilePostprocessorU_SDec 65174
+#define ReceiveFilePostprocessorU_SHex 65175
+#define ReceiveFilePostprocessorU_SCRCError 65176
+#define ReceiveFilePostprocessorU_SWrongDataInHeader 65177
+#define ReceiveFilePostprocessorU_SHeaderInvalidOrTooShort 65178
+#define ReceiveFilePostprocessorU_SErrorInAccumulatedCRC 65179
+#define ReceiveFilePostprocessorU_SReceivedFileNotSavedFolderCouldNotCreateFolder 65180
+#define ReceiveFilePostprocessorU_SCannotOpenDestinationFile 65181
+#define ReceiveFilePostprocessorU_SErrorWritingDestinationFile 65182
+#define ReceiveFilePostprocessorU_SCannotDeleteFile 65183
 #define InterfacesU_SStationTypeCluster 65184
 #define JConsts_sChangeJPGSize 65185
 #define JConsts_sJPEGError 65186
@@ -267,9 +267,9 @@
 #define MessageboxU_SIgnore 65194
 #define MessageboxU_SAll 65195
 #define MessageboxU_SHelp 65196
-#define SendFilePreprocessorU_SPartFileError 65197
-#define SendFilePreprocessorU_SPGPNotAvailable 65198
-#define SendFilePreprocessorU_SNoPGPKey 65199
+#define PGPCheckU_SNoAutoAddPublicKey 65197
+#define PGPCheckU_SPGPMessageTooBig 65198
+#define ReceiveFilePostprocessorU_SFileSaved 65199
 #define SoundsConstsU_sen_pgp_wrong 65200
 #define SoundsConstsU_sen_channelswitch 65201
 #define SoundsConstsU_sen_programstart 65202
@@ -823,6 +823,198 @@ BEGIN
   ChannelU_SFilenameUnknown "(unknown)"
 	/* ID:ChannelU_SSaveDialogFilterOrig:"Text Dateien (*.txt)|*.txt|Alle Dateien (*.*)|*.*"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ChannelU_SSaveDialogFilter "Text files (*.txt)|*.txt|All files (*.*)|*.*"
+	/* ID:MainU_SInitChannelsOrig:"Initialisiere Kanäle..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  MainU_SInitChannels "Initializing Channels..."
+	/* ID:MainU_SInitDevicesOrig:"Initialisiere Geräte..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  MainU_SInitDevices "Initializing Devices..."
+	/* ID:MainU_SReadyOrig:"Bereit."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  MainU_SReady "Ready."
+	/* ID:MainU_SErrorDatabaseOrig:"Fehler beim Öffnen der Datenbank. (%s)"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  MainU_SErrorDatabase "Error while opening the database. (%s)"
+	/* ID:MainU_SHintReadyOrig:"Alle Geräte sind bereit|"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  MainU_SHintReady "All devices are ready|"
+	/* ID:MainU_SHintNotReadyOrig:"Ein Gerät ist nicht bereit|"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  MainU_SHintNotReady "A device is not ready|"
+	/* ID:MainU_SDatabaseRepairOrig:"Die Datenbank wird beim nächsten Start von Paxon repariert und optimiert."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  MainU_SDatabaseRepair "The database will be repaired and/or optimized upon the next startup."
+	/* ID:MainU_SClearConsoleOrig:"Ausgabefenster löschen?"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  MainU_SClearConsole "Clear output window?"
+	/* ID:MainU_SClearConsoleTitleOrig:"Paxon"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  MainU_SClearConsoleTitle "Paxon"
+	/* ID:MainU_SCanNotLoadRequiredFileOrig:"Die erforderliche Datei \"%s\" kann nicht geladen werden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  MainU_SCanNotLoadRequiredFile "The required file \"%s\" could not be loaded."
+	/* ID:ChannelU_STimestampOrig:"c"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ChannelU_STimestamp "c"
+	/* ID:ChannelU_SMonitorCaptionOrig:"Monitor"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ChannelU_SMonitorCaption "Monitor"
+	/* ID:ChannelU_SBufferErrorOrig:"Fehler beim Öffnen der Textpuffer. Bitte starte Windows neu."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ChannelU_SBufferError "Error opening text buffers. Please restart Windows."
+	/* ID:ChannelU_SBufferErrorCaptionOrig:"Fehler"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ChannelU_SBufferErrorCaption "Error"
+	/* ID:ChannelU_SNoUIPortOrig:"Kein Kanal für UI-Pakete ausgewählt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ChannelU_SNoUIPort "No port for UI frames selected."
+	/* ID:ChannelU_SNoUIDestinationOrig:"Kein Ziel für UI-Pakete ausgewählt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ChannelU_SNoUIDestination "No destination for UI frames selected."
+	/* ID:StationDatabaseDlgU_SPropertiesOfOrig:"Einstellungen für %s:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  StationDatabaseDlgU_SPropertiesOf "Settings for %s:"
+	/* ID:ConnectCommandU_SUIDestinationOrig:"UI-Ziel"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectCommandU_SUIDestination "UI Destination"
+	/* ID:ConnectCommandU_SUIDestinationTitleOrig:"UI-Ziel einstellen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectCommandU_SUIDestinationTitle "Set UI Destination"
+	/* ID:ConnectCommandU_SMessageboxCaptionOrig:"Verbinden"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectCommandU_SMessageboxCaption "Connect"
+	/* ID:ConnectCommandU_SNoChannelSelectedOrig:"Kein Kanal ausgewählt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectCommandU_SNoChannelSelected "No channel selected."
+	/* ID:ConnectCommandU_SDeviceTimeoutOrig:"Das Gerät antwortet nicht."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectCommandU_SDeviceTimeout "The device is not responding."
+	/* ID:ConnectCommandU_SNoDeviceOrig:"Kein Gerät vorhanden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectCommandU_SNoDevice "No device available."
+	/* ID:ConnectCommandU_SChannelAlreadyConnectedOrig:"Der Kanal ist bereits verbunden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectCommandU_SChannelAlreadyConnected "The channel is already connected."
+	/* ID:ConnectCommandU_SNoSSIDOrig:"Keine freie SSID verfügbar."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectCommandU_SNoSSID "There is no SSID available."
+	/* ID:ConnectCommandU_SDeviceErrorOrig:"Gerätefehler."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectCommandU_SDeviceError "Device error."
+	/* ID:ConnectCommandU_SUnknownErrorOrig:"Unbekannter Fehler."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectCommandU_SUnknownError "Unknown error."
+	/* ID:ConnectCommandU_SUnhandledErrorOrig:"Unbehandelter Fehler."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectCommandU_SUnhandledError "Unhandled error."
+	/* ID:ConnectCommandU_SNoFreeChannelOrig:"Alle Kanäle sind belegt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectCommandU_SNoFreeChannel "All channels are busy."
+	/* ID:ConnectCommandU_SNotSimultaneousOrig:"Gewählte Betriebsarten sind nicht gleichzeitig möglich."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ConnectCommandU_SNotSimultaneous "Selected operating modes are not available at the same time."
+	/* ID:MainU_SInitFontsOrig:"Initialisiere Schriften..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  MainU_SInitFonts "Initializing Fonts..."
+	/* ID:MainU_SInitStationsOrig:"Initialisiere Datenbank..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  MainU_SInitStations "Initializing Database..."
+	/* ID:RemoteCommandsU_SRemoteCommandDeleteNoParamOrig:"Parameter erforderlich"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandDeleteNoParam "Parameter required"
+	/* ID:RemoteCommandsU_SRemoteCommandDeleteNotFoundOrig:"Datei(en) nicht gefunden"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandDeleteNotFound "File(s) not found"
+	/* ID:RemoteCommandsU_SRemoteCommandDeleteFileDeletedOrig:"%s: gelöscht"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandDeleteFileDeleted "%s: deleted"
+	/* ID:RemoteCommandsU_SRemoteCommandDeleteFileAccessDeniedOrig:"%s: Zugriff verweigert"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandDeleteFileAccessDenied "%s: access denied"
+	/* ID:RemoteCommandsU_SRemoteCommandLoginRequiredOrig:"Erst mit //sys anmelden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandLoginRequired "Log in with //sys first."
+	/* ID:RemoteCommandsU_SRemoteCommandDeleteHelpOrig:"Löscht eine Datei"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandDeleteHelp "Deletes a file"
+	/* ID:RemoteCommandsU_SRemoteCommandBinmodeHelpOrig:"Wählt ein Binärübertragungsprotokoll aus"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandBinmodeHelp "Chooses a transfer protocol"
+	/* ID:RemoteCommandsU_SRemoteCommandSysNoPasswordOrig:"Kein Sysop-Passwort (MD5) für %s gespeichert."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandSysNoPassword "No sysop password (MD5) stored for %s."
+	/* ID:RemoteCommandsU_SRemoteCommandSysHelpOrig:"Sysop-Anmeldung (MD5), nötig für delete"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandSysHelp "Sysop login (MD5), required for delete"
+	/* ID:StationDatabasePasswordDlgU_SAddPasswordOrig:"Passwort hinzufügen..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  StationDatabasePasswordDlgU_SAddPassword "Add Password..."
+	/* ID:StationDatabasePasswordDlgU_SEditPasswordOrig:"Passwort bearbeiten..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  StationDatabasePasswordDlgU_SEditPassword "Edit Password..."
+	/* ID:StationDatabaseDlgU_SRemoveCaptionOrig:"Entfernen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  StationDatabaseDlgU_SRemoveCaption "Remove"
+	/* ID:StationDatabaseDlgU_SRemoveOrig:"Station wirklich entfernen?"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  StationDatabaseDlgU_SRemove "Really remove station?"
+	/* ID:StationDatabaseDlgU_SInvalidCallsignOrig:"Ungültiges Rufzeichen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  StationDatabaseDlgU_SInvalidCallsign "Invalid callsign"
+	/* ID:StationDatabaseDlgU_SStationExistsOrig:"Die Station ist bereits in der Datenbank vorhanden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  StationDatabaseDlgU_SStationExists "The station already exists in the database."
+	/* ID:StationDatabaseDlgU_SCannotAddStationOrig:"Die Station kann nicht angelegt werden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  StationDatabaseDlgU_SCannotAddStation "The station cannot be created."
+	/* ID:RemoteCommandsU_SNoNewsOrig:"Keine Neuigkeiten."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SNoNews "No news."
+	/* ID:RemoteCommandsU_SRemoteCommandNewsHelpOrig:"Zeigt aktuelle Informationen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandNewsHelp "Shows current news"
+	/* ID:RemoteCommandsU_SCStatusTitleOrig:"Verbindungs-Status:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SCStatusTitle "Connect status:"
+	/* ID:RemoteCommandsU_SRemoteCommandCStatusHelpOrig:"Zeigt die bestehenden Verbindungen an"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandCStatusHelp "Shows currently active connects"
+	/* ID:RemoteCommandsU_SRttErrorOrig:"Fehler."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRttError "Error."
+	/* ID:RemoteCommandsU_SRttResultOrig:"Laufzeit: %d sek."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRttResult "Round trip time: %d sec."
+	/* ID:RemoteCommandsU_SRemoteCommandRTTHelpOrig:"Misst die Laufzeit (hin und zurück)"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandRTTHelp "Measures the round trip time"
+	/* ID:RemoteCommandsU_SRemoteCommandDirFolderAccessDeniedOrig:"Zugriff verweigert. Ordner: %s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandDirFolderAccessDenied "Access denied. Folder: %s"
+	/* ID:RemoteCommandsU_SRemoteCommandDirHeaderOrig:"Inhalt von %s%s%s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandDirHeader "Content of %s%s%s"
+	/* ID:RemoteCommandsU_SRemoteCommandDirSummaryOrig:"%d Dateien, %.0n Bytes"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandDirSummary "%d files, %.0n bytes"
+	/* ID:RemoteCommandsU_SRemoteCommandDirHelpOrig:"Zeigt den Inhalt des aktuellen Ordners an"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandDirHelp "Shows the content of the current directory"
+	/* ID:RemoteCommandsU_SRemoteCommandCDCurrentDirectoryOrig:"Aktueller Ordner: %s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandCDCurrentDirectory "Current folder: %s"
+	/* ID:RemoteCommandsU_SRemoteCommandCDInvalidParameterOrig:"Ungültiger Parameter"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandCDInvalidParameter "Invalid parameter"
+	/* ID:RemoteCommandsU_SRemoteCommandCDHelpOrig:"Wechselt den aktuellen Ordner"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandCDHelp "Changes the current directory"
+	/* ID:RemoteCommandsU_SRemoteCommandReadFolderAccessDeniedOrig:"Zugriff verweigert. Ordner: %s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandReadFolderAccessDenied "Access denied. Folder: %s"
+	/* ID:RemoteCommandsU_SRemoteCommandReadHelpOrig:"Lädt eine Datei herunter"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandReadHelp "Downloads a file"
+	/* ID:RemoteCommandsU_SHelpDisabledOrig:"Gesperrte Fernsteuerbefehle:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SHelpDisabled "Disabled remote commands:"
+	/* ID:RemoteCommandsU_SRemoteCommandHelpHelpOrig:"Zeigt diese Hilfe an"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandHelpHelp "Shows this help text"
+	/* ID:RemoteCommandsU_SRemoteCommandQuitHelpOrig:"Sendet Abschiedstext und trennt die Verbindung"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandQuitHelp "Sends quit-text and cuts the connection"
+	/* ID:RemoteCommandsU_SVersionOrig:"Version %s"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SVersion "Version %s"
+	/* ID:RemoteCommandsU_SRemoteCommandVersionHelpOrig:"Gibt die Version von Paxon aus"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandVersionHelp "Prints the current version number"
+	/* ID:RemoteCommandsU_SRemoteCommandDisconnectHelpOrig:"Trennt die Verbindung"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandDisconnectHelp "Cuts the connection"
+	/* ID:RemoteCommandsU_SRemoteCommandSIDHelpOrig:"Sendet die Terminal-Station-ID"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandSIDHelp "Sends the terminal station ID"
+	/* ID:RemoteCommandsU_SDidRingOrig:"Es hat geklingelt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SDidRing "The bell rang."
+	/* ID:RemoteCommandsU_SDidntRingOrig:"Es hat nicht geklingelt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SDidntRing "The bell didn't ring."
+	/* ID:RemoteCommandsU_SRemoteCommandRingHelpOrig:"Ruft den Benutzer"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandRingHelp "Calls the station operator"
+	/* ID:RemoteCommandsU_SNoInfoOrig:"Kein Info-Text vorhanden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SNoInfo "No text available."
+	/* ID:RemoteCommandsU_SRemoteCommandInfoHelpOrig:"Zeigt Informationen über diese Station"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandInfoHelp "Shows informations about this station"
+	/* ID:RemoteCommandsU_SNameUnknownOrig:"Name unbekannt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SNameUnknown "Name unknown."
+	/* ID:RemoteCommandsU_SNameHelloOrig:"Hallo %s."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SNameHello "Hello %s."
+	/* ID:RemoteCommandsU_SNameErrorOrig:"Fehler."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SNameError "Error."
+	/* ID:RemoteCommandsU_SRemoteCommandNameHelpOrig:"Trägt den Namen in die Datenbank ein"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandNameHelp "Saves the name in the stations database"
+	/* ID:MyCallsU_SIncomingConnectIgnoreOrig:"ignorieren"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  MyCallsU_SIncomingConnectIgnore "ignore"
+	/* ID:MyCallsU_SIncomingConnectBusyOrig:"abweisen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  MyCallsU_SIncomingConnectBusy "reject"
+	/* ID:SoundsFormU_SLoadSaveDialogFilterOrig:"Paxon Soundschema (*.pxs)|*.pxs"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SoundsFormU_SLoadSaveDialogFilter "Paxon Sound Scheme (*.pxs)|*.pxs"
+	/* ID:SoundsFormU_SOpenDialogFilterOrig:"Klang-Dateien (*.wav)|*.wav|Alle Dateien (*)|*.*"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SoundsFormU_SOpenDialogFilter "Wave-File (*.wav)|*.wav|All Files (*.*)|*.*"
+	/* ID:SoundsFormU_SOpenDialogTitleOrig:"Klang auswählen..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SoundsFormU_SOpenDialogTitle "Select sound..."
+	/* ID:SoundsFormU_SLoadDialogTitleOrig:"Schema laden"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SoundsFormU_SLoadDialogTitle "Load scheme"
+	/* ID:SoundsFormU_SSaveDialogTitleOrig:"Schema speichern"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SoundsFormU_SSaveDialogTitle "Save scheme"
+	/* ID:TextsU_SDefaultConnectTextOrig:"\rHallo %n...\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  TextsU_SDefaultConnectText "\rHello %n...\r"
+	/* ID:TextsU_SDefaultQuitTextOrig:"<Paxon>: Tschüss...\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  TextsU_SDefaultQuitText "<Paxon>: Bye...\r"
+	/* ID:RemoteCommandsU_SRemoteCommandSysOkOrig:"Sysop-Anmeldung erfolgreich."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandSysOk "Sysop login successful."
+	/* ID:RemoteCommandsU_SRemoteCommandSysFailedOrig:"Sysop-Anmeldung fehlgeschlagen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandSysFailed "Sysop login failed."
+	/* ID:RemoteCommandsU_SInvalidRemoteCommandOrig:"Ungültiger Fernsteuerbefehl."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SInvalidRemoteCommand "Invalid remote command."
+	/* ID:RemoteCommandsU_SRemoteCommandDeniedOrig:"Fernsteuerbefehl gesperrt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandDenied "Remote command disabled."
+	/* ID:RemoteCommandsU_SRemoteCommandErrorOrig:"Fehler bei der Ausführung des Fernsteuerbefehls."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandError "Error while executing remote command."
+	/* ID:RemoteCommandsU_SRemoteCommandEchoHelpOrig:"Sendet Text zurück"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SRemoteCommandEchoHelp "Sends text back to sender"
+	/* ID:RemoteCommandsU_SHelpEnabledOrig:"Verfügbare Fernsteuerbefehle:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  RemoteCommandsU_SHelpEnabled "Available remote commands:"
 	/* ID:ConnectionAutobinSendU_SAutobinSendCanceledOrig:"Autobin-Senden abgebrochen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ConnectionAutobinSendU_SAutobinSendCanceled "Autobin send canceled."
 	/* ID:ConnectionDidaditSendU_SDidaditSendOKOrig:"Didadit-Senden ok."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -843,22 +1035,22 @@ BEGIN
   ConnectionStandardU_STooShort "The password saved in the database is too short."
 	/* ID:ConnectionStandardU_SNotLength1620Orig:"Das in der Datenbank gespeicherte Passwort hat nicht die erforderliche Länge von 1620 Zeichen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ConnectionStandardU_SNotLength1620 "The password stored in the database does not have the required length of 1620 characters."
-	/* ID:ChannelU_STimestampOrig:"c"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ChannelU_STimestamp "c"
-	/* ID:ChannelU_SMonitorCaptionOrig:"Monitor"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ChannelU_SMonitorCaption "Monitor"
-	/* ID:ChannelU_SBufferErrorOrig:"Fehler beim Öffnen der Textpuffer. Bitte starte Windows neu."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ChannelU_SBufferError "Error opening text buffers. Please restart Windows."
-	/* ID:ChannelU_SBufferErrorCaptionOrig:"Fehler"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ChannelU_SBufferErrorCaption "Error"
-	/* ID:ChannelU_SNoUIPortOrig:"Kein Kanal für UI-Pakete ausgewählt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ChannelU_SNoUIPort "No port for UI frames selected."
-	/* ID:ChannelU_SNoUIDestinationOrig:"Kein Ziel für UI-Pakete ausgewählt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ChannelU_SNoUIDestination "No destination for UI frames selected."
-	/* ID:PGPCheckU_SNoAutoAddPublicKeyOrig:"Das automatische Hinzufügen von öffentlichen Schlüsseln zum Schlüsselbund ist ausgeschaltet."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPCheckU_SNoAutoAddPublicKey "Automatically adding received public keys to your keyring is disabled"
-	/* ID:PGPCheckU_SPGPMessageTooBigOrig:"PGP-signierte Nachricht zu groß."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  PGPCheckU_SPGPMessageTooBig "PGP signed message is too big."
+	/* ID:SendFilePreprocessorU_SPartFileErrorOrig:"Die Teildatei \"%s\" kann nicht angelegt werden, das Senden wird abgebrochen:\r%s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFilePreprocessorU_SPartFileError "The part file \"%s\" cannot be created, sending is cancelled:\r%s"
+	/* ID:SendFilePreprocessorU_SPGPNotAvailableOrig:"PGP ist nicht verfügbar."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFilePreprocessorU_SPGPNotAvailable "PGP is not available."
+	/* ID:SendFilePreprocessorU_SNoPGPKeyOrig:"Es ist kein PGP-Schlüssel ausgewählt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFilePreprocessorU_SNoPGPKey "No PGP key is selected."
+	/* ID:SendFilePreprocessorU_SNoResultOrig:"PGP hat keine signierte Nachricht geliefert."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFilePreprocessorU_SNoResult "PGP did not return a signed message."
+	/* ID:SendFilePreprocessorU_SPGPSignErrorOrig:"Die Nachricht konnte nicht mit PGP signiert werden und wurde nicht gesendet:\r%s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  SendFilePreprocessorU_SPGPSignError "The message could not be signed with PGP and was not sent:\r%s"
+	/* ID:MyCallsU_SIncomingConnectAcceptOrig:"annehmen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  MyCallsU_SIncomingConnectAccept "accept"
+	/* ID:ReceiveFilePostprocessorU_SCannotDeletePartOrig:"Kann Teil nicht löschen: \r%s\r\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ReceiveFilePostprocessorU_SCannotDeletePart "Cannot delete part: \r%s\r\r"
+	/* ID:ReceiveFilePostprocessorU_SReceivedFileSavedOrig:"Empfangene Datei gespeichert:\r%s\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ReceiveFilePostprocessorU_SReceivedFileSaved "Received file has been saved:\r%s\r"
 	/* ID:Connection7PlusReceiveU_S7PlusReceiveOkOrig:"7Plus-Empfang ok."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   Connection7PlusReceiveU_S7PlusReceiveOk "7Plus receive ok."
 	/* ID:Connection7PlusReceiveU_S7PlusReceiveErrorOrig:"7Plus-Empfang Fehler."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -887,42 +1079,6 @@ BEGIN
   ConnectionTextSendU_STextFileSendCanceled "Sending canceled."
 	/* ID:ConnectionAutobinSendU_SAutobinSendOkOrig:"Autobin-Senden ok."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ConnectionAutobinSendU_SAutobinSendOk "Autobin send ok."
-	/* ID:ReceiveFilePostprocessorU_SErrorWritingDestinationFileOrig:"Fehler beim Schreiben der Zieldatei:\r%s\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ReceiveFilePostprocessorU_SErrorWritingDestinationFile "Error writing destination file:\r%s\r"
-	/* ID:ReceiveFilePostprocessorU_SCannotDeleteFileOrig:"Kann Datei nicht löschen: \r%s\r%s\r\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ReceiveFilePostprocessorU_SCannotDeleteFile "Cannot delete file:\r%s\r%s\r\r"
-	/* ID:ReceiveFilePostprocessorU_SCannotDeletePartOrig:"Kann Teil nicht löschen: \r%s\r\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ReceiveFilePostprocessorU_SCannotDeletePart "Cannot delete part: \r%s\r\r"
-	/* ID:ReceiveFilePostprocessorU_SReceivedFileSavedOrig:"Empfangene Datei gespeichert:\r%s\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ReceiveFilePostprocessorU_SReceivedFileSaved "Received file has been saved:\r%s\r"
-	/* ID:MainU_SInitFontsOrig:"Initialisiere Schriften..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  MainU_SInitFonts "Initializing Fonts..."
-	/* ID:MainU_SInitStationsOrig:"Initialisiere Datenbank..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  MainU_SInitStations "Initializing Database..."
-	/* ID:MainU_SInitChannelsOrig:"Initialisiere Kanäle..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  MainU_SInitChannels "Initializing Channels..."
-	/* ID:MainU_SInitDevicesOrig:"Initialisiere Geräte..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  MainU_SInitDevices "Initializing Devices..."
-	/* ID:MainU_SReadyOrig:"Bereit."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  MainU_SReady "Ready."
-	/* ID:MainU_SErrorDatabaseOrig:"Fehler beim Öffnen der Datenbank. (%s)"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  MainU_SErrorDatabase "Error while opening the database. (%s)"
-	/* ID:MainU_SHintReadyOrig:"Alle Geräte sind bereit|"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  MainU_SHintReady "All devices are ready|"
-	/* ID:MainU_SHintNotReadyOrig:"Ein Gerät ist nicht bereit|"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  MainU_SHintNotReady "A device is not ready|"
-	/* ID:MainU_SDatabaseRepairOrig:"Die Datenbank wird beim nächsten Start von Paxon repariert und optimiert."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  MainU_SDatabaseRepair "The database will be repaired and/or optimized upon the next startup."
-	/* ID:MainU_SClearConsoleOrig:"Ausgabefenster löschen?"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  MainU_SClearConsole "Clear output window?"
-	/* ID:MainU_SClearConsoleTitleOrig:"Paxon"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  MainU_SClearConsoleTitle "Paxon"
-	/* ID:MainU_SCanNotLoadRequiredFileOrig:"Die erforderliche Datei \"%s\" kann nicht geladen werden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  MainU_SCanNotLoadRequiredFile "The required file \"%s\" could not be loaded."
-	/* ID:ConnectCommandU_SNotSimultaneousOrig:"Gewählte Betriebsarten sind nicht gleichzeitig möglich."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectCommandU_SNotSimultaneous "Selected operating modes are not available at the same time."
-	/* ID:ReceiveFilePostprocessorU_SFileSavedOrig:"Empfangene Datei gespeichert:\r%s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ReceiveFilePostprocessorU_SFileSaved "Received file has been saved:\r%s"
 	/* ID:ReceiveFilePostprocessorU_SErrorSavingFileOrig:"Fehler beim Speichern der Datei:\r%s\rDie empfangene Datei liegt noch unter:\r%s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ReceiveFilePostprocessorU_SErrorSavingFile "Error saving file:\r%s\rThe received file is still at:\r%s"
 	/* ID:ReceiveFilePostprocessorU_SFileNotSavedOrig:"Empfangene Datei NICHT gespeichert."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -951,166 +1107,10 @@ BEGIN
   ReceiveFilePostprocessorU_SReceivedFileNotSavedFolderCouldNotCreateFolder "Received file has NOT been saved.\rThe folder for received data could not be created:\r%s\r"
 	/* ID:ReceiveFilePostprocessorU_SCannotOpenDestinationFileOrig:"Kann Zieldatei nicht öffnen:\r%s\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   ReceiveFilePostprocessorU_SCannotOpenDestinationFile "Cannot open destination file:\r%s\r"
-	/* ID:StationDatabaseDlgU_SInvalidCallsignOrig:"Ungültiges Rufzeichen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  StationDatabaseDlgU_SInvalidCallsign "Invalid callsign"
-	/* ID:StationDatabaseDlgU_SStationExistsOrig:"Die Station ist bereits in der Datenbank vorhanden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  StationDatabaseDlgU_SStationExists "The station already exists in the database."
-	/* ID:StationDatabaseDlgU_SCannotAddStationOrig:"Die Station kann nicht angelegt werden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  StationDatabaseDlgU_SCannotAddStation "The station cannot be created."
-	/* ID:StationDatabaseDlgU_SPropertiesOfOrig:"Einstellungen für %s:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  StationDatabaseDlgU_SPropertiesOf "Settings for %s:"
-	/* ID:ConnectCommandU_SUIDestinationOrig:"UI-Ziel"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectCommandU_SUIDestination "UI Destination"
-	/* ID:ConnectCommandU_SUIDestinationTitleOrig:"UI-Ziel einstellen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectCommandU_SUIDestinationTitle "Set UI Destination"
-	/* ID:ConnectCommandU_SMessageboxCaptionOrig:"Verbinden"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectCommandU_SMessageboxCaption "Connect"
-	/* ID:ConnectCommandU_SNoChannelSelectedOrig:"Kein Kanal ausgewählt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectCommandU_SNoChannelSelected "No channel selected."
-	/* ID:ConnectCommandU_SDeviceTimeoutOrig:"Das Gerät antwortet nicht."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectCommandU_SDeviceTimeout "The device is not responding."
-	/* ID:ConnectCommandU_SNoDeviceOrig:"Kein Gerät vorhanden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectCommandU_SNoDevice "No device available."
-	/* ID:ConnectCommandU_SChannelAlreadyConnectedOrig:"Der Kanal ist bereits verbunden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectCommandU_SChannelAlreadyConnected "The channel is already connected."
-	/* ID:ConnectCommandU_SNoSSIDOrig:"Keine freie SSID verfügbar."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectCommandU_SNoSSID "There is no SSID available."
-	/* ID:ConnectCommandU_SDeviceErrorOrig:"Gerätefehler."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectCommandU_SDeviceError "Device error."
-	/* ID:ConnectCommandU_SUnknownErrorOrig:"Unbekannter Fehler."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectCommandU_SUnknownError "Unknown error."
-	/* ID:ConnectCommandU_SUnhandledErrorOrig:"Unbehandelter Fehler."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectCommandU_SUnhandledError "Unhandled error."
-	/* ID:ConnectCommandU_SNoFreeChannelOrig:"Alle Kanäle sind belegt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  ConnectCommandU_SNoFreeChannel "All channels are busy."
-	/* ID:RemoteCommandsU_SRemoteCommandCDHelpOrig:"Wechselt den aktuellen Ordner"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandCDHelp "Changes the current directory"
-	/* ID:RemoteCommandsU_SRemoteCommandReadFolderAccessDeniedOrig:"Zugriff verweigert. Ordner: %s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandReadFolderAccessDenied "Access denied. Folder: %s"
-	/* ID:RemoteCommandsU_SRemoteCommandReadHelpOrig:"Lädt eine Datei herunter"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandReadHelp "Downloads a file"
-	/* ID:RemoteCommandsU_SRemoteCommandDeleteNoParamOrig:"Parameter erforderlich"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandDeleteNoParam "Parameter required"
-	/* ID:RemoteCommandsU_SRemoteCommandDeleteNotFoundOrig:"Datei(en) nicht gefunden"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandDeleteNotFound "File(s) not found"
-	/* ID:RemoteCommandsU_SRemoteCommandDeleteFileDeletedOrig:"%s: gelöscht"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandDeleteFileDeleted "%s: deleted"
-	/* ID:RemoteCommandsU_SRemoteCommandDeleteFileAccessDeniedOrig:"%s: Zugriff verweigert"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandDeleteFileAccessDenied "%s: access denied"
-	/* ID:RemoteCommandsU_SRemoteCommandLoginRequiredOrig:"Erst mit //sys anmelden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandLoginRequired "Log in with //sys first."
-	/* ID:RemoteCommandsU_SRemoteCommandDeleteHelpOrig:"Löscht eine Datei"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandDeleteHelp "Deletes a file"
-	/* ID:RemoteCommandsU_SRemoteCommandBinmodeHelpOrig:"Wählt ein Binärübertragungsprotokoll aus"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandBinmodeHelp "Chooses a transfer protocol"
-	/* ID:RemoteCommandsU_SRemoteCommandSysNoPasswordOrig:"Kein Sysop-Passwort (MD5) für %s gespeichert."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandSysNoPassword "No sysop password (MD5) stored for %s."
-	/* ID:RemoteCommandsU_SRemoteCommandSysHelpOrig:"Sysop-Anmeldung (MD5), nötig für delete"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandSysHelp "Sysop login (MD5), required for delete"
-	/* ID:StationDatabasePasswordDlgU_SAddPasswordOrig:"Passwort hinzufügen..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  StationDatabasePasswordDlgU_SAddPassword "Add Password..."
-	/* ID:StationDatabasePasswordDlgU_SEditPasswordOrig:"Passwort bearbeiten..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  StationDatabasePasswordDlgU_SEditPassword "Edit Password..."
-	/* ID:StationDatabaseDlgU_SRemoveCaptionOrig:"Entfernen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  StationDatabaseDlgU_SRemoveCaption "Remove"
-	/* ID:StationDatabaseDlgU_SRemoveOrig:"Station wirklich entfernen?"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  StationDatabaseDlgU_SRemove "Really remove station?"
-	/* ID:RemoteCommandsU_SNameHelloOrig:"Hallo %s."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SNameHello "Hello %s."
-	/* ID:RemoteCommandsU_SNameErrorOrig:"Fehler."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SNameError "Error."
-	/* ID:RemoteCommandsU_SRemoteCommandNameHelpOrig:"Trägt den Namen in die Datenbank ein"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandNameHelp "Saves the name in the stations database"
-	/* ID:RemoteCommandsU_SNoNewsOrig:"Keine Neuigkeiten."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SNoNews "No news."
-	/* ID:RemoteCommandsU_SRemoteCommandNewsHelpOrig:"Zeigt aktuelle Informationen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandNewsHelp "Shows current news"
-	/* ID:RemoteCommandsU_SCStatusTitleOrig:"Verbindungs-Status:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SCStatusTitle "Connect status:"
-	/* ID:RemoteCommandsU_SRemoteCommandCStatusHelpOrig:"Zeigt die bestehenden Verbindungen an"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandCStatusHelp "Shows currently active connects"
-	/* ID:RemoteCommandsU_SRttErrorOrig:"Fehler."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRttError "Error."
-	/* ID:RemoteCommandsU_SRttResultOrig:"Laufzeit: %d sek."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRttResult "Round trip time: %d sec."
-	/* ID:RemoteCommandsU_SRemoteCommandRTTHelpOrig:"Misst die Laufzeit (hin und zurück)"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandRTTHelp "Measures the round trip time"
-	/* ID:RemoteCommandsU_SRemoteCommandDirFolderAccessDeniedOrig:"Zugriff verweigert. Ordner: %s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandDirFolderAccessDenied "Access denied. Folder: %s"
-	/* ID:RemoteCommandsU_SRemoteCommandDirHeaderOrig:"Inhalt von %s%s%s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandDirHeader "Content of %s%s%s"
-	/* ID:RemoteCommandsU_SRemoteCommandDirSummaryOrig:"%d Dateien, %.0n Bytes"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandDirSummary "%d files, %.0n bytes"
-	/* ID:RemoteCommandsU_SRemoteCommandDirHelpOrig:"Zeigt den Inhalt des aktuellen Ordners an"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandDirHelp "Shows the content of the current directory"
-	/* ID:RemoteCommandsU_SRemoteCommandCDCurrentDirectoryOrig:"Aktueller Ordner: %s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandCDCurrentDirectory "Current folder: %s"
-	/* ID:RemoteCommandsU_SRemoteCommandCDInvalidParameterOrig:"Ungültiger Parameter"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandCDInvalidParameter "Invalid parameter"
-	/* ID:RemoteCommandsU_SRemoteCommandErrorOrig:"Fehler bei der Ausführung des Fernsteuerbefehls."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandError "Error while executing remote command."
-	/* ID:RemoteCommandsU_SRemoteCommandEchoHelpOrig:"Sendet Text zurück"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandEchoHelp "Sends text back to sender"
-	/* ID:RemoteCommandsU_SHelpEnabledOrig:"Verfügbare Fernsteuerbefehle:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SHelpEnabled "Available remote commands:"
-	/* ID:RemoteCommandsU_SHelpDisabledOrig:"Gesperrte Fernsteuerbefehle:"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SHelpDisabled "Disabled remote commands:"
-	/* ID:RemoteCommandsU_SRemoteCommandHelpHelpOrig:"Zeigt diese Hilfe an"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandHelpHelp "Shows this help text"
-	/* ID:RemoteCommandsU_SRemoteCommandQuitHelpOrig:"Sendet Abschiedstext und trennt die Verbindung"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandQuitHelp "Sends quit-text and cuts the connection"
-	/* ID:RemoteCommandsU_SVersionOrig:"Version %s"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SVersion "Version %s"
-	/* ID:RemoteCommandsU_SRemoteCommandVersionHelpOrig:"Gibt die Version von Paxon aus"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandVersionHelp "Prints the current version number"
-	/* ID:RemoteCommandsU_SRemoteCommandDisconnectHelpOrig:"Trennt die Verbindung"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandDisconnectHelp "Cuts the connection"
-	/* ID:RemoteCommandsU_SRemoteCommandSIDHelpOrig:"Sendet die Terminal-Station-ID"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandSIDHelp "Sends the terminal station ID"
-	/* ID:RemoteCommandsU_SDidRingOrig:"Es hat geklingelt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SDidRing "The bell rang."
-	/* ID:RemoteCommandsU_SDidntRingOrig:"Es hat nicht geklingelt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SDidntRing "The bell didn't ring."
-	/* ID:RemoteCommandsU_SRemoteCommandRingHelpOrig:"Ruft den Benutzer"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandRingHelp "Calls the station operator"
-	/* ID:RemoteCommandsU_SNoInfoOrig:"Kein Info-Text vorhanden."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SNoInfo "No text available."
-	/* ID:RemoteCommandsU_SRemoteCommandInfoHelpOrig:"Zeigt Informationen über diese Station"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandInfoHelp "Shows informations about this station"
-	/* ID:RemoteCommandsU_SNameUnknownOrig:"Name unbekannt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SNameUnknown "Name unknown."
-	/* ID:SendFilePreprocessorU_SNoResultOrig:"PGP hat keine signierte Nachricht geliefert."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SendFilePreprocessorU_SNoResult "PGP did not return a signed message."
-	/* ID:SendFilePreprocessorU_SPGPSignErrorOrig:"Die Nachricht konnte nicht mit PGP signiert werden und wurde nicht gesendet:\r%s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SendFilePreprocessorU_SPGPSignError "The message could not be signed with PGP and was not sent:\r%s"
-	/* ID:MyCallsU_SIncomingConnectAcceptOrig:"annehmen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  MyCallsU_SIncomingConnectAccept "accept"
-	/* ID:MyCallsU_SIncomingConnectIgnoreOrig:"ignorieren"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  MyCallsU_SIncomingConnectIgnore "ignore"
-	/* ID:MyCallsU_SIncomingConnectBusyOrig:"abweisen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  MyCallsU_SIncomingConnectBusy "reject"
-	/* ID:SoundsFormU_SLoadSaveDialogFilterOrig:"Paxon Soundschema (*.pxs)|*.pxs"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SoundsFormU_SLoadSaveDialogFilter "Paxon Sound Scheme (*.pxs)|*.pxs"
-	/* ID:SoundsFormU_SOpenDialogFilterOrig:"Klang-Dateien (*.wav)|*.wav|Alle Dateien (*)|*.*"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SoundsFormU_SOpenDialogFilter "Wave-File (*.wav)|*.wav|All Files (*.*)|*.*"
-	/* ID:SoundsFormU_SOpenDialogTitleOrig:"Klang auswählen..."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SoundsFormU_SOpenDialogTitle "Select sound..."
-	/* ID:SoundsFormU_SLoadDialogTitleOrig:"Schema laden"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SoundsFormU_SLoadDialogTitle "Load scheme"
-	/* ID:SoundsFormU_SSaveDialogTitleOrig:"Schema speichern"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SoundsFormU_SSaveDialogTitle "Save scheme"
-	/* ID:TextsU_SDefaultConnectTextOrig:"\rHallo %n...\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  TextsU_SDefaultConnectText "\rHello %n...\r"
-	/* ID:TextsU_SDefaultQuitTextOrig:"<Paxon>: Tschüss...\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  TextsU_SDefaultQuitText "<Paxon>: Bye...\r"
-	/* ID:RemoteCommandsU_SRemoteCommandSysOkOrig:"Sysop-Anmeldung erfolgreich."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandSysOk "Sysop login successful."
-	/* ID:RemoteCommandsU_SRemoteCommandSysFailedOrig:"Sysop-Anmeldung fehlgeschlagen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandSysFailed "Sysop login failed."
-	/* ID:RemoteCommandsU_SInvalidRemoteCommandOrig:"Ungültiger Fernsteuerbefehl."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SInvalidRemoteCommand "Invalid remote command."
-	/* ID:RemoteCommandsU_SRemoteCommandDeniedOrig:"Fernsteuerbefehl gesperrt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  RemoteCommandsU_SRemoteCommandDenied "Remote command disabled."
+	/* ID:ReceiveFilePostprocessorU_SErrorWritingDestinationFileOrig:"Fehler beim Schreiben der Zieldatei:\r%s\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ReceiveFilePostprocessorU_SErrorWritingDestinationFile "Error writing destination file:\r%s\r"
+	/* ID:ReceiveFilePostprocessorU_SCannotDeleteFileOrig:"Kann Datei nicht löschen: \r%s\r%s\r\r"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ReceiveFilePostprocessorU_SCannotDeleteFile "Cannot delete file:\r%s\r%s\r\r"
 	/* ID:InterfacesU_SStationTypeClusterOrig:"Cluster"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   InterfacesU_SStationTypeCluster "Cluster"
 	/* ID:JConsts_sChangeJPGSizeOrig:"Cannot change the size of a JPEG image"Status:0Created:0Modified:0PrevOrig:PrevCurr:Comment: */
@@ -1137,12 +1137,12 @@ BEGIN
   MessageboxU_SAll "&All"
 	/* ID:MessageboxU_SHelpOrig:"&Hilfe"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   MessageboxU_SHelp "&Help"
-	/* ID:SendFilePreprocessorU_SPartFileErrorOrig:"Die Teildatei \"%s\" kann nicht angelegt werden, das Senden wird abgebrochen:\r%s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SendFilePreprocessorU_SPartFileError "The part file \"%s\" cannot be created, sending is cancelled:\r%s"
-	/* ID:SendFilePreprocessorU_SPGPNotAvailableOrig:"PGP ist nicht verfügbar."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SendFilePreprocessorU_SPGPNotAvailable "PGP is not available."
-	/* ID:SendFilePreprocessorU_SNoPGPKeyOrig:"Es ist kein PGP-Schlüssel ausgewählt."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  SendFilePreprocessorU_SNoPGPKey "No PGP key is selected."
+	/* ID:PGPCheckU_SNoAutoAddPublicKeyOrig:"Das automatische Hinzufügen von öffentlichen Schlüsseln zum Schlüsselbund ist ausgeschaltet."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPCheckU_SNoAutoAddPublicKey "Automatically adding received public keys to your keyring is disabled"
+	/* ID:PGPCheckU_SPGPMessageTooBigOrig:"PGP-signierte Nachricht zu groß."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  PGPCheckU_SPGPMessageTooBig "PGP signed message is too big."
+	/* ID:ReceiveFilePostprocessorU_SFileSavedOrig:"Empfangene Datei gespeichert:\r%s"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  ReceiveFilePostprocessorU_SFileSaved "Received file has been saved:\r%s"
 	/* ID:SoundsConstsU_sen_pgp_wrongOrig:"PGP: Nachricht verändert"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   SoundsConstsU_sen_pgp_wrong "PGP: Signature bad"
 	/* ID:SoundsConstsU_sen_channelswitchOrig:"Kanalwechsel"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */

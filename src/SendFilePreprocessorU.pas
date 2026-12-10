@@ -88,7 +88,7 @@ function    GetFileSize64 (const FileName: String): Int64;
 implementation
 
 uses
-  DebOutU, SendFileU, CrcU, RTLConsts;
+  DebOutU, SendFileU, CrcU, RTLConsts, ConnectionTextSendU;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -569,6 +569,11 @@ begin
   InStream.Position := 0;
   SetLength (S, InStream.Size);
   if (Length (S) > 0) then InStream.ReadBuffer (S[1], Length (S));
+
+  // Signed as it goes on the air: a UTF-8 file as Windows-1252 (as an unsigned one,
+  // TConnectionTextSend); the signature covers the converted bytes.
+  if (InStream is TFileStream) and (Length (S) <= MaxConvertSize) and (TextFileToAnsi (S, T)) then S := T;
+  T := '';
 
   // gpg-agent asks for the passphrase here (pinentry window)
   try
