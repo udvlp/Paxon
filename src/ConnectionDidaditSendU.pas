@@ -276,7 +276,12 @@ begin
                     try
                       SL.Text := DataText;
                       N := StrToIntDef (SL.Values['BLOCKSIZE'], 0);
-                      if (N > 0) and (N < BlockSize) then BlockSize := N;
+                      // A smaller block size is taken, but none below 256: with tiny blocks the
+                      // transfer would be little more than block headers.
+                      if (N > 0) and (N < BlockSize) then begin
+                        if (N < 256) then N := 256;
+                        if (N < BlockSize) then BlockSize := N;
+                      end;
                       Offset := StrToIntDef (SL.Values['OFFSET'], 0);
                       DebOut (self, MethodName, 'Empfange START: Offset %d, BlockSize %d.', [Offset, BlockSize]);
                       S := SL.Values['FEATURES'];
@@ -331,8 +336,14 @@ begin
                 end;
 
                 DIDADIT_BLOCK_REQ: begin
-                  UseEvent[e_senddata] := Chat;
-                  ReqBlock (DataText, BlockMD5);
+                  if (State = state_start) then begin
+                    // before START there is nothing to repeat
+                    DebOut (self, MethodName, 'Empfange REQ: vor START.');
+                    SendError (100, ['REQ']);
+                  end else begin
+                    UseEvent[e_senddata] := Chat;
+                    ReqBlock (DataText, BlockMD5);
+                  end;
                 end;
 
                 DIDADIT_BLOCK_FINACK: begin
