@@ -1777,7 +1777,8 @@ var
   N: Integer;
 begin
   L := LinkByHandle (aHandle);
-  Result := (assigned (L)) and (not L.Pending) and (L.State <> ST_DSCED) and ((L.Flags and LF_DSLE) = 0);
+  Result := (assigned (L)) and (not L.Pending) and (L.State <> ST_DSCED) and (L.State <> ST_DSCRQ)
+    and ((L.Flags and LF_DSLE) = 0);
   if (Result) then begin
     N := 1;
     while (N <= Length (aData)) do begin
