@@ -737,8 +737,14 @@ begin
       end;
     end;
 
+    // What was received after the last block belongs to the text stream again (as with
+    // AutoBin, 7Plus and GoText); without a connection it is only shown.
     if (Length (ReceiveBuffer) > 0) then begin
-      PacketConnection.ChannelReceiveText (ReceiveBuffer);
+      if (Why in [e_finish, e_cancel, e_abort]) then begin
+        PacketConnection.ReceiveQueue.undequeue (ReceiveBuffer);
+      end else begin
+        PacketConnection.ChannelReceiveText (ReceiveBuffer);
+      end;
       ReceiveBuffer := '';
     end;
 
