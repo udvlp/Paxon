@@ -1048,15 +1048,16 @@ end;
 // Link reset (SABM or UA on a connected link): the host ends the connection and starts a
 // new one (ae_linkreset). What has been received still goes to the old connection; what waits
 // to be sent belongs to it as well and is dropped, as the I frame queue in AX.25 2.2. Own busy
-// remains, so that it fits the state the state table sets; Process ends it.
+// remains, so that it fits the state the state table sets; Process ends it. A disconnect
+// requested after the data (LF_DSLE) remains too: with the data gone Process sends the DISC.
 procedure   TAx25Engine.ResetData (L: TAx25Link);
 var
-  Busy: Integer;
+  Keep: Integer;
 begin
   Deliver (L, true);
-  Busy := L.Flags and LF_BUSY;
+  Keep := L.Flags and (LF_BUSY or LF_DSLE);
   ResLnk (L);
-  L.Flags := L.Flags or Busy;
+  L.Flags := L.Flags or Keep;
   L.SendList.Clear;
 end;
 
