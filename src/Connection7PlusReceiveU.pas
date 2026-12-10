@@ -108,7 +108,9 @@ begin
   DebOut (self, MethodName, 'Original-Dateiname: ' + FileName);
   DebOut (self, MethodName, 'Zeilen erwartet: ' + IntToStr(LinesCount));
 
-  if (Quantity = 1) then begin
+  // Part numbers are three decimal digits, the extension has two hex digits; a header with
+  // anything else in these columns is stored like a single part.
+  if (Quantity = 1) or (CurrentPart < 0) or (CurrentPart > $FF) then begin
     S := '.7pl';
   end else begin
     S := '.p' + IntToHex (CurrentPart, 2);
