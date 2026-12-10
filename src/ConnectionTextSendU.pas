@@ -29,7 +29,9 @@ type
   TConnectionTextSend = class (TConnectionAbstract)
   private
     Stream: TStream;
+    OwnStream: TStream;           // the converted text of a UTF-8 file, freed here
     LastCR: Boolean;
+    procedure   ConvertUtf8;
   public
     procedure   Init; override;
     procedure   ReceiveData; override;
@@ -52,12 +54,78 @@ uses
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
+const
+  // A larger file goes as it is (the largest text file Paxon receives).
+  MaxConvertSize = 16 * 1024 * 1024;
+  MB_ERR_INVALID_CHARS = 8;
+
+
+// S as ANSI text if it is valid UTF-8 (strict, unlike Utf8ToAnsi of Delphi 7); characters
+// without an ANSI form become "?".
+function    Utf8TextToAnsi (const S: String; var T: String): Boolean;
+var
+  W: WideString;
+  L, N: Integer;
+begin
+  Result := false;
+  T := '';
+  if (S = '') then begin
+    Result := true;
+    exit;
+  end;
+  L := MultiByteToWideChar (CP_UTF8, MB_ERR_INVALID_CHARS, PChar (S), Length (S), nil, 0);
+  if (L <= 0) then exit;
+  SetLength (W, L);
+  if (MultiByteToWideChar (CP_UTF8, MB_ERR_INVALID_CHARS, PChar (S), Length (S), PWideChar (W), L) <> L) then exit;
+  N := WideCharToMultiByte (CP_ACP, 0, PWideChar (W), L, nil, 0, nil, nil);
+  if (N <= 0) then exit;
+  SetLength (T, N);
+  if (WideCharToMultiByte (CP_ACP, 0, PWideChar (W), L, PChar (T), N, nil, nil) <> N) then exit;
+  Result := true;
+end;
+
+
+// A UTF-8 file goes as Windows-1252 (the text of packet radio): one with a BOM (removed), or
+// one that is valid UTF-8 and not plain ASCII. Text in memory (typed, signed) is ANSI already.
+procedure   TConnectionTextSend.ConvertUtf8;
+var
+  S, T: String;
+  I: Integer;
+  Bom, Ascii: Boolean;
+begin
+  if (not (Stream is TFileStream)) or (Stream.Size <= 0) or (Stream.Size > MaxConvertSize) then exit;
+  SetLength (S, Stream.Size);
+  Stream.Position := 0;
+  Stream.ReadBuffer (S[1], Length (S));
+  Bom := (Copy (S, 1, 3) = #$EF#$BB#$BF);
+  if (Bom) then Delete (S, 1, 3);
+  Ascii := true;
+  for I := 1 to Length (S) do begin
+    if (Ord (S[I]) >= $80) then begin
+      Ascii := false;
+      break;
+    end;
+  end;
+  if (Ascii) then begin
+    if (not Bom) then exit;
+    T := S;
+  end else if (not Utf8TextToAnsi (S, T)) then begin
+    // not UTF-8: as it is (without a BOM)
+    if (not Bom) then exit;
+    T := S;
+  end;
+  OwnStream := TStringStream.Create (T);
+  Stream := OwnStream;
+end;
+
+
 procedure   TConnectionTextSend.Init;
 begin
   UseEvent [e_receivedata] := true;
   UseEvent [e_sendingpossible] := true;
   CanCancel := true;
   Stream := PacketConnection.FileSender.Stream;
+  ConvertUtf8;
   Stream.Position := 0;
   LastCR := false;
   PacketConnection.SendTextData (PacketConnection.FileSender.TextBefore, true, true, false, false);
@@ -160,6 +228,9 @@ begin
   PacketConnection.FileSender.TransferEnd;
   PacketConnection.FileSender.Release;
   PacketConnection.FileSender := nil;
+  Stream := nil;
+  OwnStream.Free;
+  OwnStream := nil;
   inherited;
 end;
 
