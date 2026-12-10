@@ -41,6 +41,9 @@ type
     FileLen, BytesRemaining: Integer;
     FileDate: Integer;
     FileSender: ISendFile;
+    LastPacket: Cardinal;         // GetTickCount of the last packet (or of the start)
+  protected
+    procedure   Idle; override;
   public
     procedure   Init; override;
     procedure   ReceiveData; override;
@@ -61,6 +64,11 @@ uses
 
 
 {$I+}
+
+
+const
+  // ms without a packet until the reception is aborted
+  IdleLimit = 10 * 60 * 1000;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -86,6 +94,9 @@ begin
   UseEvent[e_senddata] := true;
 
   CanCancel := true;
+
+  LastPacket := GetTickCount;
+  IdleInterval := 1000;
 
   Header := PacketConnection.ReceiveQueue.dequeueLine;
 
@@ -240,6 +251,8 @@ begin
 
   if (PacketConnection.ReceiveQueue.isEmpty) then exit;
 
+  LastPacket := GetTickCount;
+
   // Steuerpakete (Abbruch, Text des Senders) am ganzen Paket erkennen. Erst
   // danach wird auf die Restlänge gekürzt; sonst landete ein Textpaket am
   // Dateiende zerteilt in der Datei, und ein #ABORT# würde übersehen.
@@ -282,6 +295,18 @@ begin
     Finish;
   end;
 
+end;
+
+
+// A sender that sends nothing for IdleLimit has given up (or the link hangs): the reception is
+// aborted, the sender is told with #ABORT# (Terminated).
+procedure   TConnectionAutobinReceive.Idle;
+begin
+  if (GetTickCount - LastPacket >= IdleLimit) then begin
+    DebOut (self, 'Idle', 'Kein Paket seit %d s: Empfang abgebrochen.', [IdleLimit div 1000]);
+    IdleInterval := INFINITE;
+    AbortTransfer;
+  end;
 end;
 
 

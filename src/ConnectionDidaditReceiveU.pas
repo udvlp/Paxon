@@ -49,7 +49,9 @@ type
     // Waiting for the INFO block: all that was received meanwhile. The header line alone starts
     // the reception, so a line #DIDADIT# in a text would otherwise swallow what follows it.
     InfoSeen: String;
+    InfoSince: Cardinal;          // GetTickCount when the wait for the INFO block began
 
+    procedure   GiveUpWaiting;
     procedure   InfoBlock (const DataText: String); virtual;
     function    DataBlock (const DataText: String; const BlockMD5: TMD5Digest): Boolean; virtual;
     procedure   FinBlock; virtual;
@@ -59,6 +61,7 @@ type
 
     procedure   Finish; override;
     procedure   AbortTransfer; override;
+    procedure   Idle; override;
 
   public
 
@@ -89,6 +92,8 @@ const
   MaxInfoBytes = 512;
   // How many blocks beyond the highest byte received a DATA block may reach
   ReceiveWindow = 64;
+  // ms after #OK# without an INFO block until the reception is given up
+  InfoWait = 60000;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -136,9 +141,34 @@ begin
   FileSender.TransferPrepare;
 
   State := state_info;
+  InfoSince := GetTickCount;
+  IdleInterval := 1000;
 
   Sounds.PlayEvent (se_transfer_start, PacketConnection);
 
+end;
+
+
+// Not a DIDADIT sender: what came after #OK# goes back to the text stream (Terminated).
+procedure   TConnectionDidaditReceive.GiveUpWaiting;
+begin
+  DebOut (self, 'GiveUpWaiting', 'Kein INFO-Block: Empfang abgebrochen.');
+  ReceiveBuffer := InfoSeen;
+  InfoSeen := '';
+  AbortTransfer;
+end;
+
+
+// A sender that does not send its INFO block within InfoWait (also nothing at all) ends the
+// reception; the only timeout of DIDADIT.
+procedure   TConnectionDidaditReceive.Idle;
+begin
+  if (State <> state_info) then begin
+    IdleInterval := INFINITE;
+  end else if (GetTickCount - InfoSince >= InfoWait) then begin
+    IdleInterval := INFINITE;
+    GiveUpWaiting;
+  end;
 end;
 
 
@@ -153,15 +183,6 @@ var
   DataText: String;
   BlockMD5: TMD5Digest;
   P: String;
-
-  // Not a DIDADIT sender: what came after #OK# goes back to the text stream (Terminated).
-  procedure GiveUpWaiting;
-  begin
-    DebOut (self, MethodName, 'Kein INFO-Block: Empfang abgebrochen.');
-    ReceiveBuffer := InfoSeen;
-    InfoSeen := '';
-    AbortTransfer;
-  end;
 
 begin
 

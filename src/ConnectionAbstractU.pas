@@ -69,7 +69,13 @@ type
 
     PacketConnection: IConnectionForModule;
 
+    // ms between the calls of Idle; INFINITE (the default) calls it never
+    IdleInterval: Cardinal;
+
     procedure   Init; virtual;
+    // Called in the connection thread about every IdleInterval ms, whatever else arrives:
+    // timeouts of a module (Finish or AbortTransfer end it)
+    procedure   Idle; virtual;
     procedure   ReceiveData; virtual;
     procedure   SendData; virtual;
     procedure   SendingPossible; virtual;
@@ -124,6 +130,7 @@ procedure   TConnectionAbstract.AfterConstruction;
 begin
 
   FCanCancel := false;
+  IdleInterval := INFINITE;
 
   FinishEvent := TEvent.create (nil, true, false, '');
 
@@ -247,6 +254,12 @@ begin
 end;
 
 
+procedure   TConnectionAbstract.Idle;
+begin
+  // abstract
+end;
+
+
 function    TConnectionAbstract.GetUseEvent (aEvent: TUserEventEnum): Boolean;
 begin
   result := aEvent in UsedEventsSet;
@@ -286,7 +299,7 @@ const
   MethodName = 'EventLoop';
 
 var
-  D: DWord;
+  D, Wait, Elapsed, LastIdle: DWord;
   Msg: TMsg;
 
   procedure EndAfterWaitError;
@@ -307,11 +320,25 @@ begin
   assert (UsedEventHandles [1] = PacketConnection.AllEventHandles[e_threaddied]);
   assert (UsedEventHandles [2] = PacketConnection.AllEventHandles[e_threadterminated]);
 
+  LastIdle := GetTickCount;
+
   while true do begin
 
     try
 
-      D := Windows.MsgWaitForMultipleObjects (UsedEventHandleCount, UsedEventHandles, false, INFINITE, QS_ALLEVENTS);
+      // Idle when its time has come, also while events keep arriving
+      Wait := INFINITE;
+      if (IdleInterval <> INFINITE) then begin
+        Elapsed := GetTickCount - LastIdle;
+        if (Elapsed >= IdleInterval) then begin
+          LastIdle := GetTickCount;
+          Idle;
+          Elapsed := 0;
+        end;
+        if (IdleInterval <> INFINITE) then Wait := IdleInterval - Elapsed;
+      end;
+
+      D := Windows.MsgWaitForMultipleObjects (UsedEventHandleCount, UsedEventHandles, false, Wait, QS_ALLEVENTS);
 
       if (D = WAIT_OBJECT_0 + UsedEventHandleCount) then begin
 
@@ -352,9 +379,12 @@ begin
           end;
 
           WAIT_TIMEOUT: begin
-            DebOut (self, MethodName, 'Error: WAIT_TIMEOUT');
-            EndAfterWaitError;
-            break;
+            // the time for Idle (next round)
+            if (Wait = INFINITE) then begin
+              DebOut (self, MethodName, 'Error: WAIT_TIMEOUT');
+              EndAfterWaitError;
+              break;
+            end;
           end;
 
           WAIT_FAILED: begin
