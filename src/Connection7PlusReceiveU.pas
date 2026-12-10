@@ -32,6 +32,8 @@ type
     FilePathName: TextFile;
     FileName: String;
     CurrentPart, Quantity, LinesCount, CharsCount, LinesReceived: Integer;
+    MaxLines: Integer;            // more lines end the reception as aborted
+    Written: Int64;               // bytes written to the file
     FileOpened: Boolean;
   public
     procedure   Init; override;
@@ -49,6 +51,16 @@ implementation
 
 uses
   DebOutU, FolderU, SoundsU, SoundsConstsU, ReceiveFilePostprocessorU;
+
+
+const
+  // No line of a 7Plus file is that long (without its line end).
+  MaxLineLength = 8192;
+  // Lines a part may have beyond those its header announces (the lines around the code lines,
+  // and some tolerance).
+  ExtraLines = 16;
+  // Largest file written into the reception folder.
+  MaxFileSize = 16 * 1024 * 1024;
 
 
 {$I+}
@@ -88,6 +100,8 @@ begin
   FileName := Trim (Copy (Header, 20, 12));
   CharsCount := StrToIntDef ('$' + Copy (Header, 41, 4), 0);
   LinesCount := CharsCount div 64;
+  // a header without a readable count allows the largest count the header field can hold
+  if (LinesCount > 0) then MaxLines := LinesCount + ExtraLines else MaxLines := $FFFF div 64 + ExtraLines;
 
   DebOut (self, MethodName, 'Teil: ' + IntToStr(CurrentPart));
   DebOut (self, MethodName, 'Anzahl: ' + IntToStr(Quantity));
@@ -110,6 +124,7 @@ begin
   try
     ReWrite (FilePathName);
     WriteLn (FilePathName, Header);
+    Written := Length (Header) + 2;
     FileOpened := true;
   except
     Finish;
@@ -153,6 +168,12 @@ begin
         Delete (TextLine, L, 1);
 
         WriteLn (FilePathName, TextLine);
+        Inc (Written, Length (TextLine) + 2);
+        if (Written > MaxFileSize) then begin
+          DebOut (self, MethodName, 'Abbruch: Datei zu gro'#$DF);
+          AbortTransfer;
+          break;
+        end;
 
         if (L <= 1) then begin
 
@@ -182,6 +203,20 @@ begin
         PacketConnection.FileSender.Progress := LinesReceived;
 
         TextLine := '';
+
+        if (LinesReceived > MaxLines) then begin
+          // not the part the header announced
+          DebOut (self, MethodName, 'Abbruch: mehr Zeilen als angek'#$FC'ndigt');
+          AbortTransfer;
+          break;
+        end;
+
+      end else if (L > MaxLineLength) then begin
+
+        DebOut (self, MethodName, 'Abbruch: Zeile ohne Ende zu lang');
+        TextLine := '';
+        AbortTransfer;
+        break;
 
       end;
 

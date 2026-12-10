@@ -33,6 +33,8 @@ type
     FileName: String;
     FileOpened: Boolean;
     Echo: Boolean;
+    Written: Int64;               // bytes written to the file
+    Partial: Boolean;             // the start of the line being received is written already
   public
     procedure   Init; override;
     procedure   ReceiveData; override;
@@ -49,6 +51,13 @@ implementation
 
 uses
   DebOutU, FolderU, SoundsU, SoundsConstsU, ReceiveFilePostprocessorU;
+
+
+const
+  // A line without end is written as it comes beyond this length instead of being collected.
+  MaxLineLength = 8192;
+  // Largest file written into the reception folder.
+  MaxFileSize = 16 * 1024 * 1024;
 
 
 {$I+}
@@ -120,9 +129,13 @@ end;
 
 
 procedure   TConnectionGoTextReceive.ReceiveData;
+const
+  MethodName = 'ReceiveData';
+
 var
   L: Integer;
   S: String;
+  Whole: Boolean;
 
 begin
 
@@ -142,7 +155,11 @@ begin
 
         Delete (TextLine, L, 1);
 
-        if (L >= 2) then begin
+        // the end of a line whose start is written already is no line of its own
+        Whole := not Partial;
+        Partial := false;
+
+        if (Whole) and (L >= 2) then begin
 
           if (TextLine[1] = ' ') and ((copy (TextLine, 2, 10) = 'stop_text.') or (copy (TextLine, 2, 10) = 'stop_info.')) then begin
             if not Echo then PacketConnection.ChannelReceiveText (S);
@@ -159,9 +176,24 @@ begin
         end;
 
         WriteLn (FilePathName, TextLine);
+        Inc (Written, Length (TextLine) + 2);
 
         TextLine := '';
 
+      end else if (L > MaxLineLength) then begin
+
+        // a line without end is written as it comes instead of being collected
+        Write (FilePathName, TextLine);
+        Inc (Written, L);
+        TextLine := '';
+        Partial := true;
+
+      end;
+
+      if (Written > MaxFileSize) then begin
+        DebOut (self, MethodName, 'Abbruch: Datei zu gro'#$DF);
+        AbortTransfer;
+        break;
       end;
 
     end;
