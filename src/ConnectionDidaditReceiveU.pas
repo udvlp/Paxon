@@ -46,6 +46,9 @@ type
     IndexName: String;
     FileOpened: Boolean;
     StartText: String;            // START sent for the accepted INFO
+    // Waiting for the INFO block: all that was received meanwhile. The header line alone starts
+    // the reception, so a line #DIDADIT# in a text would otherwise swallow what follows it.
+    InfoSeen: String;
 
     procedure   InfoBlock (const DataText: String); virtual;
     function    DataBlock (const DataText: String; const BlockMD5: TMD5Digest): Boolean; virtual;
@@ -82,6 +85,8 @@ const
   // A frame is at most twice the maximum block size (16384) plus header;
   // data without FEND beyond this limit is discarded.
   MaxReceiveBuffer = 4 * 16384;
+  // Bytes after #OK# that may come before a valid INFO block
+  MaxInfoBytes = 512;
   // How many blocks beyond the highest byte received a DATA block may reach
   ReceiveWindow = 64;
 
@@ -147,6 +152,16 @@ var
   BlockID: Word;
   DataText: String;
   BlockMD5: TMD5Digest;
+  P: String;
+
+  // Not a DIDADIT sender: what came after #OK# goes back to the text stream (Terminated).
+  procedure GiveUpWaiting;
+  begin
+    DebOut (self, MethodName, 'Kein INFO-Block: Empfang abgebrochen.');
+    ReceiveBuffer := InfoSeen;
+    InfoSeen := '';
+    AbortTransfer;
+  end;
 
 begin
 
@@ -160,7 +175,18 @@ begin
     // FIN must not, e.g., turn an abort into an end).
     while (State <> state_end) and (not PacketConnection.ReceiveQueue.isEmpty) do begin
 
-      Receivebuffer := Receivebuffer + PacketConnection.ReceiveQueue.dequeue;
+      P := PacketConnection.ReceiveQueue.dequeue;
+
+      if (State = state_info) then begin
+        InfoSeen := InfoSeen + P;
+        // a sender starts its INFO block right after the header line
+        if (InfoSeen <> '') and (InfoSeen[1] <> FEND) then begin
+          GiveUpWaiting;
+          break;
+        end;
+      end;
+
+      Receivebuffer := Receivebuffer + P;
 
       while (State <> state_end) do begin
 
@@ -255,6 +281,16 @@ begin
 
         end;
 
+      end;
+
+      // (checked after the blocks of the packet: an INFO block ending in it counts)
+      if (State = state_info) then begin
+        if (Length (InfoSeen) > MaxInfoBytes) then begin
+          GiveUpWaiting;
+          break;
+        end;
+      end else begin
+        InfoSeen := '';
       end;
 
       if (Length (ReceiveBuffer) > MaxReceiveBuffer) then begin
