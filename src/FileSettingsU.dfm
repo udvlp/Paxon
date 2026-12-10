@@ -88,6 +88,38 @@ object FileSettings: TFileSettings
       OnClick = BrowseFolderBtnClick
     end
   end
+  object AutoReceiveGroupBox: TGroupBox
+    Left = 6
+    Top = 109
+    Width = 431
+    Height = 61
+    Anchors = [akLeft, akTop, akRight]
+    Caption = 'Automatischer Empfang'
+    TabOrder = 1
+    object AutoReceiveLabel: TLabel
+      Left = 12
+      Top = 18
+      Width = 300
+      Height = 13
+      AutoSize = False
+      Caption = 'Dateiempfang &automatisch starten:'
+      FocusControl = AutoReceiveCombo
+      Transparent = True
+    end
+    object AutoReceiveCombo: TComboBox
+      Left = 12
+      Top = 33
+      Width = 200
+      Height = 21
+      Style = csDropDownList
+      ItemHeight = 13
+      TabOrder = 0
+      Items.Strings = (
+        'immer'
+        'nicht bei Box/Digi'
+        'nie')
+    end
+  end
   object GroupBox2: TGroupBox
     Left = 6
     Top = 210
@@ -95,7 +127,7 @@ object FileSettings: TFileSettings
     Height = 61
     Anchors = [akLeft, akTop, akRight]
     Caption = 'Datei'#252'bertragung'
-    TabOrder = 1
+    TabOrder = 2
     Visible = False
     object TransferProgressCheckbox: TCheckBox
       Left = 12

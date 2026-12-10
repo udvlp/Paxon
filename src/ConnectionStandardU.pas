@@ -175,6 +175,18 @@ begin
 end;
 
 
+// Whether a header line (#BIN#, #DIDADIT#, " go_7+.", " go_text.") from a station of type
+// aType starts a reception (setting AutoReceive).
+function    ReceivesFrom (aType: TStationType): Boolean;
+begin
+  case Config.AutoReceive of
+    ar_not_box_digi: Result := not (aType in [st_box, st_digi]);
+    ar_never: Result := false;
+    else Result := true;
+  end;
+end;
+
+
 procedure   TConnectionStandard.ReceiveData;
 const
   MethodName = 'ReceiveData';
@@ -378,26 +390,26 @@ begin
           end;
 
         end else if (PartnerStationType in [st_unknown, st_digi, st_box, st_terminal]) and
-                    (StrLComp (PChar(TextLine), PChar('#BIN#'), 5) = 0) then begin
+                    (StrLComp (PChar(TextLine), PChar('#BIN#'), 5) = 0) and (ReceivesFrom (PartnerStationType)) then begin
 
           PacketConnection.ReceiveQueue.undequeue (TextLine);
           Run (PacketConnection, TConnectionAutobinReceive);
 
         end else if (PartnerStationType in [st_unknown, st_digi, st_box, st_terminal]) and
-                    (StrLComp (PChar(TextLine), PChar('#DIDADIT#'), 9) = 0) then begin
+                    (StrLComp (PChar(TextLine), PChar('#DIDADIT#'), 9) = 0) and (ReceivesFrom (PartnerStationType)) then begin
 
           PacketConnection.ReceiveQueue.undequeue (TextLine);
           Run (PacketConnection, TConnectionDidaditReceive);
 
         end else if (PartnerStationType in [st_unknown, st_digi, st_box, st_terminal]) and
-                    (StrLComp (PChar(TextLine), PChar(' go_7+. '), 8) = 0) then begin
+                    (StrLComp (PChar(TextLine), PChar(' go_7+. '), 8) = 0) and (ReceivesFrom (PartnerStationType)) then begin
 
           PacketConnection.ReceiveQueue.undequeue (TextLine);
           Run (PacketConnection, TConnection7PlusReceive);
 
         end else if (PartnerStationType in [st_unknown, st_digi, st_box, st_terminal]) and
                     ((StrLComp (PChar(TextLine), PChar(' go_text. '), 10) = 0) or
-                     (StrLComp (PChar(TextLine), PChar(' go_info. '), 10) = 0)) then begin
+                     (StrLComp (PChar(TextLine), PChar(' go_info. '), 10) = 0)) and (ReceivesFrom (PartnerStationType)) then begin
 
           PacketConnection.ReceiveQueue.undequeue (TextLine);
           Run (PacketConnection, TConnectionGoTextReceive);

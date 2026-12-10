@@ -37,6 +37,9 @@ type
     RemoteBtn: TButton;
     GroupBox2: TGroupBox;
     TransferProgressCheckbox: TCheckBox;
+    AutoReceiveGroupBox: TGroupBox;
+    AutoReceiveLabel: TLabel;
+    AutoReceiveCombo: TComboBox;
 
     procedure BrowseFolderBtnClick(Sender: TObject);
     procedure FormCreate (Sender: TObject);
@@ -55,7 +58,7 @@ implementation
 
 
 uses
-  FolderU;
+  FolderU, ConfigU;
 
 
 {$R *.DFM}
@@ -70,6 +73,8 @@ begin
   assert (assigned (Folders));
   ReceptionEdit.Text := ExcludeTrailingPathDelimiter (Folders.Reception);
   RemoteEdit.Text := ExcludeTrailingPathDelimiter (Folders.Remote);
+  // the items in the order of TAutoReceive
+  AutoReceiveCombo.ItemIndex := Ord (Config.AutoReceive);
 end;
 
 
@@ -126,6 +131,9 @@ begin
   assert (assigned (Folders));
   Folders.Reception := Checked (ReceptionEdit.Text, Folders.Reception);
   Folders.Remote := Checked (RemoteEdit.Text, Folders.Remote);
+  if (AutoReceiveCombo.ItemIndex >= 0) then begin
+    Config.AutoReceive := TAutoReceive (AutoReceiveCombo.ItemIndex);
+  end;
 end;
 
 

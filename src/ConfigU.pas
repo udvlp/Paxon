@@ -67,6 +67,9 @@ const
 
 type
 
+  // Which stations may start a file reception by sending its header line
+  TAutoReceive = (ar_always, ar_not_box_digi, ar_never);
+
   TConfig = class
   private
 
@@ -164,6 +167,9 @@ type
     function    GetConsoleRows: Integer;
     procedure   SetConsoleRows (const Value: Integer);
 
+    function    GetAutoReceive: TAutoReceive;
+    procedure   SetAutoReceive (const Value: TAutoReceive);
+
   public
 
     procedure   AfterConstruction; override;
@@ -195,6 +201,8 @@ type
     property    UIPort: String read GetUIPort write SetUIPort;
     property    UIMyCall: String read GetUIMyCall write SetUIMyCall;
     property    ConsoleRows: Integer read GetConsoleRows write SetConsoleRows;
+    // default ar_always (as before the setting)
+    property    AutoReceive: TAutoReceive read GetAutoReceive write SetAutoReceive;
 
   end;
 
@@ -1260,6 +1268,25 @@ end;
 function TConfig.GetConsoleRows: Integer;
 begin
   result := ReadInteger (HKCU, '', 'ConsoleRows', 1250);
+end;
+
+
+function    TConfig.GetAutoReceive: TAutoReceive;
+var
+  N: Integer;
+begin
+  N := ReadInteger (HKCU, '', 'AutoReceive', Ord (ar_always));
+  if (N >= Ord (Low (TAutoReceive))) and (N <= Ord (High (TAutoReceive))) then begin
+    result := TAutoReceive (N);
+  end else begin
+    result := ar_always;
+  end;
+end;
+
+
+procedure   TConfig.SetAutoReceive (const Value: TAutoReceive);
+begin
+  WriteInteger (HKCU, '', 'AutoReceive', Ord (Value));
 end;
 
 
