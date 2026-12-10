@@ -76,7 +76,7 @@ implementation
 
 uses
   DebOutU, MainU, ChannelsU, MyCallsU, MessageBoxU, Registry, JPEG,
-  FlexnetApiU, ConfigU;
+  FlexnetApiU, ConfigU, Ax25U;
 
 
 {$R *.DFM}
@@ -171,6 +171,18 @@ begin
 
     SL.CommaText := S;
 
+    // SSIDs as older versions wrote them ("-$F") as they are taken now ("-15"); an entry that
+    // becomes the same as an earlier one goes
+    for J := 0 to SL.Count - 1 do begin
+      SL[J] := NormalizeLegacySsids (SL[J]);
+      for I := 0 to J - 1 do begin
+        if (SL[I] = SL[J]) then begin
+          SL[J] := '';
+          break;
+        end;
+      end;
+    end;
+
     MyCallCombo.Items.Clear;
 
     MyCalls.BeginRead;
@@ -256,8 +268,20 @@ begin
               inc (I);
             end;
           end;
-          M := Ports.Add (T);
-          CallCombo.Items.AddObject (S, TObject(M));
+          // SSIDs as older versions wrote them ("-$F") as they are taken now ("-15"); an
+          // entry that becomes the same as an earlier one goes
+          S := NormalizeLegacySsids (S);
+          B := true;
+          for J := 0 to CallCombo.Items.Count - 1 do begin
+            if (CallCombo.Items[J] = S) then begin
+              B := false;
+              break;
+            end;
+          end;
+          if (B) then begin
+            M := Ports.Add (T);
+            CallCombo.Items.AddObject (S, TObject(M));
+          end;
         end;
         inc (I);
       end;

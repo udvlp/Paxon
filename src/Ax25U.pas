@@ -292,8 +292,14 @@ type
 
 
 function    IdToStr (const A: TAx25Id): String;
+// "DG1FAZ-3" (case and surrounding blanks ignored); the SSID is "-0" .. "-15", decimal without
+// leading zeros
 function    StrToId (const S: String; var A: TAx25Id): Boolean;
 function    SameId (const A, B: TAx25Id): Boolean;
+// The words of S with SSIDs as older versions took them (Val: "-$F", "-+3", "--0", "-03")
+// written as StrToId takes them ("-15", "-3", "-0"); everything else stays as it is. For
+// settings written by older versions.
+function    NormalizeLegacySsids (const S: String): String;
 // "CALL DIGI DIGI", also with commas, "VIA" or "V"
 function    ParsePath (const S: String; var Dest: TAx25Id; var Via: TAx25Path): Boolean;
 // the digipeaters separated by blanks; aMarks: a star after the last one that has repeated
@@ -458,18 +464,34 @@ begin
 end;
 
 
+// The SSID "0" .. "15" (decimal, no leading zero, no sign); -1 if S is none
+function    ParseSsid (const S: String): Integer;
+begin
+  Result := -1;
+  if (Length (S) < 1) or (Length (S) > 2) then exit;
+  if (not (S[1] in ['0'..'9'])) then exit;
+  if (Length (S) = 2) then begin
+    if (S[1] = '0') or (not (S[2] in ['0'..'9'])) then exit;
+    Result := (Ord (S[1]) - Ord ('0')) * 10 + Ord (S[2]) - Ord ('0');
+    if (Result > 15) then Result := -1;
+  end else begin
+    Result := Ord (S[1]) - Ord ('0');
+  end;
+end;
+
+
 function    StrToId (const S: String; var A: TAx25Id): Boolean;
 var
   T, C: String;
-  N, V, E: Integer;
+  N, V: Integer;
 begin
   Result := false;
   T := UpperCase (Trim (S));
   N := Pos ('-', T);
   if (N > 0) then begin
     C := Copy (T, 1, N - 1);
-    Val (Copy (T, N + 1, MaxInt), V, E);
-    if (E <> 0) or (V < 0) or (V > 15) then exit;
+    V := ParseSsid (Copy (T, N + 1, MaxInt));
+    if (V < 0) then exit;
   end else begin
     C := T;
     V := 0;
@@ -487,6 +509,55 @@ end;
 function    SameId (const A, B: TAx25Id): Boolean;
 begin
   Result := (A.Ssid = B.Ssid) and (A.Call = B.Call);
+end;
+
+
+function    NormalizeLegacySsids (const S: String): String;
+
+  // the word with its SSID written anew; unchanged if it has none a former version took
+  function    Word (const W: String): String;
+  var
+    N, I, V: Integer;
+    T: String;
+    Neg, Hex: Boolean;
+  begin
+    Result := W;
+    N := Pos ('-', W);
+    if (N <= 1) then exit;
+    T := Trim (Copy (W, N + 1, MaxInt));
+    Neg := false;
+    if (T <> '') and (T[1] in ['-', '+']) then begin
+      Neg := (T[1] = '-');
+      Delete (T, 1, 1);
+    end;
+    Hex := (T <> '') and (T[1] = '$');
+    if (Hex) then Delete (T, 1, 1);
+    if (T = '') then exit;
+    V := 0;
+    for I := 1 to Length (T) do begin
+      if (Hex) and (T[I] in ['0'..'9']) then V := V * 16 + Ord (T[I]) - Ord ('0')
+      else if (Hex) and (T[I] in ['A'..'F']) then V := V * 16 + Ord (T[I]) - Ord ('A') + 10
+      else if (Hex) and (T[I] in ['a'..'f']) then V := V * 16 + Ord (T[I]) - Ord ('a') + 10
+      else if (not Hex) and (T[I] in ['0'..'9']) then V := V * 10 + Ord (T[I]) - Ord ('0')
+      else exit;
+      if (V > 15) then exit;
+    end;
+    if (Neg) and (V <> 0) then exit;
+    Result := Copy (W, 1, N) + IntToStr (V);
+  end;
+
+var
+  N, P: Integer;
+begin
+  Result := '';
+  P := 1;
+  for N := 1 to Length (S) + 1 do begin
+    if (N > Length (S)) or (S[N] = ' ') then begin
+      Result := Result + Word (Copy (S, P, N - P));
+      if (N <= Length (S)) then Result := Result + ' ';
+      P := N + 1;
+    end;
+  end;
 end;
 
 

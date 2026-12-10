@@ -213,7 +213,7 @@ implementation
 
 
 uses
-  DebOutU;
+  DebOutU, Ax25U;
 
 
 const
@@ -1194,7 +1194,8 @@ function    TConfig.GetUIDestination: string;
 begin
   FCriticalSection.Enter;
   try
-    result := ReadString (HKCU, '\UI', 'Destination');
+    // SSIDs as older versions wrote them ("-$F") as they are taken now ("-15")
+    result := NormalizeLegacySsids (ReadString (HKCU, '\UI', 'Destination'));
   finally
     FCriticalSection.Leave;
   end;
@@ -1238,7 +1239,7 @@ function    TConfig.GetUIMycall: string;
 begin
   FCriticalSection.Enter;
   try
-    result := ReadString (HKCU, '\UI', 'MyCall');
+    result := NormalizeLegacySsids (ReadString (HKCU, '\UI', 'MyCall'));
   finally
     FCriticalSection.Leave;
   end;

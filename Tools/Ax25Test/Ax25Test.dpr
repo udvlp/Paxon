@@ -821,6 +821,18 @@ begin
          and (ViaToStr (V, false) = 'DG1FAZ DB0XYZ-15'), 'path parsed');
   Check (not ParsePath ('DB0ABC-16', D, V), 'SSID 16 refused');
   Check (not ParsePath ('TOOLONG7', D, V), 'call too long refused');
+  Check (StrToId ('dg1faz-0', D) and (IdToStr (D) = 'DG1FAZ') and StrToId ('DG1FAZ-15', D) and (D.Ssid = 15),
+         'SSIDs 0 and 15 taken');
+  Check ((not StrToId ('DG1FAZ-$F', D)) and (not StrToId ('DG1FAZ-03', D)) and (not StrToId ('DG1FAZ-+3', D))
+         and (not StrToId ('DG1FAZ--0', D)) and (not StrToId ('DG1FAZ-', D)) and (not StrToId ('DG1FAZ-16', D)),
+         'SSIDs other than -0 .. -15 refused');
+  Check ((NormalizeLegacySsids ('DB0ABC-$F') = 'DB0ABC-15') and (NormalizeLegacySsids ('db0abc-$a') = 'db0abc-10')
+         and (NormalizeLegacySsids ('DB0ABC-+3') = 'DB0ABC-3') and (NormalizeLegacySsids ('DB0ABC--0') = 'DB0ABC-0')
+         and (NormalizeLegacySsids ('DB0ABC-03 DB0XYZ-$5') = 'DB0ABC-3 DB0XYZ-5'), 'old SSIDs normalised');
+  Check ((NormalizeLegacySsids ('DB0ABC-3') = 'DB0ABC-3') and (NormalizeLegacySsids ('DB0ABC') = 'DB0ABC')
+         and (NormalizeLegacySsids ('DB0ABC-16') = 'DB0ABC-16') and (NormalizeLegacySsids ('DB0ABC-$10') = 'DB0ABC-$10')
+         and (NormalizeLegacySsids ('DB0ABC-') = 'DB0ABC-') and (NormalizeLegacySsids ('-3') = '-3')
+         and (NormalizeLegacySsids ('') = ''), 'other texts unchanged');
   FillChar (F, SizeOf (F), 0);
   StrToId ('DG1FAZ-1', F.Src);
   StrToId ('CQ', F.Dest);
