@@ -44,7 +44,9 @@ The user interface is available in German, English and French.
 * Clear-signing of outgoing text with GnuPG (`gpg.exe`); the passphrase is asked by
   GnuPG's own pinentry window
 * Verification of incoming signed messages, optional import of received public key blocks
-  (off by default); blocks containing secret keys are refused
+  (off by default) into a key ring of Paxon's own (`Station Keys` in the data folder), not
+  into the user's; signatures are checked with the user's key ring first, then with that one;
+  blocks containing secret keys are refused
 
 **TNC or modem connection**
 

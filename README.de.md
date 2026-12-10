@@ -42,7 +42,10 @@ Fremdkomponenten mit unklarer Lizenz ersetzt, Quelltext aufgeräumt.
 * Klartext-Signatur ausgehender Texte mit GnuPG (`gpg.exe`); die Passphrase fragt GnuPG in
   seinem eigenen Pinentry-Fenster ab
 * Prüfung eingehender signierter Nachrichten, auf Wunsch (standardmäßig aus) Übernahme
-  empfangener öffentlicher Schlüssel; Blöcke mit geheimen Schlüsseln werden abgelehnt
+  empfangener öffentlicher Schlüssel in einen eigenen Schlüsselring von Paxon (`Station Keys`
+  im Datenordner), nicht in den des Benutzers; Unterschriften werden zuerst mit dem
+  Schlüsselring des Benutzers geprüft, dann mit diesem; Blöcke mit geheimen Schlüsseln werden
+  abgelehnt
 
 **Anbindung an TNC oder Modem**
 

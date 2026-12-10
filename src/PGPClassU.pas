@@ -16,6 +16,11 @@ unit PGPClassU;
 // status lines (--status-file); it does not load a GnuPG library, so a 64-bit GnuPG
 // works with the 32-bit Paxon. Passphrases are never handled here: gpg-agent asks for
 // them with its pinentry window and may keep them for a while.
+//
+// Public keys received from other stations go into a key ring of Paxon's own
+// ("Station Keys" in the data folder, passed to gpg with --homedir), not into the user's,
+// which signs and holds the keys the user trusts. A signature is checked with the user's key
+// ring first, then with that one if the key is unknown there.
 
 
 interface
@@ -59,9 +64,11 @@ type
     // Clear-signs Source (CR, LF or CRLF line ends) with the key aKey (fingerprint). The result
     // has CR line ends. Raises EPGP with the message of gpg if signing fails or is cancelled.
     function    Sign (const aKey, aComment, Source: string): string;
-    // Checks a clear-signed message and returns the text for the channel window
+    // Checks a clear-signed message and returns the text for the channel window (a key unknown
+    // in the user's key ring is looked up in the one of the station keys)
     function    CheckSignature (Data: PChar; Len: Integer): string;
-    // Adds the keys of a public key block to the key ring and returns the text for the channel window
+    // Adds the keys of a public key block to the key ring of the station keys and returns the
+    // text for the channel window
     function    ImportKeys (Data: PChar; Len: Integer): string;
 
   end;
@@ -266,6 +273,23 @@ begin
     Result.Add (Copy (T, 1, I - 1));
     T := Copy (T, I + 1, MaxInt);
   end;
+end;
+
+
+// The key ring of the public keys collected from other stations (TR-7 of Paxon NT): not the
+// user's own one, which signs and holds the keys the user trusts. '' without a data folder.
+function    StationKeysHome: string;
+begin
+  if (ApplicationDataPath = '') then Result := '' else Result := ApplicationDataPath + 'Station Keys';
+end;
+
+
+// Whether the key ring folder has keys: pubring.kbx (gpg 2.1 to 2.4.0), pubring.gpg (older),
+// public-keys.d\pubring.db (keyboxd, written by gpg 2.4.1 and later into a new folder).
+function    HasKeyRing (const Home: string): Boolean;
+begin
+  Result := (Home <> '') and ((FileExists (Home + '\pubring.kbx')) or (FileExists (Home + '\pubring.gpg')) or
+            (FileExists (Home + '\public-keys.d\pubring.db')));
 end;
 
 
@@ -800,12 +824,11 @@ resourcestring
   SSigner = 'Unterzeichner:';
 
 var
-  InName, StatusName, StdOut, StdErr, S, T: string;
+  InName, StatusName, StdOut, StdErr, S, T, Home: string;
   Code: Cardinal;
   Lines, W: TStringList;
-  I: Integer;
   AnyBad, AnyUnchecked: Boolean;
-  Info: TSigInfo;
+  Info, First: TSigInfo;
   Bad, Unchecked, Last: TSigInfo;   // the first wrong, the first unchecked, the last signature
   DT: TDateTime;
   Details: Boolean;
@@ -851,30 +874,16 @@ var
     if (assigned (Sounds)) then Sounds.PlayEvent (Event, nil);
   end;
 
-begin
-
-  Result := '';
-  if (Len <= 0) then exit;
-
-  InName := '';
-  StatusName := '';
-  ResetInfo;
-  AnyBad := false;
-  AnyUnchecked := false;
-  Last.Found := false;
-
-  try
-
-    InName := NewTempFile;
-    StatusName := NewTempFile;
-
-    WriteFileStr (InName, ToCRLF (BufferToString (Data, Len)));
-
-    // No key server: checking must not wait for the network
-    Code := RunGpg ('--batch --no-auto-key-retrieve --status-file ' + Quote (StatusName) + ' --verify ' + Quote (InName),
-                    false, StdOut, StdErr);
-
-    Lines := StatusLines (ReadFileStr (StatusName));
+  // Reads the status lines of --verify into Info.
+  procedure Evaluate (const Status: string);
+  var
+    I: Integer;
+  begin
+    ResetInfo;
+    AnyBad := false;
+    AnyUnchecked := false;
+    Last.Found := false;
+    Lines := StatusLines (Status);
     try
       for I := 0 to Lines.Count - 1 do begin
         W := SplitWords (Lines[I], 3);
@@ -924,23 +933,57 @@ begin
     finally
       Lines.Free;
     end;
+    // A message with a wrong signature is wrong, even if another one is correct;
+    // one with a signature that could not be checked is not valid as a whole.
+    Collect;
+    if (AnyBad) then begin
+      Info := Bad;
+    end else if (AnyUnchecked) then begin
+      Info := Unchecked;
+    end else if (Last.Found) then begin
+      Info := Last;
+    end;
+  end;
+
+begin
+
+  Result := '';
+  if (Len <= 0) then exit;
+
+  InName := '';
+  StatusName := '';
+  ResetInfo;
+
+  try
+
+    InName := NewTempFile;
+    StatusName := NewTempFile;
+
+    WriteFileStr (InName, ToCRLF (BufferToString (Data, Len)));
+
+    // No key server: checking must not wait for the network
+    Code := RunGpg ('--batch --no-auto-key-retrieve --status-file ' + Quote (StatusName) + ' --verify ' + Quote (InName),
+                    false, StdOut, StdErr);
+    Evaluate (ReadFileStr (StatusName));
+
+    // A key the user's key ring lacks may be one collected from another station.
+    Home := StationKeysHome;
+    if (Info.Found) and (not Info.Checked) and (HasKeyRing (Home)) then begin
+      First := Info;
+      DeleteTempFile (StatusName);
+      StatusName := '';
+      StatusName := NewTempFile;
+      RunGpg ('--homedir ' + Quote (Home) + ' --batch --no-auto-key-retrieve --status-file ' + Quote (StatusName) +
+              ' --verify ' + Quote (InName), false, S, T);
+      Evaluate (ReadFileStr (StatusName));
+      if (not Info.Checked) then Info := First;
+    end;
 
   finally
 
     DeleteTempFile (InName);
     DeleteTempFile (StatusName);
 
-  end;
-
-  // A message with a wrong signature is wrong, even if another one is correct;
-  // one with a signature that could not be checked is not valid as a whole.
-  Collect;
-  if (AnyBad) then begin
-    Info := Bad;
-  end else if (AnyUnchecked) then begin
-    Info := Unchecked;
-  end else if (Last.Found) then begin
-    Info := Last;
   end;
 
   if (not Info.Found) then begin
@@ -1034,7 +1077,7 @@ resourcestring
   SSecretKeyRefused = 'Der Block enthält einen geheimen Schlüssel und wurde nicht übernommen.';
 
 var
-  InName, StatusName, StdOut, StdErr: string;
+  InName, StatusName, StdOut, StdErr, Home, Args: string;
   Code: Cardinal;
   Lines, W: TStringList;
   I, Processed: Integer;
@@ -1073,7 +1116,17 @@ begin
       Lines.Free;
     end;
 
-    Code := RunGpg ('--batch --status-file ' + Quote (StatusName) + ' --import ' + Quote (InName), false, StdOut, StdErr);
+    // Into the key ring of the keys of other stations (TR-7 of Paxon NT), if there is a data
+    // folder; created with the first key. Only the key material and the self-signatures: no
+    // third-party signatures, no unusable parts.
+    Home := StationKeysHome;
+    Args := '--batch --import-options import-clean,import-minimal --status-file ' + Quote (StatusName) +
+            ' --import ' + Quote (InName);
+    if (Home <> '') then begin
+      if (not ForceDirectories (Home)) then raise EPGP.Create (Home + ': ' + SysErrorMessage (GetLastError));
+      Args := '--homedir ' + Quote (Home) + ' ' + Args;
+    end;
+    Code := RunGpg (Args, false, StdOut, StdErr);
 
     Lines := StatusLines (ReadFileStr (StatusName));
     try
