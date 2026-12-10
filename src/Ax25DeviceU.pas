@@ -245,7 +245,7 @@ end;
 
 
 // The saved links continue (device thread, transport open); a link that cannot be set up again
-// ends its connection.
+// ends its connection, one without a channel is disconnected.
 procedure   TAx25Device.ResumeLinks;
 const
   MethodName = 'ResumeLinks';
@@ -262,7 +262,15 @@ begin
       V.CommaText := Copy (FSaved[N], Length (FSaved.Names[N]) + 2, MaxInt);
       FEngine.Lock;
       try
-        Ok := (assigned (FindConnection (H))) and (FEngine.ImportLink (H, V));
+        C := FindConnection (H);
+        Ok := (assigned (C)) and (FEngine.ImportLink (H, V));
+        // No channel was free for it (Restore): the other station is told with a DISC instead
+        // of holding the link until its link failure; the connection ends with the link.
+        if (Ok) and (not assigned (C.ChannelRef)) then begin
+          DebOut (self, MethodName, 'Link %d hat keinen freien Kanal und wird getrennt.', [H]);
+          FEngine.Disconnect (H, true);
+        end;
+        C := nil;
       finally
         FEngine.Unlock;
       end;
