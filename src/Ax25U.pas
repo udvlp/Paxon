@@ -421,9 +421,29 @@ begin
 end;
 
 
+// 1 to 6 letters A-Z and digits; DecodeFrame takes the address fields as they come
+function    ValidId (const A: TAx25Id): Boolean;
+var
+  N: Integer;
+begin
+  Result := false;
+  if (Length (A.Call) < 1) or (Length (A.Call) > 6) then exit;
+  for N := 1 to Length (A.Call) do begin
+    if (not (A.Call[N] in ['A'..'Z', '0'..'9'])) then exit;
+  end;
+  Result := true;
+end;
+
+
+// "DG1FAZ-3"; characters outside ! .. ~ (of an invalid call received) are shown as "?"
 function    IdToStr (const A: TAx25Id): String;
+var
+  N: Integer;
 begin
   Result := A.Call;
+  for N := 1 to Length (Result) do begin
+    if (not (Result[N] in [#$21..#$7E])) then Result[N] := '?';
+  end;
   if (A.Ssid <> 0) then Result := Result + '-' + IntToStr (A.Ssid);
 end;
 
@@ -1375,9 +1395,16 @@ procedure   TAx25Engine.Input (const Raw: String);
 var
   F: TAx25Frame;
   L, Temp: TAx25Link;
+  N: Integer;
 begin
   if (not DecodeFrame (Raw, F)) then exit;
   if (FMonitoring) then EventMonitor (F, false);
+  // a call with other characters than A-Z and 0-9 (or blanks inside) is no station: such a
+  // frame is only monitored
+  if (not ValidId (F.Src)) or (not ValidId (F.Dest)) then exit;
+  for N := 0 to F.Via.Count - 1 do begin
+    if (not ValidId (F.Via.Id[N])) then exit;
+  end;
   if (Digipeat (Raw, F)) then exit;
 
   FRx := F;
