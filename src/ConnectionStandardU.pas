@@ -68,7 +68,7 @@ uses
   DebOutU, Connection7PlusReceiveU, ConnectionGoTextReceiveU, ConnectionAutobinReceiveU,
   MD5U, ConnectionTextSendU, ConnectionAutobinSendU, ConnectionDidaditSendU,
   ConnectionDidaditReceiveU, FileStreamUlfU, StationDatabaseU, ConfigU,
-  BoxListU, DateUtils;
+  BoxListU, DateUtils, Ax25U;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -192,6 +192,7 @@ var
   CursorY: Integer;
   PartnerStationType: TStationType;
   RegExpr: TRegex;
+  Id: TAx25Id;
 
 
 begin
@@ -465,7 +466,17 @@ begin
               K := Pos (' ', T);
               if (K > 0) then delete (T, K, Length (T));
 
-              if (B) then begin
+              // Only a call: the text of the other station goes neither into the channel info
+              // nor into the password lookup. Nodes may end the call with punctuation
+              // ("DB0XYZ." or "DB0XYZ,").
+              while (T <> '') and (T[Length (T)] in ['!'..'/', ':'..'@', '['..'`', '{'..'~']) do begin
+                Delete (T, Length (T), 1);
+              end;
+              if (StrToId (T, Id)) then T := IdToStr (Id) else T := '';
+
+              if (T = '') then begin
+                // no call
+              end else if (B) then begin
                 PartnerStationType := PacketConnection.StationType;
                 if (PacketConnection.InfoboxReconnect (T)) then begin
                   LastStationType := PartnerStationType;
