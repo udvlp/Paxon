@@ -761,7 +761,8 @@ begin
   for I := 1 to Length (Prompt) do begin
     C := Prompt[I];
     if (C = ' ') then begin
-      Inc (N);
+      // the next position begins after a number: several blanks do not skip one
+      if (I > 1) and (Prompt[I - 1] in ['0'..'9']) then Inc (N);
     end else if (C in ['0'..'9']) then begin
       if N > High (ZI) then begin
         PacketConnection.ChannelPrompt (STooManyValues, dt_pgp);
