@@ -806,6 +806,7 @@ var
   I: Integer;
   AnyBad, AnyUnchecked: Boolean;
   Info: TSigInfo;
+  Bad, Unchecked, Last: TSigInfo;   // the first wrong, the first unchecked, the last signature
   DT: TDateTime;
   Details: Boolean;
 
@@ -828,6 +829,22 @@ var
     if (B) then Result := 'true' else Result := 'false';
   end;
 
+  // Several signatures: a wrong or unchecked one decides the result and is the one reported
+  // (with its own key and signer), the first of them.
+  procedure Collect;
+  begin
+    if (not Info.Found) then exit;
+    Last := Info;
+    if (Info.Checked) and (not Info.Verified) and (not AnyBad) then begin
+      Bad := Info;
+      AnyBad := true;
+    end;
+    if (not Info.Checked) and (not AnyUnchecked) then begin
+      Unchecked := Info;
+      AnyUnchecked := true;
+    end;
+  end;
+
   procedure PlaySound (Event: TSoundEvent);
   begin
     // Sounds is nil while Paxon shuts down
@@ -844,6 +861,7 @@ begin
   ResetInfo;
   AnyBad := false;
   AnyUnchecked := false;
+  Last.Found := false;
 
   try
 
@@ -863,15 +881,15 @@ begin
         try
           if (W.Count = 0) then continue;
           if (W[0] = 'NEWSIG') then begin
-            // Several signatures: report the last one, but a wrong or unchecked one
-            // among them decides the result (AnyBad, AnyUnchecked)
+            // Several signatures: report the last one, unless a wrong or unchecked one
+            // is among them (Collect)
+            Collect;
             ResetInfo;
           end else if (W[0] = 'GOODSIG') or (W[0] = 'EXPSIG') or (W[0] = 'EXPKEYSIG') or (W[0] = 'REVKEYSIG') or
                       (W[0] = 'BADSIG') then begin
             Info.Found := true;
             Info.Checked := true;
             Info.Verified := (W[0] <> 'BADSIG');
-            if (W[0] = 'BADSIG') then AnyBad := true;
             Info.KeyExpired := (W[0] = 'EXPKEYSIG');
             Info.KeyRevoked := (W[0] = 'REVKEYSIG');
             Info.SigExpired := (W[0] = 'EXPSIG');
@@ -881,7 +899,6 @@ begin
             // ERRSIG <keyid> <pkalgo> <hashalgo> <class> <time> <rc> [<fpr>]
             Info.Found := true;
             Info.Checked := false;
-            AnyUnchecked := true;
             if (W.Count > 1) then Info.KeyID := W[1];
             W.Free;
             W := SplitWords (Lines[I], 8);
@@ -915,18 +932,20 @@ begin
 
   end;
 
+  // A message with a wrong signature is wrong, even if another one is correct;
+  // one with a signature that could not be checked is not valid as a whole.
+  Collect;
+  if (AnyBad) then begin
+    Info := Bad;
+  end else if (AnyUnchecked) then begin
+    Info := Unchecked;
+  end else if (Last.Found) then begin
+    Info := Last;
+  end;
+
   if (not Info.Found) then begin
     DebOut (self, MethodName, 'no signature, exit code %d', [Code]);
     raise EPGP.Create (ErrorText (StdErr, Code));
-  end;
-
-  // A message with a wrong signature is wrong, even if another one is correct;
-  // one with a signature that could not be checked is not valid as a whole.
-  if (AnyBad) then begin
-    Info.Checked := true;
-    Info.Verified := false;
-  end else if (AnyUnchecked) then begin
-    Info.Checked := false;
   end;
 
   Details := Config.PGPDetailedOutput;
