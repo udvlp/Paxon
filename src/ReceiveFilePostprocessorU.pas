@@ -366,7 +366,7 @@ begin
 
               try
 
-                FS.FileName := UniqueFilename (Folders.Reception + ReceiveFilename (Parts[0].FileName, 'binsplit.bin'));
+                FS.FileName := CreateUniqueFile (Folders.Reception + ReceiveFilename (Parts[0].FileName, 'binsplit.bin'));
                 FS.Mode := fmCreate or fmShareDenyWrite;
                 FileWasOpened := false;
                 try

@@ -105,7 +105,7 @@ begin
         if (S = 'COR') or (S = 'ERR') then Echo := false;
       end;
 
-      Filename := UniqueFilename (Filename);
+      Filename := CreateUniqueFile (Filename);
       DebOut (self, MethodName, 'GoText-SpeichernUnter: ' + FileName);
       AssignFile (FilePathName, FileName);
       try

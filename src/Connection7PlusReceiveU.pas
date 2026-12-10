@@ -119,7 +119,7 @@ begin
 
   DebOut (self, MethodName, 'Dateiname: ' + FileName);
 
-  Filename := UniqueFilename (Filename);
+  Filename := CreateUniqueFile (Filename);
 
   AssignFile (FilePathName, FileName);
 

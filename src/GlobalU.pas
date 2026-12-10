@@ -135,6 +135,8 @@ type
 function    WaitForMultipleObjects (const Objects: Array of Integer; Timeout: Cardinal): Integer;
 function    Recycle (FileName: String): Boolean;
 function    UniqueFilename (Filename: String): String;
+// UniqueFilename, and the file created there empty (exclusively)
+function    CreateUniqueFile (Filename: String): String;
 procedure   ProcessPaintMessages;
 function    GetLastErrorText: String; overload;
 function    GetLastErrorText (F: DWord): String; overload;
@@ -257,6 +259,30 @@ begin
     result := S;
   end else begin
     result := Filename;
+  end;
+end;
+
+
+function    CreateUniqueFile (Filename: String): String;
+// Two transfers of the same file name at the same time must not get the same name: the name
+// is taken by creating the file, which fails if another one has just created it. On another
+// error the name is returned all the same; opening it reports the error.
+var
+  H: THandle;
+  E: DWord;
+  Tries: Integer;
+begin
+  Tries := 0;
+  while (true) do begin
+    Inc (Tries);
+    Result := UniqueFilename (Filename);
+    H := CreateFile (PChar (Result), GENERIC_WRITE, 0, nil, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, 0);
+    if (H <> INVALID_HANDLE_VALUE) then begin
+      CloseHandle (H);
+      break;
+    end;
+    E := GetLastError;
+    if ((E <> ERROR_FILE_EXISTS) and (E <> ERROR_ALREADY_EXISTS)) or (Tries >= 100) then break;
   end;
 end;
 
