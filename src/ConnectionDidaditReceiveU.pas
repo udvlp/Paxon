@@ -370,8 +370,18 @@ var
   Features: TStringList;
   Offset: Integer;
   MD5Ok: Boolean;
-  Need, FreeBytes, TotalBytes: Int64;
-  FAD: TWin32FileAttributeData;
+  Need, FreeBytes, TotalBytes, Others, Own: Int64;
+
+  function FileSizeOf (const aName: String): Int64;
+  var
+    FAD: TWin32FileAttributeData;
+  begin
+    if (GetFileAttributesEx (PChar(aName), GetFileExInfoStandard, @FAD)) then begin
+      Result := Int64 (FAD.nFileSizeHigh) shl 32 + FAD.nFileSizeLow;
+    end else begin
+      Result := 0;
+    end;
+  end;
 
 begin
 
@@ -449,6 +459,12 @@ begin
       BlockList.Call := UpperCase (PacketConnection.Call);
       T := MD5ToString (MD5) + '_' + CallToFileName (PacketConnection.Call);
       S := ApplicationDataPath + IncompleteFiles + T + '.pxf';
+      // old partial files go first; what this file and its resume data hold now counts as
+      // free below
+      Others := TidyIncompleteFiles;
+      Own := FileSizeOf (S) + FileSizeOf (ApplicationDataPath + IncompleteFiles + T + '.pxi');
+      Dec (Others, Own);
+      if (Others < 0) then Others := 0;
       Offset := -1;
       if (FileExists (S)) then begin
         Offset := BlockList.ReadIndexFile (T);
@@ -461,14 +477,17 @@ begin
           end;
         end;
       end;
-      // Data is written at the offsets the sender gives, up to SIZE: refuse a file
-      // that does not fit on the drive (a forged SIZE near 2 GB would fill it with
-      // zeros). If the free space cannot be determined, the check is skipped.
-      Need := FileLen;
-      if (Offset >= 0) and (GetFileAttributesEx (PChar(S), GetFileExInfoStandard, @FAD)) then begin
-        Dec (Need, Int64 (FAD.nFileSizeHigh) shl 32 + FAD.nFileSizeLow);
+      // Data is written at the offsets the sender gives, up to SIZE: refuse a file that
+      // would take the folder for incomplete files beyond min(8 GiB, half the free space)
+      // (a forged SIZE near 2 GB would fill the drive with zeros). Without the free space,
+      // only the 8 GiB count.
+      Need := Others + FileLen;
+      if (Windows.GetDiskFreeSpaceEx (PChar(ApplicationDataPath), FreeBytes, TotalBytes, nil)) then begin
+        Inc (FreeBytes, Own);
+      end else begin
+        FreeBytes := -1;
       end;
-      if (Windows.GetDiskFreeSpaceEx (PChar(ApplicationDataPath), FreeBytes, TotalBytes, nil)) and (Need > FreeBytes) then begin
+      if (Need > IncompleteFilesQuota (FreeBytes)) then begin
         DebOut (self, MethodName, 'Nicht genug Platz: %d Bytes nötig, %d frei.', [Need, FreeBytes]);
         SendError (300);
         exit;

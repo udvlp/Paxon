@@ -38,7 +38,8 @@ type
 
     constructor Create (aConnectionObj: IConnectionForModule);
     destructor  Destroy; override;
-    procedure   Execute (aSendFile: ISendFile);
+    // aFileDate: the sender's date of the file (DOS date and time), -1 if none
+    procedure   Execute (aSendFile: ISendFile; aFileDate: Integer = -1);
     procedure   ChannelPrompt (aText: String; aType: TDisplayType);
     class function PartsAsString (const Parts: array of TBinSplitPart; Hex: Boolean): string;
 
@@ -123,7 +124,7 @@ begin
 end;
 
 
-procedure   TReceiveFilePostprocessor.Execute (aSendFile: ISendFile);
+procedure   TReceiveFilePostprocessor.Execute (aSendFile: ISendFile; aFileDate: Integer);
 const
   MethodName = 'Execute';
 
@@ -137,6 +138,7 @@ var
   Q, S: string;
   B: Boolean;
   DontCombine: Boolean;
+  H: Integer;
 
 begin
 
@@ -179,6 +181,13 @@ begin
         (FSendFile.Stream as TFileStreamUlf).Close;
         Q := (FSendFile.Stream as TFileStreamUlf).FileName;
         if (MoveFileUlf (Q, S, true)) then begin
+          if (aFileDate <> -1) then begin
+            H := FileOpen (S, fmOpenWrite or fmShareDenyWrite);
+            if (H <> -1) then begin
+              FileSetDate (H, aFileDate);
+              FileClose (H);
+            end;
+          end;
           ChannelPrompt (Format (SFileSaved, [S]), dt_pgp);
         end else begin
           // Name the kept file: otherwise it stays unnoticed under a hash name in

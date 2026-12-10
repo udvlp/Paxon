@@ -515,6 +515,9 @@ begin
 
     DeviceList := TDevices.Create;
 
+    // old partial files of earlier receptions go (in the background)
+    TidyIncompleteFilesInBackground;
+
     Registry.Free;
 
     if (assigned (DlgSplash)) then begin

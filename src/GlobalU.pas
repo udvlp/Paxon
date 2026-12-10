@@ -151,6 +151,22 @@ procedure   SetConsoleFont (F: TFont; Percent: Integer);
 function    CreateIncompleteFile: String; overload;
 function    CreateIncompleteFile (MD5: String): String; overload;
 
+// Deletes the partial files of the folder for incomplete files (*.pxf, also BinSplit parts
+// waiting for the others) not changed for IncompleteMaxAge days with their DIDADIT resume
+// data (*.pxi), and resume data without its file. Returns the size of all files left in the
+// folder. Other files stay, and so does one that cannot be deleted (a reception writes it).
+// Called at the start of the program (TidyIncompleteFilesInBackground) and before each
+// reception into the folder.
+function    TidyIncompleteFiles: Int64;
+procedure   TidyIncompleteFilesInBackground;
+// What the folder for incomplete files may hold with aFree bytes free on its drive (< 0:
+// unknown): min(IncompleteMax, aFree / 2).
+function    IncompleteFilesQuota (aFree: Int64): Int64;
+
+const
+  IncompleteMaxAge = 30;                       // days
+  IncompleteMax = Int64 (8) * 1024 * 1024 * 1024;
+
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -547,6 +563,107 @@ begin
 
   DebOut (DebPrefix + 'end.');
 
+end;
+
+
+type
+  TIncompleteEntry = record
+    Name: String;
+    Size: Int64;
+    Old: Boolean;
+  end;
+
+
+function    TidyIncompleteFiles: Int64;
+const
+  DebPrefix = 'TidyIncompleteFiles: ';
+var
+  Path, Ext, F: String;
+  SR: TSearchRec;
+  Files: array of TIncompleteEntry;
+  N, M, I: Integer;
+  Now64, T: Int64;
+  FT: TFileTime;
+  Gone: Boolean;
+begin
+  Result := 0;
+  Path := ApplicationDataPath + IncompleteFiles;
+  GetSystemTimeAsFileTime (FT);
+  Now64 := Int64 (FT.dwHighDateTime) shl 32 + FT.dwLowDateTime;
+  N := 0;
+  if (FindFirst (Path + '*', faReadOnly or faHidden or faSysFile or faArchive, SR) = 0) then begin
+    try
+      repeat
+        if (SR.Attr and faDirectory = 0) then begin
+          if (N >= Length (Files)) then SetLength (Files, 2 * N + 16);
+          Files[N].Name := SR.Name;
+          Files[N].Size := Int64 (SR.FindData.nFileSizeHigh) shl 32 + SR.FindData.nFileSizeLow;
+          T := Int64 (SR.FindData.ftLastWriteTime.dwHighDateTime) shl 32 + SR.FindData.ftLastWriteTime.dwLowDateTime;
+          // 100 ns units
+          Files[N].Old := (Now64 - T > Int64 (IncompleteMaxAge) * 86400 * 10000000);
+          Inc (N);
+        end;
+      until (FindNext (SR) <> 0);
+    finally
+      FindClose (SR);
+    end;
+  end;
+  for M := 0 to N - 1 do begin
+    Ext := LowerCase (ExtractFileExt (Files[M].Name));
+    Gone := false;
+    if (Ext = '.pxi') then begin
+      // resume data goes with its file, or when the file has gone
+      F := ChangeFileExt (Files[M].Name, '.pxf');
+      Gone := true;
+      for I := 0 to N - 1 do begin
+        if (CompareText (Files[I].Name, F) = 0) then begin
+          Gone := Files[I].Old;
+          break;
+        end;
+      end;
+    end else if (Ext = '.pxf') then begin
+      Gone := Files[M].Old;
+    end;
+    if (Gone) and (DeleteFile (Path + Files[M].Name)) then begin
+      DebOut (DebPrefix + 'gelöscht: ' + Files[M].Name);
+    end else begin
+      Inc (Result, Files[M].Size);
+    end;
+  end;
+end;
+
+
+type
+  TTidyThread = class (TThread)
+  protected
+    procedure   Execute; override;
+  end;
+
+
+procedure   TTidyThread.Execute;
+begin
+  try
+    TidyIncompleteFiles;
+  except
+  end;
+end;
+
+
+procedure   TidyIncompleteFilesInBackground;
+var
+  T: TTidyThread;
+begin
+  T := TTidyThread.Create (true);
+  T.FreeOnTerminate := true;
+  T.Priority := tpLower;
+  T.Resume;
+end;
+
+
+function    IncompleteFilesQuota (aFree: Int64): Int64;
+begin
+  Result := IncompleteMax;
+  if (aFree >= 0) and (aFree div 2 < Result) then Result := aFree div 2;
 end;
 
 

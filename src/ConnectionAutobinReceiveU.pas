@@ -182,6 +182,8 @@ begin
 
   FileSender := TSendFile.create (PacketConnection);
 
+  // old partial files go first
+  TidyIncompleteFiles;
   S := CreateIncompleteFile;
 
   FileSender.Stream := TFileStreamUlf.create;
@@ -203,9 +205,11 @@ begin
 
     (FileSender.Stream as TFileStreamUlf).Mode := fmCreate or fmShareExclusive;
 
+    // The sender's date goes to the file in the reception folder only (Execute): a BinSplit
+    // part waiting for the others keeps the time it was received, else TidyIncompleteFiles
+    // could delete it for its old date.
     try
       (FileSender.Stream as TFileStreamUlf).Open;
-      if (FileDate <> -1) then FileSetDate((FileSender.Stream as TFileStreamUlf).Handle, FileDate);
     except
       Abort := true;
     end;
@@ -377,7 +381,7 @@ begin
         try
           // report an error, but finish cleaning up below (stream, TransferEnd)
           try
-            ReceiveFilePostprocessor.Execute (FileSender);
+            ReceiveFilePostprocessor.Execute (FileSender, FileDate);
           except
             on E: Exception do ShowUnhandledException (E, ClassName, 'ReceiveFilePostprocessor');
           end;
