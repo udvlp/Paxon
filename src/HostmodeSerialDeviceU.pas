@@ -229,16 +229,29 @@ begin
 end;
 
 
+// Both raise EPortGone when the port has gone (see CommFailed) and fail at once after that.
 function    THostmodeSerialDevice.CommRead (var Buffer; nNumberOfBytesToRead: DWORD; var lpNumberOfBytesRead: DWORD): Boolean;
 begin
+  lpNumberOfBytesRead := 0;
+  if (PortGone) then begin
+    result := false;
+    exit;
+  end;
   result := ReadFile (FComm, Buffer, nNumberOfBytesToRead, lpNumberOfBytesRead, nil);
+  if (result) then CommSucceeded (false) else CommFailed (GetLastError, false);
 end;
 
 
 function    THostmodeSerialDevice.CommWrite (const Buffer; nNumberOfBytesToWrite: DWORD;
                                              var lpNumberOfBytesWritten: DWORD): Boolean;
 begin
+  lpNumberOfBytesWritten := 0;
+  if (PortGone) then begin
+    result := false;
+    exit;
+  end;
   result := WriteFile (FComm, Buffer, nNumberOfBytesToWrite, lpNumberOfBytesWritten, nil);
+  if (result) then CommSucceeded (true) else CommFailed (GetLastError, true);
 end;
 
 

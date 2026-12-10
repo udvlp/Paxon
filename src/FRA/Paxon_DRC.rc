@@ -5,14 +5,15 @@
 
 #define HostmodeDeviceU_SOpeningPort 64928
 #define HostmodeDeviceU_SFrameReject 64929
-#define HostmodeDeviceU_SStatusPrefix 64930
-#define HostmodeDeviceU_SStart 64931
-#define HostmodeDeviceU_SReceiving 64932
-#define HostmodeDeviceU_SSwitchingToHostmode 64933
-#define HostmodeDeviceU_SErrorCount 64934
-#define Ax25DeviceU_SLinkNotResumed 64935
-#define TncDeviceU_STncNoPort 64936
-#define TncDeviceU_STncNoAnswer 64937
+#define HostmodeDeviceU_SReopening 64930
+#define HostmodeDeviceU_SStatusPrefix 64931
+#define HostmodeDeviceU_SStart 64932
+#define HostmodeDeviceU_SReceiving 64933
+#define HostmodeDeviceU_SSwitchingToHostmode 64934
+#define HostmodeDeviceU_SErrorCount 64935
+#define Ax25DeviceU_SLinkNotResumed 64936
+#define TncDeviceU_STncNoPort 64937
+#define TncDeviceU_STncNoAnswer 64938
 #define PGPClassU_SKeysKnown 64944
 #define PGPClassU_SSecretKeyRefused 64945
 #define GeneralSettingsU_SRowsChanged 64946
@@ -612,6 +613,8 @@ BEGIN
   HostmodeDeviceU_SOpeningPort "Ouverture du port"
 	/* ID:HostmodeDeviceU_SFrameRejectOrig:"Frame Reject (%s)"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   HostmodeDeviceU_SFrameReject "Reject de la trame (%s)"
+	/* ID:HostmodeDeviceU_SReopeningOrig:"%s - Schnittstelle wird neu geöffnet"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
+  HostmodeDeviceU_SReopening "%s - réouverture du port"
 	/* ID:HostmodeDeviceU_SStatusPrefixOrig:"Resynchronisierung: "Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   HostmodeDeviceU_SStatusPrefix "Resynchronisation: "
 	/* ID:HostmodeDeviceU_SStartOrig:"Start"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */

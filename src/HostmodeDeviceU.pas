@@ -31,6 +31,12 @@ type
   TOwnCallsignsSubscriber = class;
 
 
+  // The port has gone (USB adapter pulled): raised by CommRead/CommWrite (CommFailed) and
+  // caught at the top of the device thread (Run), which reports the links lost and opens the
+  // port again (Reopen). The message is the error text of Windows.
+  EPortGone = class (Exception);
+
+
   THostmodeDeviceParameter = class
     DeviceID: Integer;
     TncInit: TStringList;
@@ -70,6 +76,8 @@ type
     FMessagesClosed: Boolean;             // device thread no longer accepts messages
     FOpenConnects: TList;                      // PRecConnect whose msg_connect is in transit or being processed
     FOpenUIFrames: TList;                       // PRecUIFrame whose msg_uiframe is in transit or being processed
+    FPortGone: Boolean;           // device thread only: EPortGone was raised, until the port is opened again
+    FFailedWrites: Integer;       // device thread only: writes failed in a row
 
     function    CommandStr (ChannelRef: Byte; CommandStr: Boolean; DataText: string; var ResponseStr: string;
                             var ResponseValue: Integer): Boolean;
@@ -97,6 +105,9 @@ type
     function    PTCPortName: String;
     procedure   DiscardMessages;
     procedure   JobDone (aMsg: Cardinal; P: Pointer);
+    procedure   LinksLost;
+    function    Reopen (const aCause: String): Boolean;
+    function    OpenPort: Boolean;
 
   protected
 
@@ -122,6 +133,15 @@ type
     function    CommRead (var Buffer; nNumberOfBytesToRead: DWORD; var lpNumberOfBytesRead: DWORD): Boolean; virtual; abstract;
     procedure   CommPurge; virtual; abstract;
     function    CommOpened: Boolean; virtual; abstract;
+
+    // For CommRead and CommWrite after a failed ReadFile/WriteFile with the error aError: raises
+    // EPortGone if the port has gone (errors a serial port gives once its device is no longer
+    // there, or many writes failing in a row); otherwise the call fails as before (the caller
+    // resyncs). After EPortGone, PortGone is true until the port is opened again, and every
+    // read and write fails at once.
+    procedure   CommFailed (aError: DWord; aWrite: Boolean);
+    procedure   CommSucceeded (aWrite: Boolean);
+    property    PortGone: Boolean read FPortGone;
 
     function    ParameterClass: THostmodeDeviceParameterClass; virtual; abstract;
     function    SetTimeouts (aResync: Boolean): Boolean; virtual; abstract;
@@ -175,6 +195,7 @@ resourcestring
   SIsInHostmodeSendInit = 'Ist im Hostmode... Sende Init.';
   SOpeningPort = 'Öffnen der Schnittstelle';
   SFrameReject = 'Frame Reject (%s)';
+  SReopening = '%s - Schnittstelle wird neu geöffnet';
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -250,6 +271,14 @@ type
 
 
 const
+  // Windows errors of a serial port whose device is no longer there: access denied, bad
+  // command, gen failure, no such device, operation aborted, device not connected
+  GoneErrors: array[0..5] of DWord = (5, 22, 31, 433, 995, 1167);
+  // Writes failing in a row (not timeouts) after which the port counts as gone: three rounds
+  // of a resync
+  MaxFailedWrites = 3 * 264;
+  // ms until a port that has gone is opened again
+  ReopenInterval = 5000;
   // Longest text CommandStr accepts (see its assert)
   MaxCommandLength = 256;
   // Room for the command letter and the port ('C255:', 'I ' + SSID suffix)
@@ -894,6 +923,7 @@ var
   Forwarded: Boolean;
   ChannelFound: Boolean;
   ChannelError: Boolean;
+  GoneText: String;
 
 begin
 
@@ -908,7 +938,14 @@ begin
     MilliSec := false;
     IsPTC := false;
 
-    if (CommOpen) then begin
+    if (OpenPort) then begin
+
+      // A run on the port, from the start of hostmode to the end of the main loop. A port that
+      // goes away (EPortGone) ends it: the links are lost, the port is opened again every
+      // ReopenInterval, and the TNC set up anew - until the device is closed (Reopen).
+      repeat
+      GoneText := '';
+      try
 
       if (IsInHostmode) then begin
         DebOut (self, MethodName, 'TNC war bereits im Hostmode.');
@@ -2085,6 +2122,9 @@ begin
 
         except
 
+          // the port has gone: handled below the main loop
+          on E: EPortGone do raise;
+
           on E: Exception do begin
             // Complete open jobs before the dialog blocks the thread: EstablishConnection
             // gets an error immediately, even for a job currently being processed.
@@ -2099,6 +2139,16 @@ begin
 
       end;
 
+      except
+        on E: EPortGone do begin
+          DebOut (self, MethodName, 'Schnittstelle weg: ' + E.Message);
+          GoneText := E.Message;
+          PacketConnection := nil;
+        end;
+      end;
+      // Reopen returns false when the device is closed meanwhile; the port is closed then
+      until (GoneText = '') or (not Reopen (GoneText));
+
       //////////////////////////////////////////////////////////////////////////
 
       PacketConnection := nil;
@@ -2107,7 +2157,8 @@ begin
 
       DropConnections;
 
-      if (CommOpened) then begin
+      // (a port that goes away now fails every command at once, see CommFailed)
+      if (CommOpened) and (not PortGone) then try
 
         DebOut (self, MethodName, 'TNC deinitialisieren...');
 
@@ -2135,6 +2186,8 @@ begin
           DebOut (self, MethodName, 'FEHLER beim Schalten in den Terminalmodus.');
         end;
 
+      except
+        on E: EPortGone do DebOut (self, MethodName, 'Schnittstelle weg: ' + E.Message);
       end;
 
       DebOut (self, MethodName, 'Schnittstelle schließen...');
@@ -2944,7 +2997,14 @@ begin
           PacketConnection.Save (FRegKey);
         end else begin
           // not on the unproto channel 0 and the poll channel 255
-          if (CommOpened) and (N >= 1) and (N <= 254) then CommandStr (N, true, 'D', U, Q);
+          if (CommOpened) and (N >= 1) and (N <= 254) then begin
+            try
+              CommandStr (N, true, 'D', U, Q);
+            except
+              // the connection is disconnected all the same
+              on E: EPortGone do DebOut (self, MethodName, 'Schnittstelle weg: ' + E.Message);
+            end;
+          end;
           PacketConnection.Disconnected (dr_normal);
         end;
         PacketConnection.Release;
@@ -3170,6 +3230,149 @@ begin
   FinishJobs (ConnectRequests, UIFrames);
   // Whatever is still in the queue only refers to completed jobs.
   while (PeekMessage (Msg, 0, msg_connect, msg_pactorchangeover, PM_REMOVE)) do ;
+end;
+
+
+// Opens the port (device thread); reads and writes work again.
+function    THostmodeDevice.OpenPort: Boolean;
+begin
+  FPortGone := false;
+  FFailedWrites := 0;
+  Result := CommOpen;
+end;
+
+
+procedure   THostmodeDevice.CommFailed (aError: DWord; aWrite: Boolean);
+var
+  N: Integer;
+  Gone: Boolean;
+begin
+  Gone := false;
+  for N := Low (GoneErrors) to High (GoneErrors) do begin
+    if (aError = GoneErrors[N]) then Gone := true;
+  end;
+  if (aWrite) and (not Gone) then begin
+    Inc (FFailedWrites);
+    Gone := (FFailedWrites >= MaxFailedWrites);
+  end;
+  if (Gone) then begin
+    FPortGone := true;
+    raise EPortGone.Create (SysErrorMessage (aError));
+  end;
+end;
+
+
+procedure   THostmodeDevice.CommSucceeded (aWrite: Boolean);
+begin
+  if (aWrite) then FFailedWrites := 0;
+end;
+
+
+// In the device thread when the port has gone (EPortGone): the links on it are lost, and the
+// connects and UI frames not done yet fail. Whatever the main thread asked for meanwhile
+// (calls, init commands) the next run on the port does anyway.
+procedure   THostmodeDevice.LinksLost;
+const
+  MethodName = 'LinksLost';
+var
+  N: Integer;
+  PacketConnection: IConnection;
+  ConnectRequests, UIFrames: TList;
+  Msg: TMsg;
+begin
+  for N := Low (FConnectionList) to High (FConnectionList) do begin
+    ConnectionsCriticalSection.Enter;
+    try
+      PacketConnection := FConnectionList[N];
+      FConnectionList[N] := nil;
+    finally
+      ConnectionsCriticalSection.Leave;
+    end;
+    if (assigned (PacketConnection)) then begin
+      DebOut (self, MethodName, 'Verbindung auf Kanal %d verloren.', [N]);
+      try
+        PacketConnection.Disconnected (dr_linkfailure);
+        PacketConnection.Release;
+      except
+        on E: Exception do DebOut (self, MethodName, 'FEHLER beim Abbau der Verbindung: ' + E.Message);
+      end;
+      PacketConnection := nil;
+    end;
+  end;
+  // A connect being processed when the port went is registered still: it fails now
+  // (EstablishConnection reports vf_deviceerror), and so do those waiting in the queue. The
+  // device keeps accepting messages (unlike DiscardMessages).
+  MessagesCriticalSection.Enter;
+  try
+    ConnectRequests := FOpenConnects;
+    UIFrames := FOpenUIFrames;
+    FOpenConnects := TList.Create;
+    FOpenUIFrames := TList.Create;
+  finally
+    MessagesCriticalSection.Leave;
+  end;
+  FinishJobs (ConnectRequests, UIFrames);
+  // Whatever is in the queue now only refers to completed jobs.
+  while (PeekMessage (Msg, 0, msg_connect, msg_pactorchangeover, PM_REMOVE)) do ;
+end;
+
+
+// In the device thread when the port has gone: reports the links lost, closes the port and
+// opens it again every ReopenInterval until it is back (true) or the device is closed (false).
+// Meanwhile connects fail at once.
+function    THostmodeDevice.Reopen (const aCause: String): Boolean;
+const
+  MethodName = 'Reopen';
+var
+  Cause: String;
+  Start: Cardinal;
+  Msg: TMsg;
+  Registered: Boolean;
+begin
+  Result := false;
+  LinksLost;
+  try
+    CommClose;
+  except
+    on E: Exception do DebOut (self, MethodName, 'CommClose: ' + E.Message);
+  end;
+  Cause := aCause;
+  while (not Terminated) do begin
+    SetStatus (gs_error, Format (SReopening, [Cause]));
+    Start := GetTickCount;
+    while (not Terminated) and (GetTickCount - Start < ReopenInterval) do begin
+      while (PeekMessage (Msg, 0, 0, 0, PM_REMOVE)) do begin
+        case Msg.Message of
+          msg_connect: begin
+            MessagesCriticalSection.Enter;
+            try
+              Registered := (FOpenConnects.IndexOf (Pointer (Msg.lParam)) >= 0);
+            finally
+              MessagesCriticalSection.Leave;
+            end;
+            // registered: the job is still valid (see TRecConnect)
+            if (Registered) then begin
+              PRecConnect (Msg.lParam)^.Result := vf_deviceerror;
+              PRecConnect (Msg.lParam)^.Event.SetEvent;
+              JobDone (msg_connect, Pointer (Msg.lParam));
+            end;
+          end;
+          msg_uiframe: JobDone (msg_uiframe, Pointer (Msg.lParam));
+        end;
+      end;
+      Sleep (50);
+    end;
+    if (Terminated) then break;
+    DebOut (self, MethodName, 'Öffne die Schnittstelle erneut...');
+    SetStatus (gs_init, SOpeningPort);
+    UpdateParamText;
+    if (OpenPort) then begin
+      DebOut (self, MethodName, 'Schnittstelle wieder offen.');
+      Result := true;
+      break;
+    end;
+    Cause := SOpeningPort;
+  end;
 end;
 
 
