@@ -82,6 +82,8 @@ const
   // A frame is at most twice the maximum block size (16384) plus header;
   // data without FEND beyond this limit is discarded.
   MaxReceiveBuffer = 4 * 16384;
+  // How many blocks beyond the highest byte received a DATA block may reach
+  ReceiveWindow = 64;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -556,7 +558,12 @@ begin
       exit;
     end;
 
-    if (Off < 0) or (Off > BlockList.Size - Len) then begin
+    // Only up to ReceiveWindow blocks beyond the highest byte received: a forged SIZE with a
+    // block near its end would otherwise make the file that large at once. Senders send in
+    // order and resume at the OFFSET of START, which is that byte; the gaps a REQ asks for
+    // lie below it.
+    if (Off < 0) or (Off > BlockList.Size - Len)
+      or (Int64 (Off) + Len > Int64 (BlockList.HighEnd) + ReceiveWindow * BlockSize) then begin
       DebOut (self, MethodName, 'DATA außerhalb der Datei (Offset %d, Länge %d, Größe %d).', [Off, Len, BlockList.Size]);
       SendError (104);
       exit;

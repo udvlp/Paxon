@@ -51,6 +51,8 @@ type
     procedure   BeforeDestruction; override;
     procedure   OutputList; virtual;
     function    Add (Offset: Integer; Length: Integer): Integer; virtual;
+    // the byte after the highest one received (0 if none)
+    function    HighEnd: Integer;
     property    Size: Integer read FSize write FSize;
     property    Call: String read FCall write FCall;
     function    GetRequests (var Requests: array of TRequest): Integer; virtual;
@@ -239,6 +241,19 @@ begin
     end;
   finally
     DebOut (self, MethodName, 'end.');
+  end;
+end;
+
+
+function    TDidaditReceiveBlockList.HighEnd: Integer;
+var
+  E: PListElem;
+begin
+  Result := 0;
+  E := FBegin;
+  while (assigned (E)) do begin
+    Result := E.ToPos + 1;
+    E := E.Next;
   end;
 end;
 
