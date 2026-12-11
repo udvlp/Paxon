@@ -468,6 +468,15 @@ begin
       Offset := -1;
       if (FileExists (S)) then begin
         Offset := BlockList.ReadIndexFile (T);
+        // A complete file has no index: received but ended before its FIN, or checked and
+        // waiting in the folder as a BinSplit part for the others. Resumed at its end (the
+        // FIN checks it), not received anew; deleting it would lose it. As in Paxon NT.
+        if (Offset < 0) and (FileLen > 0) and (FileSizeOf (S) = FileLen) and
+           (not FileExists (ApplicationDataPath + IncompleteFiles + T + '.pxi')) then begin
+          DebOut (self, MethodName, 'Vollständige Teildatei ohne Index: am Ende fortsetzen.');
+          BlockList.Add (0, FileLen);
+          Offset := FileLen;
+        end;
         if (Offset < 0) then begin
           DebOut (self, MethodName, 'Teildatei gehört nicht zu dieser Übertragung: neu beginnen.');
           // If deleting fails (e.g. file in use), CreateIncompleteFile fails as well

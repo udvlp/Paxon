@@ -29,6 +29,7 @@ type
   TConnectionStandard = class (TConnectionAbstract)
   private
     TextLine: String;
+    TextLineCut: Boolean;   // TextLine holds only the end of an overlong line: no header
     CText: Integer;
     PGPCheck: TPGPCheck;
     LastStationType: TStationType;
@@ -157,6 +158,7 @@ begin
   UseEvent [e_senddata]    := true;
   UseEvent [e_sendfile]    := true;
   TextLine := '';
+  TextLineCut := false;
   SID := '';
   CText := MaxCTextLines;
   PGPCheck := TPGPCheck.create (PacketConnection);
@@ -299,6 +301,7 @@ begin
         // keep only the end of an overlong unfinished line
         Delete (TextLine, 1, SpaceAdded - MaxTextLineLength);
         SpaceAdded := Length (TextLine);
+        TextLineCut := true;
       end;
 
       CursorY := PacketConnection.ChannelReceiveText (T) - 1;
@@ -390,24 +393,28 @@ begin
           end;
 
         end else if (PartnerStationType in [st_unknown, st_digi, st_box, st_terminal]) and
+                    (not TextLineCut) and
                     (StrLComp (PChar(TextLine), PChar('#BIN#'), 5) = 0) and (ReceivesFrom (PartnerStationType)) then begin
 
           PacketConnection.ReceiveQueue.undequeue (TextLine);
           Run (PacketConnection, TConnectionAutobinReceive);
 
         end else if (PartnerStationType in [st_unknown, st_digi, st_box, st_terminal]) and
+                    (not TextLineCut) and
                     (StrLComp (PChar(TextLine), PChar('#DIDADIT#'), 9) = 0) and (ReceivesFrom (PartnerStationType)) then begin
 
           PacketConnection.ReceiveQueue.undequeue (TextLine);
           Run (PacketConnection, TConnectionDidaditReceive);
 
         end else if (PartnerStationType in [st_unknown, st_digi, st_box, st_terminal]) and
+                    (not TextLineCut) and
                     (StrLComp (PChar(TextLine), PChar(' go_7+. '), 8) = 0) and (ReceivesFrom (PartnerStationType)) then begin
 
           PacketConnection.ReceiveQueue.undequeue (TextLine);
           Run (PacketConnection, TConnection7PlusReceive);
 
         end else if (PartnerStationType in [st_unknown, st_digi, st_box, st_terminal]) and
+                    (not TextLineCut) and
                     ((StrLComp (PChar(TextLine), PChar(' go_text. '), 10) = 0) or
                      (StrLComp (PChar(TextLine), PChar(' go_info. '), 10) = 0)) and (ReceivesFrom (PartnerStationType)) then begin
 
@@ -513,6 +520,7 @@ begin
         end;
 
         TextLine := '';
+        TextLineCut := false;
 
         dec (CText);
 

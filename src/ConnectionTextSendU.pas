@@ -195,11 +195,18 @@ begin
 
   SetLength (S, PackLen);
   N := Stream.Read (S[1], PackLen);
+  if (N < 0) then N := 0;
   SetLength (S, N);
 
   if (N <= 0) then begin
 
-    Finish;
+    // The end only where the file ends: a read error (e.g. network drive gone;
+    // THandleStream.Read then returns 0) is no success, and no text after it follows.
+    if (Stream.Position < Stream.Size) then begin
+      AbortTransfer;
+    end else begin
+      Finish;
+    end;
 
   end else begin
 
