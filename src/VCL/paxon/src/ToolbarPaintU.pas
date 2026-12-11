@@ -642,8 +642,7 @@ begin
 end;
 
 
-// Normal: lightened; under the mouse: with a shadow, offset up and to the left;
-// disabled: grey
+// Normal: lightened; under the mouse, checked or pressed: as it is; disabled: grey
 procedure   DrawItemImage (Canvas: TCanvas; R: TRect; const Info: TItemInfo; Images: TCustomImageList; Index: Integer);
 var
   Background: TColor;
@@ -656,12 +655,6 @@ begin
     if (not Dark) then DrawImageEffect (Canvas, R, Images, Index, efShadow, 0)
     else DrawImageFlat (Canvas, R, Images, Index, clBtnShadow);
   end else if (Info.Checked) or (Info.Pushed) or (Info.Hover <> hvNone) then begin
-    if not ((Info.Checked) or (Info.Pushed) and not (Info.PopupParent)) then begin
-      DrawImageEffect (Canvas, R, Images, Index, efShadow, 1);
-      OffsetRect (R, 1, 1);
-      DrawImageEffect (Canvas, R, Images, Index, efShadow, 1);
-      OffsetRect (R, -2, -2);
-    end;
     DrawImage (Canvas, R, Images, Index, Dark);
   end else if (Dark) or (HighContrast) then begin
     DrawImage (Canvas, R, Images, Index, Dark);

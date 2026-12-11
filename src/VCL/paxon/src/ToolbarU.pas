@@ -338,6 +338,7 @@ const
   SPI_GETKEYBOARDCUES = $100A;
   SPI_GETMENUSHOWDELAY_ = 106;
   ChevronSize = 13;
+  ButtonGap = 1;      // room between two neighbouring buttons with images on a line
   TimerSubmenu = 1;
 
 
@@ -1825,8 +1826,8 @@ var
   LayoutLines: array of TLayoutLine;
   TextLine: array of Integer;
   ElemView: TElementView;
-  N, I, Z, Interior, P, Q, MaxL, Displayable, A, Dk: Integer;
-  WrapRow, Chevron: Boolean;
+  N, I, Z, Interior, P, Q, MaxL, Displayable, A, Dk, Gap: Integer;
+  WrapRow, Chevron, Started: Boolean;
 begin
 
   ElemView := ElementView;
@@ -1857,19 +1858,28 @@ begin
   // form lines or cut off items for the chevron
   SetLength (LayoutLines, 0);
   P := 0;
+  // whether the line has an item yet (a separator starting a wrapped line takes no room,
+  // so P alone does not tell)
+  Started := false;
   for I := 0 to N - 1 do begin
-    if (WrapRow) and (P > 0) and (P + Along[I] > Interior) then begin
+    Gap := 0;
+    if (I > 0) and (IsImageShown (ItemList[I - 1], ElemView)) and (IsImageShown (ItemList[I], ElemView)) then Gap := ButtonGap;
+    if (WrapRow) and (P > 0) and (P + Gap + Along[I] > Interior) then begin
       LayoutLines[High (LayoutLines)].SpanEnd := I - 1;
       P := 0;
+      Started := false;
     end;
-    if (P = 0) then begin
+    if (Started) then begin
+      inc (P, Gap);
+    end else begin
+      Started := true;
       SetLength (LayoutLines, Length (LayoutLines) + 1);
       LayoutLines[High (LayoutLines)].SpanStart := I;
       LayoutLines[High (LayoutLines)].Thickness := 0;
-    end;
-    // separators at the start of a line (after a wrap) are dropped
-    if (WrapRow) and (P = 0) and (ItemList[I].IsSeparator) and (Length (LayoutLines) > 1) then begin
-      Along[I] := 0;
+      // separators at the start of a line (after a wrap) are dropped
+      if (WrapRow) and (ItemList[I].IsSeparator) and (Length (LayoutLines) > 1) then begin
+        Along[I] := 0;
+      end;
     end;
     Pos[I] := P;
     TextLine[I] := High (LayoutLines);
