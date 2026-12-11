@@ -32,6 +32,7 @@ type
     FontLabel: TLabel;
     ExampleLabel: TLabel;
     FontCombobox: TComboBox;
+    ModernFontCheckBox: TCheckBox;
     ExamplePanel: TPanel;
     ExampleConsole: TConsole;
     PageControl: TPageControl;
@@ -134,6 +135,8 @@ begin
 
   PageControl.ActivePageIndex := 0;
 
+  ModernFontCheckBox.Checked := Config.ModernFont;
+
   // Font size: the console font scaled, in percent of 12 pixels
   with FontCombobox do begin
     M := -1;
@@ -176,6 +179,7 @@ begin
   if (FontCombobox.ItemIndex >= 0) then begin
     Config.FontPercent := ConsoleFontPercents[FontCombobox.ItemIndex];
   end;
+  Config.ModernFont := ModernFontCheckBox.Checked;
   ChannelList.Font := ExampleConsole.Font;
 
   Config.Color [ct_output_received]         := ColorButtonA1.Color;
@@ -204,7 +208,8 @@ begin
   inherited;
   with FontCombobox do begin
     if (ItemIndex >= 0) then begin
-      SetConsoleFont (ExampleConsole.Font, ConsoleFontPercents[ItemIndex]);
+      SetConsoleFont (ExampleConsole.Font, ConsoleFontPercents[ItemIndex], ModernFontCheckBox.Checked);
+      ExampleConsole.Leading := ConsoleFontLeading (ExampleConsole.Font);
     end;
   end;
 end;

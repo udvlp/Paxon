@@ -53,13 +53,23 @@ object DisplaySettings: TDisplaySettings
     object FontCombobox: TComboBox
       Left = 6
       Top = 240
-      Width = 205
+      Width = 97
       Height = 21
       Style = csDropDownList
       Anchors = [akLeft, akBottom]
       ItemHeight = 13
       TabOrder = 1
       OnChange = FontComboBoxChange
+    end
+    object ModernFontCheckBox: TCheckBox
+      Left = 112
+      Top = 242
+      Width = 99
+      Height = 17
+      Anchors = [akLeft, akBottom]
+      Caption = 'Police moderne'
+      TabOrder = 2
+      OnClick = FontComboBoxChange
     end
     object ExamplePanel: TPanel
       Left = 222
@@ -69,7 +79,7 @@ object DisplaySettings: TDisplaySettings
       Anchors = [akLeft, akTop, akRight, akBottom]
       BevelOuter = bvNone
       BorderStyle = bsSingle
-      TabOrder = 2
+      TabOrder = 3
       object ExampleConsole: TConsole
         Left = 0
         Top = 0

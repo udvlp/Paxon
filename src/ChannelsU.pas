@@ -160,7 +160,7 @@ begin
   end;
   MainWindow.ChannelToolbar.EndUpdate;
 
-  SetConsoleFont (Font, Config.FontPercent);
+  SetConsoleFont (Font, Config.FontPercent, Config.ModernFont);
 
   for C := #$00 to #$FF do ReadableChars[C] := 1;
 

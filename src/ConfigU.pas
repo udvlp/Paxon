@@ -120,6 +120,8 @@ type
 
     function    GetFontPercent: Integer;
     procedure   SetFontPercent (Value: Integer);
+    function    GetModernFont: Boolean;
+    procedure   SetModernFont (Value: Boolean);
 
     function    GetHighColor: Boolean;
     procedure   SetHighColor (const Value: Boolean);
@@ -186,6 +188,8 @@ type
     property    HideSentSID: Boolean read GetHideSentSID write SetHideSentSID;
     property    HideReceivedSID: Boolean read GetHideReceivedSID write SetHideReceivedSID;
     property    FontPercent: Integer read GetFontPercent write SetFontPercent;
+    // the modern console font (IBM Plex Mono) instead of Paxon's; on by default
+    property    ModernFont: Boolean read GetModernFont write SetModernFont;
     property    HighColor: Boolean read GetHighColor write SetHighColor;
     property    Timestamp: Boolean read GetTimestamp write SetTimestamp;
     property    IncomingConnect: TIncomingConnect read GetIncomingConnect write SetIncomingConnect;
@@ -1023,6 +1027,28 @@ begin
   try
     FFontPercent := Value;
     WriteString (HKCU, '', 'FontPercent', IntToStr (FFontPercent));
+  finally
+    FCriticalSection.Leave;
+  end;
+end;
+
+
+function    TConfig.GetModernFont: Boolean;
+begin
+  FCriticalSection.Enter;
+  try
+    result := ReadBoolean (HKCU, '', 'ModernFont', true);
+  finally
+    FCriticalSection.Leave;
+  end;
+end;
+
+
+procedure   TConfig.SetModernFont (Value: Boolean);
+begin
+  FCriticalSection.Enter;
+  try
+    WriteBoolean (HKCU, '', 'ModernFont', Value);
   finally
     FCriticalSection.Leave;
   end;

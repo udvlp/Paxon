@@ -1559,6 +1559,10 @@ begin
     raise Exception.Create (Format (SCanNotLoadRequiredFile, [ExtractFilename (FontPath)]));
   end;
 
+  // the modern console font is optional: without it the consoles keep Paxon's font
+  FontPath := ExtractFilePath (Application.ExeName) + ModernFontFile;
+  ModernFontLoaded := (FileExists (FontPath)) and (AddFontResource (PChar(FontPath)) > 0);
+
 end;
 
 
@@ -1572,6 +1576,10 @@ begin
   for I := 1 to 10 do begin
     N := RemoveFontResource (PChar(FontPath));
     if (N) then break;
+  end;
+  if (ModernFontLoaded) then begin
+    RemoveFontResource (PChar(ExtractFilePath (Application.ExeName) + ModernFontFile));
+    ModernFontLoaded := false;
   end;
 end;
 

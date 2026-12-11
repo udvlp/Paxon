@@ -433,7 +433,7 @@ begin
 
     Cursor         := crDefault;
     Enabled        := True;
-    SetConsoleFont (Font, Config.FontPercent);
+    SetConsoleFont (Font, Config.FontPercent, Config.ModernFont);
     Font.Color := clBlack;
     HideScrollbars := false;
     HideSelection  := True;
@@ -742,6 +742,7 @@ var
   I: Integer;
 begin
   assert (assigned (FConsole));
+  FConsole.Leading := ConsoleFontLeading (F);
   FConsole.Font.assign (F);
   if assigned (FInputEdit) then begin
     with FInputEdit do begin

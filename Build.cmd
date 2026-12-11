@@ -1,7 +1,8 @@
 @echo off
 rem Builds Paxon from a fresh clone: the program, the language DLLs, the component package
 rem and DebugMonitor. Output goes to Bin\ and Temp\, together with the files Paxon needs at
-rem runtime (Paxon.ttf, Paxon-EN.pxl, Paxon-FR.pxl).
+rem runtime (Paxon.ttf, the modern console font IBMPlexMono-Medium.ttf with its license,
+rem Paxon-EN.pxl, Paxon-FR.pxl).
 rem dcc32.exe from Delphi 7 must be on the path, or set DCC32 to its full path.
 setlocal
 cd /d "%~dp0"
@@ -39,6 +40,8 @@ for %%l in (ENU FRA) do (
 move /y Bin\Paxon.ENU Bin\Paxon-EN.pxl >nul || goto error
 move /y Bin\Paxon.FRA Bin\Paxon-FR.pxl >nul || goto error
 copy /y src\Font\Paxon.ttf Bin\Paxon.ttf >nul || goto error
+copy /y src\Font\IBMPlexMono-Medium.ttf Bin\IBMPlexMono-Medium.ttf >nul || goto error
+copy /y src\Font\IBMPlexMono-LICENSE.txt Bin\IBMPlexMono-LICENSE.txt >nul || goto error
 
 echo PaxonComponents.dpk
 pushd src\VCL\paxon

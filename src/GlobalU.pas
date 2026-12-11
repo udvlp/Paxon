@@ -29,6 +29,10 @@ const
 
   ConsoleFontName = 'Paxon';             // Paxon.ttf next to Paxon.exe, see SetConsoleFont
   ConsoleFontNameSmall = 'Paxon Small';  // for 75 %
+  // The modern console font: IBM Plex Mono Medium (SIL Open Font License 1.1), the file
+  // ModernFontFile next to Paxon.exe; GDI knows it by this family name. As in Paxon NT.
+  ConsoleFontNameModern = 'IBM Plex Mono Medm';
+  ModernFontFile = 'IBMPlexMono-Medium.ttf';
   ConsoleFontPercents: array[0..6] of Integer = (75, 100, 125, 150, 200, 250, 300);
 
   RootRegKey = '\Software\Ulf Haueisen\' + ApplicationName;
@@ -58,6 +62,7 @@ var
   ApplicationDataPath: String;
   IncompleteFilesPath: string;
   HighColor: Boolean;   // at least 16-bit color depth
+  ModernFontLoaded: Boolean = false;   // ModernFontFile is loaded (TMainWindow.FontInit)
   QuitEvent: TSimpleEvent;
 
 
@@ -147,7 +152,8 @@ function    ExtractSSID (Call: string): Integer;
 function    StripSSID (Call: string): string;
 function    MoveFileUlf (ExistingFileName: string; var NewFileName: string; RenameUnique: Boolean): Boolean;
 function    WrapTextUlf (const Line, BreakStr: string; BreakChars: TSysCharSet; MaxCol: Integer): string;
-procedure   SetConsoleFont (F: TFont; Percent: Integer);
+procedure   SetConsoleFont (F: TFont; Percent: Integer; Modern: Boolean = false);
+function    ConsoleFontLeading (F: TFont): Integer;
 function    CreateIncompleteFile: String; overload;
 function    CreateIncompleteFile (MD5: String): String; overload;
 
@@ -463,7 +469,7 @@ begin
 end;
 
 
-procedure   SetConsoleFont (F: TFont; Percent: Integer);
+procedure   SetConsoleFont (F: TFont; Percent: Integer; Modern: Boolean);
 // Paxon.ttf (Tools\MakeTtf.py) holds the bitmap fonts of earlier versions as outlines with
 // embedded bitmaps: "Paxon", 8x12, at 12 pixels per em for 100 %, larger sizes scale it; and
 // "Paxon Small", 8x9, for 75 %, where scaling would lose rows. Both add a pixel above and below
@@ -472,24 +478,47 @@ procedure   SetConsoleFont (F: TFont; Percent: Integer);
 // the quality). TFont has no quality setting in Delphi 7, hence the handle; TFont.Assign shares
 // it, but changing Name, Size or Style creates a new one with default quality: always set the
 // console font here.
+//
+// Modern (if its file could be loaded): IBM Plex Mono, as in Paxon NT. It is 0.6 em wide: 10/9
+// of the height in pixels per em gives the cells of Paxon's font, 8 pixels wide at 12 pixels
+// (13 per em). Smoothed as the system smooths text (ClearType unless switched off, as in
+// Paxon NT); its line is trimmed by the console (ConsoleFontLeading).
 var
   LF: TLogFont;
+  H: Integer;
+  Quality: Byte;
 begin
   if (Percent < 50) or (Percent > 400) then Percent := 100;
   F.Charset := ANSI_CHARSET;
   F.Pitch := fpFixed;
   F.Style := [];
-  if (Percent = 75) then begin
+  H := (12 * Percent + 50) div 100;
+  Quality := NONANTIALIASED_QUALITY;
+  if (Modern) and (ModernFontLoaded) then begin
+    F.Name := ConsoleFontNameModern;
+    F.Height := - ((H * 10 + 4) div 9);
+    Quality := DEFAULT_QUALITY;
+  end else if (Percent = 75) then begin
     F.Name := ConsoleFontNameSmall;
     F.Height := -9;
   end else begin
     F.Name := ConsoleFontName;
-    F.Height := - ((12 * Percent + 50) div 100);
+    F.Height := -H;
   end;
   if (GetObject (F.Handle, SizeOf (LF), @LF) = SizeOf (LF)) then begin
-    LF.lfQuality := NONANTIALIASED_QUALITY;
+    LF.lfQuality := Quality;
     F.Handle := CreateFontIndirect (LF);
   end;
+end;
+
+
+// Pixels a console adds above and below the cell of the font F (TConsole.Leading): the line of
+// the modern font (1.3 em) is a pixel shorter at top and bottom per 13 pixels per em, which
+// accents and descenders leave free, as in Paxon NT. 0 for Paxon's fonts.
+function    ConsoleFontLeading (F: TFont): Integer;
+begin
+  if (CompareText (F.Name, ConsoleFontNameModern) = 0) then Result := - (Abs (F.Height) div 13)
+  else Result := 0;
 end;
 
 

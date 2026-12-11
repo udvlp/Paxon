@@ -61,7 +61,8 @@ The user interface is available in German, English and French.
 **User interface**
 
 * German, English and French
-* Configurable sounds, colors and fonts; terminal fonts included
+* Configurable sounds, colors and fonts; terminal fonts included, besides Paxon's own the
+  modern IBM Plex Mono (on by default, can be switched off under Settings > Display)
 
 ---
 
@@ -91,7 +92,7 @@ repository.
 | `src/ENU/`, `src/FRA/`       | Sources of the language DLLs (English, French)                    |
 | `src/Resources/`             | Bitmaps, icons, images, RTF texts and the application manifest    |
 | `src/*.rc`, `src/MakeRes.cmd`| Resource scripts and the script that builds the `.res` from them  |
-| `src/Font/`                  | Terminal font `Paxon.ttf`, made by `Tools/MakeTtf.py` from `Paxon.fon` |
+| `src/Font/`                  | Terminal font `Paxon.ttf`, made by `Tools/MakeTtf.py` from `Paxon.fon`; the modern terminal font `IBMPlexMono-Medium.ttf` with its license |
 | `src/Sound/`                 | Bundled sound schemes (`*.pxs`) and sounds                        |
 | `Setup/`                     | Installer (NSIS script, license texts)                            |
 | `DebugMonitor/`              | Shows Paxon's debug output (only with `PAXON_DEBUG`)              |
@@ -119,12 +120,13 @@ Build.cmd
 ```
 
 It creates `Bin/` and `Temp/`, compiles `Paxon.exe`, the two language DLLs, the component
-package and `DebugMonitor.exe`, and puts everything Paxon needs to run into `Bin/`: `Paxon.exe`, `Paxon.ttf`, `Paxon-EN.pxl` and `Paxon-FR.pxl`. No installer
+package and `DebugMonitor.exe`, and puts everything Paxon needs to run into `Bin/`: `Paxon.exe`, `Paxon.ttf`, `IBMPlexMono-Medium.ttf` with its license, `Paxon-EN.pxl` and `Paxon-FR.pxl`. No installer
 is needed; without one, Paxon simply starts without a sound scheme.
 
 To build only the program by hand, create `Bin/` and `Temp/` first (dcc32 does not create
 them), run `dcc32 -B -Q Paxon.dpr` in `src/` and copy `src/Font/Paxon.ttf` next to
-`Paxon.exe`; Paxon does not start without it.
+`Paxon.exe`; Paxon does not start without it. Without `src/Font/IBMPlexMono-Medium.ttf` next to
+it, the consoles keep Paxon's own font.
 
 For the Delphi IDE, `src/VCL/paxon/PaxonComponents.dpk` contains the own components. The
 package must be installed to open the forms in the designer.
@@ -173,6 +175,10 @@ in the project options (*Project | Options | Version Info*) of `Paxon`, `Paxon.E
 ## License
 
 Paxon is licensed under the **MIT License**, see [LICENSE.md](LICENSE.md).
+
+The modern terminal font IBM Plex Mono (© IBM Corp.) is licensed under the SIL Open Font
+License 1.1, see [src/Font/IBMPlexMono-LICENSE.txt](src/Font/IBMPlexMono-LICENSE.txt); the
+license is installed next to the font.
 
 The interface unit `FlexnetApiU.pas` follows the C headers of FlexNet (DK7WJ).
 `Ax25U.pas` reproduces the layer 2 behavior of TheFirmware 2.7b

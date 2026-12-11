@@ -88,6 +88,7 @@ type
     FClientSize: TPoint;              // Number of visible whole cells
     FCharSize: TPoint;                // Character cell size
     FCharAscent: Integer;             // Baseline location (for caret)
+    FLeading: Integer;                // pixels added above and below the font's cell (negative: trimmed)
     FOverhang: Integer;               // Extra space needed for chars
     FCaret: TPoint;
 
@@ -159,6 +160,7 @@ type
     function    IsPosInSelection (X, Y: Integer): Boolean;
     function    SelectWord (X, Y: Integer): Boolean;
     procedure   SetShowDOS (const Value: Boolean);
+    procedure   SetLeading (const Value: Integer);
     procedure   HandleHint;
     procedure   DestroyHint;
     procedure   InitColors;
@@ -260,6 +262,9 @@ type
     property    VirtualMemory: Boolean read GetVirtualMemory write SetVirtualMemory;
     property    PopupMenu;
     property    ShowDOS: Boolean read FShowDOS write SetShowDOS;
+    // Pixels added to the line above and below the font's cell; negative trims a font whose
+    // line has room to spare (the text is clipped to the line).
+    property    Leading: Integer read FLeading write SetLeading;
     property    ShowHint;
     property    GutterWidth: Integer read FGutterWidth;
     property    GutterColor: TColor read FGutterColor;
@@ -696,8 +701,8 @@ begin
 
   with Metrics do begin
     FCharSize.X := tmAveCharWidth;
-    FCharSize.Y := tmHeight + tmExternalLeading;
-    FCharAscent := tmAscent;
+    FCharSize.Y := Max (1, tmHeight + tmExternalLeading + 2 * FLeading);
+    FCharAscent := tmAscent + FLeading;
     FOverhang   := Max (tmOverhang, tmMaxCharWidth - tmAveCharWidth);
   end;
 
@@ -1557,7 +1562,12 @@ begin
           // (manifest) the font is realised at the device size, and its cell can be a pixel lower
           // than the scaled line; an unpainted stripe would keep old pixels after scrolling.
           TR := Rect (M * FCharSize.X - DX, PY - DY, X * FCharSize.X - DX, PY - DY + FCharSize.Y);
-          ExtTextOut (CanvasHandle, TR.Left, TR.Top, eto_opaque, @TR, P, X - M, nil);
+          if (FLeading = 0) then begin
+            ExtTextOut (CanvasHandle, TR.Left, TR.Top, eto_opaque, @TR, P, X - M, nil);
+          end else begin
+            // the cell is moved by the leading; clipped, so a trimmed one paints no neighbour
+            ExtTextOut (CanvasHandle, TR.Left, TR.Top + FLeading, eto_opaque or eto_clipped, @TR, P, X - M, nil);
+          end;
 
           // Canvas.Pixels [M * FCharSize.X - DX, PY - DY] := clRed;
 
@@ -2550,6 +2560,15 @@ begin
   FSelection := Rect (-1, -1, -1, -1);
   FSelectionAnchor := Point (-1, -1);
   InvalidateRect (Handle, nil, false);
+end;
+
+
+procedure   TConsole.SetLeading (const Value: Integer);
+begin
+  if (Value <> FLeading) then begin
+    FLeading := Value;
+    RecalibrateFont;
+  end;
 end;
 
 
