@@ -62,6 +62,7 @@ type
     procedure   HandleEvents (aEvents: TList; aMonitor: Cardinal);
     procedure   Incoming (E: TAx25Event; aReset: Boolean);
     procedure   Monitor (E: TAx25Event; aMonitor: Cardinal);
+    function    Reopen (const aCause: String; var aRadioName, aRadioID, aReadyText: String): Boolean;
 
   protected
 
@@ -81,6 +82,9 @@ type
     // status). Returns the ms until it wants to be called again (INFINITE: not before the
     // next event); aError <> '' ends the device thread with this status.
     function    TransportService (aNow: Cardinal; var aError: String): Cardinal; virtual;
+    // After TransportService reported an error: whether the transport has gone (a serial port
+    // pulled) and is to be opened again (Reopen); false ends the device thread.
+    function    TransportGone: Boolean; virtual;
 
     // the layer 2 parameters in the notation of TheFirmware (see ParseAx25Params)
     function    Ax25ParamsText: String; virtual; abstract;
@@ -121,6 +125,8 @@ const
   RefreshInterval = 3000;
   // frames read in one round at most; the others get a turn first
   MaxReceive = 256;
+  // ms until a transport that has gone is opened again (as hostmode)
+  ReopenInterval = 5000;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -932,7 +938,14 @@ begin
           Conns.Free;
         end;
 
-        if (Failure <> '') then break;
+        if (Failure <> '') then begin
+          // a transport that has gone is opened again; the device runs on once it is back
+          if (not TransportGone) or (not Reopen (Failure, RadioName, RadioID, ReadyText)) then break;
+          Failure := '';
+          SetStatus (gs_ready, ReadyText);
+          LastTick := GetTickCount;
+          continue;
+        end;
         if (Terminated) then break;
 
         FEngine.Lock;
@@ -1040,6 +1053,104 @@ begin
 
   end;
 
+end;
+
+
+function    TAx25Device.TransportGone: Boolean;
+begin
+  Result := false;
+end;
+
+
+// In the device thread when the transport has gone (TransportGone): the links on it are lost
+// (their connections end with a link failure), layer 2 starts afresh, and the transport is
+// opened again every ReopenInterval until it is back (true) or the device is closed (false).
+// Meanwhile connects and UI frames fail (FRunning is false). aCause is the error.
+function    TAx25Device.Reopen (const aCause: String; var aRadioName, aRadioID, aReadyText: String): Boolean;
+const
+  MethodName = 'Reopen';
+var
+  Outbox: TStringList;
+  Events: TList;
+  N: Integer;
+  C: IConnection;
+  Cause: String;
+  Start, Elapsed: Cardinal;
+begin
+  Result := false;
+  DebOut (self, MethodName, 'Schnittstelle weg: ' + aCause);
+
+  // the links are gone: no frame goes out any more, nothing is reported for them
+  Outbox := TStringList.Create;
+  Events := TList.Create;
+  try
+    FEngine.Lock;
+    try
+      FRunning := false;
+      FEngine.KillAll;
+      FEngine.TakeOutbox (Outbox);
+      FEngine.TakeEvents (Events);
+    finally
+      FEngine.Unlock;
+    end;
+    for N := 0 to Events.Count - 1 do TAx25Event (Events[N]).Free;
+  finally
+    Outbox.Free;
+    Events.Free;
+  end;
+  while (true) do begin
+    FConnLock.Enter;
+    try
+      N := FConnections.Count - 1;
+      if (N >= 0) then begin
+        C := FConnections[N] as IConnection;
+        FConnections.Delete (N);
+      end;
+    finally
+      FConnLock.Leave;
+    end;
+    if (N < 0) then break;
+    try
+      C.Disconnected (dr_linkfailure);
+    except
+      on E: Exception do DebOut (self, MethodName, 'FEHLER beim Abbau der Verbindung: ' + E.Message);
+    end;
+    C.Release;
+    C := nil;
+  end;
+
+  try
+    TransportClose;
+  except
+    on E: Exception do DebOut (self, MethodName, 'TransportClose: ' + E.Message);
+  end;
+
+  Cause := aCause;
+  while (not Terminated) do begin
+    SetStatus (gs_error, Format (SReopening, [Cause]));
+    Start := GetTickCount;
+    while (not Terminated) do begin
+      Elapsed := GetTickCount - Start;
+      if (Elapsed >= ReopenInterval) then break;
+      // DeInit and the calls of the main thread set FWake
+      WaitForSingleObject (FWake, ReopenInterval - Elapsed);
+    end;
+    if (Terminated) then break;
+    DebOut (self, MethodName, 'Schnittstelle wird wieder ge'#$F6'ffnet...');
+    if (TransportOpen (aRadioName, aRadioID, aReadyText)) then begin
+      DebOut (self, MethodName, 'Schnittstelle wieder offen.');
+      FEngine.Lock;
+      try
+        FEngine.SetParams (ParseAx25Params (Ax25ParamsText));
+        FRunning := true;
+      finally
+        FEngine.Unlock;
+      end;
+      Result := true;
+      break;
+    end;
+    Cause := SOpeningPort;
+  end;
 end;
 
 

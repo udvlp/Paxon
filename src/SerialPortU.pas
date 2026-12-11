@@ -36,6 +36,7 @@ type
     FReadBuf: array[0..4095] of Char;
     FReadPending: Boolean;
     FLastError: String;
+    FLastErrorCode: DWord;
     procedure   Fail (const aWhat: String);
   public
     constructor Create;
@@ -51,6 +52,9 @@ type
     function    Write (const aData: String): Boolean;
     // Signalled when bytes may have arrived (or the pending read has ended otherwise).
     function    Event: THandle;
+    // After Read or Write failed: whether the port has gone (USB adapter pulled, Bluetooth
+    // link lost, the other end of a pipe closed), as Paxon NT tells it. Timeouts are not.
+    function    Gone: Boolean;
     property    LastError: String read FLastError;
   end;
 
@@ -69,6 +73,10 @@ uses
 const
   // a write that does not finish in this time fails (hardware handshake stuck)
   WriteTimeout = 10000;
+  // Windows errors of a port whose device is no longer there: access denied, bad command, gen
+  // failure, broken pipe, pipe not connected, no such device, operation aborted, device not
+  // connected
+  GoneErrors: array[0..7] of DWord = (5, 22, 31, 109, 233, 433, 995, 1167);
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -157,7 +165,19 @@ var
   E: DWord;
 begin
   E := GetLastError;
+  FLastErrorCode := E;
   FLastError := Format ('%s: %s', [aWhat, SysErrorMessage (E)]);
+end;
+
+
+function    TSerialPort.Gone: Boolean;
+var
+  N: Integer;
+begin
+  Result := false;
+  for N := Low (GoneErrors) to High (GoneErrors) do begin
+    if (FLastErrorCode = GoneErrors[N]) then Result := true;
+  end;
 end;
 
 
@@ -182,6 +202,7 @@ begin
   Result := false;
   Close;
   FLastError := '';
+  FLastErrorCode := 0;
 
   if (Copy (aPort, 1, 2) = '\\') then Path := aPort else Path := '\\.\' + aPort;
   FHandle := CreateFile (PChar (Path), GENERIC_READ or GENERIC_WRITE, 0, nil, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0);
@@ -344,6 +365,7 @@ begin
       CancelIo (FHandle);
       GetOverlappedResult (FHandle, FWriteOv, N, true);
       FLastError := 'WriteFile: Timeout';
+      FLastErrorCode := 0;
       exit;
     end;
     if (not GetOverlappedResult (FHandle, FWriteOv, N, false)) then begin
@@ -353,6 +375,7 @@ begin
   end;
   if (Integer (N) <> Length (aData)) then begin
     FLastError := 'WriteFile: Timeout';
+    FLastErrorCode := 0;
     exit;
   end;
   Result := true;

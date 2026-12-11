@@ -61,6 +61,7 @@ type
     FPort: TSerialPort;           // device thread
     FFrames: TStringList;         // received, not yet handed to layer 2
     FFailure: String;
+    FGone: Boolean;               // device thread: FFailure says the port has gone
 
     procedure   UpdateParameterText;
     function    Poll: Boolean;
@@ -76,6 +77,7 @@ type
     procedure   TransportSend (aOutbox: TStrings); override;
     function    TransportEvent: THandle; override;
     function    TransportService (aNow: Cardinal; var aError: String): Cardinal; override;
+    function    TransportGone: Boolean; override;
     function    Ax25ParamsText: String; override;
 
     // the protocol (device thread)
@@ -92,7 +94,8 @@ type
 
     procedure   WritePort (const aData: String);
     procedure   Received (const aFrame: String);
-    // the port has failed (read or write); the device thread ends
+    // the port has failed (read or write); the device thread ends, or opens a port that has
+    // gone again (TransportGone)
     function    Failed: Boolean;
 
   public
@@ -492,9 +495,12 @@ begin
     exit;
   end;
 
+  // also after the port has gone: the protocol starts afresh (KISS parameters sent again,
+  // 6PACK finds the TNC again)
   FRun := P;
   FFrames.Clear;
   FFailure := '';
+  FGone := false;
   FReadyText := Format ('%s, %d', [P.Port, P.Baudrate]);
 
   ProtocolStart;
@@ -525,9 +531,18 @@ begin
 end;
 
 
+function    TTncDevice.TransportGone: Boolean;
+begin
+  Result := FGone;
+end;
+
+
 procedure   TTncDevice.WritePort (const aData: String);
 begin
-  if (FFailure = '') and (not FPort.Write (aData)) then FFailure := FPort.LastError;
+  if (FFailure = '') and (not FPort.Write (aData)) then begin
+    FFailure := FPort.LastError;
+    FGone := FPort.Gone;
+  end;
 end;
 
 
@@ -547,6 +562,7 @@ begin
   S := '';
   if (not FPort.Read (S)) then begin
     FFailure := FPort.LastError;
+    FGone := FPort.Gone;
     exit;
   end;
   if (S <> '') then ProtocolInput (S);
