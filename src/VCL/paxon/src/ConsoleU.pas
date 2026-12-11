@@ -157,6 +157,7 @@ type
     procedure   SetVirtualMemory (const Value: Boolean);
     procedure   ModifySelection (X, Y: Integer);
     function    IsPosInSelection (X, Y: Integer): Boolean;
+    function    SelectWord (X, Y: Integer): Boolean;
     procedure   SetShowDOS (const Value: Boolean);
     procedure   HandleHint;
     procedure   DestroyHint;
@@ -1981,7 +1982,13 @@ begin
       MouseCapture := True;
       DragStartingPoint := Point (-1, -1);
 
-      if (IsPosInSelection (XT, YT)) then begin
+      if (ssDouble in Shift) and (SelectWord (X, YT)) then begin
+
+        // A double click on a word selects it; without the mouse captured,
+        // moving does not change the selection.
+        MouseCapture := false;
+
+      end else if (IsPosInSelection (XT, YT)) then begin
 
         // Only this control's cursor: Screen.Cursor would stay app-wide if MouseUp does
         // not come (OLE drag). With the mouse captured, WM_SETCURSOR does not set it.
@@ -2240,6 +2247,46 @@ begin
       FlushPaint;
     end;
   end;
+end;
+
+
+// Selects the word at client X on line Y (letters, digits, '-' and '_' around
+// the character there), for a double click; false off a word.
+function    TConsole.SelectWord (X, Y: Integer): Boolean;
+var
+  LineHeader: PLineHeader;
+  Line: PAnsiChar;
+  C, X1, X2, Len: Integer;
+
+  function IsWordChar (I: Integer): Boolean;
+  begin
+    result := (I >= 0) and (I < Len) and
+              ((IsCharAlphaNumericA (Line[I])) or (Line[I] in ['-', '_']));
+  end;
+
+begin
+  result := false;
+  if (not FActive) or (Y < 0) or (Y >= FRows) or (X < FGutterWidth) then exit;
+  LineHeader := ScreenPtrH (Y);
+  if (LineHeader = nil) then exit;
+  Len := Min (LineHeader.Length, FCols);
+  Line := ScreenPtrT (0, Y);
+  C := (X - FGutterWidth + FOrigin.X * FCharSize.X - FOverhang) div FCharSize.X;
+  if (not IsWordChar (C)) then exit;
+  X1 := C;
+  while (IsWordChar (X1 - 1)) do dec (X1);
+  X2 := C;
+  while (IsWordChar (X2 + 1)) do inc (X2);
+  FSelectionAnchor := Point (X1, Y);
+  ModifySelection (X2 + 1, Y);
+  if (X2 + 1 <> FCaret.X) or (Y <> FCaret.Y) then begin
+    InvalidateLine (FCaret.Y);
+    FCaret.X := X2 + 1;
+    FCaret.Y := Y;
+    InvalidateLine (FCaret.Y);
+    UpdateCaretPos;
+  end;
+  result := true;
 end;
 
 
