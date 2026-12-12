@@ -12,8 +12,7 @@
 
 unit TncDeviceSettingsU;
 
-// Settings of a KISS or 6PACK TNC (TncDeviceU); the device fills in its name and hides what
-// its protocol does not have.
+// Settings of a KISS TNC (TncDeviceU); the device fills in its name.
 
 
 interface

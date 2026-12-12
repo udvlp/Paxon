@@ -126,7 +126,7 @@ begin
         end else if (T = '2') or SameText (T, 'TGeraetHostmode') or SameText (T, 'TGeraetHostmodeSerial') then begin
           T := 'THostmodeSerialDevice';
         end;
-        // Devices of unknown classes (e.g. the removed AGWPE and TFWin) are skipped;
+        // Devices of unknown classes (e.g. the removed AGWPE, TFWin and 6PACK) are skipped;
         // on the next save (TDevices.Save) they disappear from the registry.
 
         C := nil;

@@ -12,7 +12,7 @@
 
 unit Ax25ParamsU;
 
-// The layer 2 parameters of the devices with Paxon's own AX.25 (AXUDP, KISS, 6PACK). They are
+// The layer 2 parameters of the devices with Paxon's own AX.25 (AXUDP, KISS). They are
 // stored as text in the notation of TheFirmware (one per line, times in 10 ms, e.g. "O 7"),
 // so settings of earlier versions stay valid; the settings dialogs show them in fields of
 // their own.

@@ -54,9 +54,8 @@ The user interface is available in German, English and French.
 * **Hostmode** over a serial port: TNCs with TheFirmware (TF) and other WA8DED-compatible TNCs
 * **AXUDP**: AX.25 over UDP to a node or another station, without a TNC. Paxon handles
   AX.25 layer 2 itself, with the scope and timing of TheFirmware 2.7b.
-* **KISS** and **6PACK** over a serial port: TNCs that only do HDLC and key the
-  transmitter. Paxon runs layer 2 as with AXUDP; with 6PACK it also does the channel
-  access (p-persistence with the TNC's DCD).
+* **KISS** over a serial port: TNCs that only do HDLC and key the transmitter. Paxon
+  runs layer 2 as with AXUDP.
 
 **User interface**
 
@@ -69,8 +68,8 @@ The user interface is available in German, English and French.
 ## Runtime requirements
 
 * Windows (settings are stored under `HKEY_CURRENT_USER\Software\Ulf Haueisen\Paxon`)
-* Depending on the configured device: FlexNet (`flxapi32.dll`), a serial TNC in hostmode,
-  KISS or 6PACK, or an AXUDP remote station
+* Depending on the configured device: FlexNet (`flxapi32.dll`), a serial TNC in hostmode
+  or KISS, or an AXUDP remote station
 * For PGP: GnuPG 2, e.g. from [Gpg4win](https://www.gpg4win.org/). Paxon finds `gpg.exe`
   through the registry entry of the GnuPG installation, in `Program Files\GnuPG\bin` or on the
   path. It starts `gpg.exe` as a program, so the 64-bit GnuPG works with the 32-bit Paxon.

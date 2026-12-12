@@ -13,7 +13,7 @@
 unit Ax25DeviceU;
 
 // Devices that run AX.25 layer 2 themselves (Ax25U, with the behaviour of TheFirmware 2.7b):
-// AXUDP, and TNCs in KISS or 6PACK mode. This unit holds what they share: the connections,
+// AXUDP, and TNCs in KISS mode. This unit holds what they share: the connections,
 // the events of the layer, incoming connects, the monitor and the device thread.
 //
 // The device thread does not poll: it waits for frames from the transport, for data the

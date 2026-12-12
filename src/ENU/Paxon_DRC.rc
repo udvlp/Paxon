@@ -13,7 +13,6 @@
 #define HostmodeDeviceU_SErrorCount 64935
 #define Ax25DeviceU_SLinkNotResumed 64936
 #define TncDeviceU_STncNoPort 64937
-#define TncDeviceU_STncNoAnswer 64938
 #define PGPClassU_SKeysKnown 64944
 #define PGPClassU_SSecretKeyRefused 64945
 #define GeneralSettingsU_SRowsChanged 64946
@@ -629,8 +628,6 @@ BEGIN
   Ax25DeviceU_SLinkNotResumed "The connection with %s was disconnected because no channel is free for it."
 	/* ID:TncDeviceU_STncNoPortOrig:"Keine Schnittstelle eingetragen"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   TncDeviceU_STncNoPort "No serial port entered"
-	/* ID:TncDeviceU_STncNoAnswerOrig:"TNC antwortet nicht"Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
-  TncDeviceU_STncNoAnswer "TNC does not answer"
 	/* ID:PGPClassU_SKeysKnownOrig:"Die Schlüssel sind bereits im Schlüsselbund."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */
   PGPClassU_SKeysKnown "The keys are already in the keyring."
 	/* ID:PGPClassU_SSecretKeyRefusedOrig:"Der Block enthält einen geheimen Schlüssel und wurde nicht übernommen."Status:1Created:0Modified:0PrevOrig:PrevCurr:Comment: */

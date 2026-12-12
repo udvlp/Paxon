@@ -53,9 +53,8 @@ Fremdkomponenten mit unklarer Lizenz ersetzt, Quelltext aufgeräumt.
 * **Hostmode** seriell: TNCs mit TheFirmware (TF) und andere WA8DED-kompatible TNCs
 * **AXUDP**: AX.25 über UDP zu einem Knoten oder einer anderen Station, ohne TNC. Paxon
   übernimmt AX.25-Schicht 2 selbst, mit Umfang und Zeitverhalten von TheFirmware 2.7b.
-* **KISS** und **6PACK** seriell: TNCs, die nur HDLC und die Sendertastung übernehmen.
-  Paxon führt Schicht 2 wie bei AXUDP selbst; bei 6PACK auch den Kanalzugriff
-  (p-Persistenz mit dem DCD des TNC).
+* **KISS** seriell: TNCs, die nur HDLC und die Sendertastung übernehmen. Paxon führt
+  Schicht 2 wie bei AXUDP selbst.
 
 **Oberfläche**
 
@@ -68,8 +67,8 @@ Fremdkomponenten mit unklarer Lizenz ersetzt, Quelltext aufgeräumt.
 ## Voraussetzungen zur Laufzeit
 
 * Windows (Einstellungen liegen unter `HKEY_CURRENT_USER\Software\Ulf Haueisen\Paxon`)
-* Je nach eingerichtetem Gerät: FlexNet (`flxapi32.dll`), ein serieller TNC im Hostmode,
-  mit KISS oder 6PACK, oder eine AXUDP-Gegenstation
+* Je nach eingerichtetem Gerät: FlexNet (`flxapi32.dll`), ein serieller TNC im Hostmode
+  oder mit KISS, oder eine AXUDP-Gegenstation
 * Für PGP: GnuPG 2, z. B. aus [Gpg4win](https://www.gpg4win.org/). Paxon findet `gpg.exe`
   über den Registry-Eintrag der GnuPG-Installation, in `Program Files\GnuPG\bin` oder im
   Suchpfad. Es startet `gpg.exe` als Programm, deshalb arbeitet das 64-Bit-GnuPG mit dem

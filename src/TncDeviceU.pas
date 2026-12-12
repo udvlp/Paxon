@@ -12,18 +12,12 @@
 
 unit TncDeviceU;
 
-// TNCs on a serial port that only key the transmitter and do HDLC: KISS and 6PACK. Paxon runs
-// layer 2 itself (Ax25DeviceU, Ax25U); this unit adds the serial port, the framing of the two
-// protocols and the settings.
+// TNCs in KISS mode on a serial port, which only key the transmitter and do HDLC. Paxon runs
+// layer 2 itself (Ax25DeviceU, Ax25U); this unit adds the serial port, the framing and the
+// settings.
 //
 // KISS: frames between FEND bytes, FEND and FESC in the data escaped; the first byte names
 // the port of the TNC and the command (0 = data, 1..5 = parameters).
-//
-// 6PACK: the host also does the channel access (p-persistence with the DCD the TNC reports)
-// and keeps the TNC in step: the TNC sends a priority byte with its state every so often,
-// the host answers each with the state of the LEDs (the watchdog of the TNC). Frames are
-// coded in six-bit characters, with TXDELAY in front and a checksum behind. As in the 6PACK
-// driver of Linux, one TNC (channel 0).
 
 
 interface
@@ -69,7 +63,6 @@ type
   protected
 
     FRun: TTncParams;             // device thread: the parameters it runs with
-    FReadyText: String;
 
     function    TransportOpen (var aRadioName, aRadioID, aReadyText: String): Boolean; override;
     procedure   TransportClose; override;
@@ -81,22 +74,16 @@ type
     function    Ax25ParamsText: String; override;
 
     // the protocol (device thread)
-    class function KissOptions: Boolean; virtual;
     function    RadioID: String; virtual; abstract;
-    // after the port has been opened; may wait for the TNC (WaitInput)
+    // after the port has been opened
     procedure   ProtocolStart; virtual;
     // bytes from the TNC; complete frames go to Received
     procedure   ProtocolInput (const aData: String); virtual; abstract;
     // frames from layer 2 (AX.25 without FCS)
     procedure   ProtocolSend (aOutbox: TStrings); virtual; abstract;
-    // ms until it wants to be called again
-    function    ProtocolService (aNow: Cardinal): Cardinal; virtual;
 
     procedure   WritePort (const aData: String);
     procedure   Received (const aFrame: String);
-    // the port has failed (read or write); the device thread ends, or opens a port that has
-    // gone again (TransportGone)
-    function    Failed: Boolean;
 
   public
 
@@ -118,42 +105,10 @@ type
     FOverflow: Boolean;
     function    Encode (aCommand: Integer; const aData: String): String;
   protected
-    class function KissOptions: Boolean; override;
     function    RadioID: String; override;
     procedure   ProtocolStart; override;
     procedure   ProtocolInput (const aData: String); override;
     procedure   ProtocolSend (aOutbox: TStrings); override;
-  public
-    class function Name: String; override;
-  end;
-
-
-  TSixpackDevice = class (TTncDevice)
-  private
-    FStatus: Integer;             // state of the TNC (TX, RX, DCD) from the last priority byte
-    FStatus1: Integer;
-    FLed: Char;                   // LED state, sent back for every priority byte
-    FRaw: array[0..2] of Integer; // six-bit characters of the group being received
-    FRawCount: Integer;
-    FCooked: String;              // the bytes of the frame being received
-    FOverflow: Boolean;
-    FInSync: Boolean;
-    FShownSync: Boolean;
-    FLastSync: Cardinal;
-    FQueue: String;               // coded frames waiting for the channel (half duplex)
-    FNextTry: Cardinal;
-    procedure   Resync;
-    procedure   Priority (B: Integer);
-    procedure   Standard (B: Integer);
-    procedure   DataChar (B: Integer);
-    procedure   EndOfFrame;
-    function    Encode (const aFrame: String): String;
-  protected
-    function    RadioID: String; override;
-    procedure   ProtocolStart; override;
-    procedure   ProtocolInput (const aData: String); override;
-    procedure   ProtocolSend (aOutbox: TStrings); override;
-    function    ProtocolService (aNow: Cardinal): Cardinal; override;
   public
     class function Name: String; override;
   end;
@@ -164,12 +119,11 @@ implementation
 
 uses
   Registry, Forms,
-  Ax25ParamsU, DebOutU, TncDeviceSettingsU;
+  Ax25ParamsU, TncDeviceSettingsU;
 
 
 resourcestring
   STncNoPort = 'Keine Schnittstelle eingetragen';
-  STncNoAnswer = 'TNC antwortet nicht';
 
 
 const
@@ -179,16 +133,6 @@ const
   // a received frame longer than this is discarded (AX.25 with 256 bytes of data and eight
   // digipeaters is 330 bytes)
   MaxFrame = 400;
-
-  // 6PACK
-  SixFoundTnc = $E9;
-  SixResync = $E8;
-  SixLedIdle = #$60;
-  SixLedConnected = #$68;
-  SixLedTx = #$70;
-  SixResyncTimeout = 5000;      // without TNC: send the resync byte again after
-  SixSyncTimeout = 1500;        // in step: resync when no priority byte came for
-  SixMaxQueue = 8192;           // coded bytes waiting for the channel at most (half duplex)
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -206,32 +150,6 @@ begin
             (A.TxDelay = B.TxDelay) and (A.Persistence = B.Persistence) and (A.SlotTime = B.SlotTime) and
             (A.TxTail = B.TxTail) and (A.FullDuplex = B.FullDuplex) and (A.KissPort = B.KissPort) and
             (A.SendParams = B.SendParams);
-end;
-
-
-// The address field of an AX.25 frame: 2 to 10 addresses of 7 bytes, the last one with the
-// extension bit, the call signs in upper case letters, digits and blanks; a control byte after it.
-function    ValidAx25Address (const S: String): Boolean;
-var
-  I, Last: Integer;
-  C: Char;
-begin
-  Result := false;
-  Last := 0;
-  for I := 1 to Length (S) do begin
-    if ((Ord (S[I]) and 1) <> 0) then begin
-      Last := I;
-      break;
-    end;
-  end;
-  if (Last < 14) or (Last > 70) or ((Last mod 7) <> 0) or (Length (S) <= Last) then exit;
-  for I := 1 to Last do begin
-    if (((I - 1) mod 7) < 6) then begin
-      C := Chr (Ord (S[I]) shr 1);
-      if (not (C in ['A'..'Z', '0'..'9', ' '])) then exit;
-    end;
-  end;
-  Result := true;
 end;
 
 
@@ -264,12 +182,6 @@ begin
   FPort.Free;
   FFrames.Free;
   inherited;
-end;
-
-
-class function TTncDevice.KissOptions: Boolean;
-begin
-  Result := false;
 end;
 
 
@@ -311,12 +223,6 @@ begin
       FullDuplexCheckBox.Checked := P.FullDuplex;
       KissPortEdit.Text := IntToStr (P.KissPort);
       SendParamsCheckBox.Checked := P.SendParams;
-
-      TxTailLabel.Visible := KissOptions;
-      TxTailEdit.Visible := KissOptions;
-      KissPortLabel.Visible := KissOptions;
-      KissPortEdit.Visible := KissOptions;
-      SendParamsCheckBox.Visible := KissOptions;
 
       ShowAx25Params (P.Ax25, Ax25Controls);
 
@@ -439,11 +345,9 @@ begin
         Registry.WriteInteger ('Persistence', FParams.Persistence);
         Registry.WriteInteger ('SlotTime', FParams.SlotTime);
         Registry.WriteBool ('FullDuplex', FParams.FullDuplex);
-        if (KissOptions) then begin
-          Registry.WriteInteger ('TxTail', FParams.TxTail);
-          Registry.WriteInteger ('KissPort', FParams.KissPort);
-          Registry.WriteBool ('SendParams', FParams.SendParams);
-        end;
+        Registry.WriteInteger ('TxTail', FParams.TxTail);
+        Registry.WriteInteger ('KissPort', FParams.KissPort);
+        Registry.WriteBool ('SendParams', FParams.SendParams);
         Registry.WriteString ('Parameters', FParams.Ax25);
       except
       end;
@@ -495,13 +399,11 @@ begin
     exit;
   end;
 
-  // also after the port has gone: the protocol starts afresh (KISS parameters sent again,
-  // 6PACK finds the TNC again)
+  // also after the port has gone: the protocol starts afresh (KISS parameters sent again)
   FRun := P;
   FFrames.Clear;
   FFailure := '';
   FGone := false;
-  FReadyText := Format ('%s, %d', [P.Port, P.Baudrate]);
 
   ProtocolStart;
   if (FFailure <> '') then begin
@@ -513,7 +415,7 @@ begin
   aRadioName := Format ('%s %s', [Name, P.Port]);
   // stored (UI channel, connect history): the port, which only one device can have
   aRadioID := RadioID;
-  aReadyText := FReadyText;
+  aReadyText := Format ('%s, %d', [P.Port, P.Baudrate]);
   Result := true;
 end;
 
@@ -522,12 +424,6 @@ procedure   TTncDevice.TransportClose;
 begin
   FPort.Close;
   FFrames.Clear;
-end;
-
-
-function    TTncDevice.Failed: Boolean;
-begin
-  Result := (FFailure <> '');
 end;
 
 
@@ -597,19 +493,13 @@ end;
 
 function    TTncDevice.TransportService (aNow: Cardinal; var aError: String): Cardinal;
 begin
-  if (FFailure = '') then Result := ProtocolService (aNow) else Result := INFINITE;
+  Result := INFINITE;
   aError := FFailure;
 end;
 
 
 procedure   TTncDevice.ProtocolStart;
 begin
-end;
-
-
-function    TTncDevice.ProtocolService (aNow: Cardinal): Cardinal;
-begin
-  Result := INFINITE;
 end;
 
 
@@ -627,12 +517,6 @@ const
 class function TKissDevice.Name: String;
 begin
   Result := 'KISS';
-end;
-
-
-class function TKissDevice.KissOptions: Boolean;
-begin
-  Result := true;
 end;
 
 
@@ -730,295 +614,10 @@ end;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// 6PACK
-
-
-class function TSixpackDevice.Name: String;
-begin
-  Result := '6PACK';
-end;
-
-
-function    TSixpackDevice.RadioID: String;
-begin
-  Result := '6PACK:' + FRun.Port;
-end;
-
-
-procedure   TSixpackDevice.ProtocolStart;
-var
-  T: Cardinal;
-begin
-  FStatus := 1;
-  FStatus1 := 1;
-  FLed := SixLedIdle;
-  FRawCount := 0;
-  FCooked := '';
-  FOverflow := false;
-  FQueue := '';
-  FInSync := false;
-  // the device thread shows "ready" after the start; ProtocolService corrects it
-  FShownSync := true;
-  WritePort (Chr (SixResync));
-  FLastSync := GetTickCount;
-  // wait a little for the TNC, so the status is right from the start
-  T := GetTickCount;
-  while (not FInSync) and (not Failed) and (not Terminated) and (GetTickCount - T < 1500) do begin
-    WaitForSingleObject (TransportEvent, 100);
-    Poll;
-  end;
-end;
-
-
-procedure   TSixpackDevice.Resync;
-begin
-  FRawCount := 0;
-  FCooked := '';
-  FOverflow := false;
-  FStatus := 1;
-  FStatus1 := 1;
-  // as in Linux: what waits for the channel is dropped; layer 2 sends it again
-  FQueue := '';
-  FLed := SixLedIdle;
-  FInSync := false;
-  WritePort (SixLedIdle + Chr (SixResync));
-end;
-
-
-procedure   TSixpackDevice.Priority (B: Integer);
-begin
-  if ((B and $38) <> 0) then begin
-    // RX and DCD can only be set together when DCD has come before without RX; otherwise
-    // something went wrong in the transmission, and the data that follows is not read
-    if ((FStatus and $08) = 0) and ((B and $18) = $18) then begin
-      if (FStatus <> 1) then DebOut (self, 'Priority', '6PACK: Protokollfehler');
-      B := B and (not $18);
-    end;
-    FStatus := B and $38;
-  end;
-  // the watchdog of the TNC
-  WritePort (FLed);
-  if (FInSync) then FLastSync := GetTickCount;
-  FStatus1 := B and $38;
-end;
-
-
-procedure   TSixpackDevice.DataChar (B: Integer);
-var
-  S: String;
-begin
-  if (FRawCount <> 3) then begin
-    FRaw[FRawCount] := B;
-    Inc (FRawCount);
-    exit;
-  end;
-  FRawCount := 0;
-  if (Length (FCooked) + 3 > MaxFrame) then begin
-    FOverflow := true;
-    exit;
-  end;
-  SetLength (S, 3);
-  S[1] := Chr ((FRaw[0] or ((FRaw[1] shl 2) and $C0)) and $FF);
-  S[2] := Chr (((FRaw[1] and $0F) or ((FRaw[2] shl 2) and $F0)) and $FF);
-  S[3] := Chr (((FRaw[2] and $03) or (B shl 2)) and $FF);
-  FCooked := FCooked + S;
-end;
-
-
-procedure   TSixpackDevice.EndOfFrame;
-var
-  Rest, N, Sum: Integer;
-  A, B: String;
-begin
-  if (FRawCount = 0) and (FCooked = '') then begin
-    // start of a frame
-    if ((FStatus and $18) = $18) then begin
-      FLed := SixLedConnected;
-      WritePort (FLed);
-    end;
-    exit;
-  end;
-
-  FLed := SixLedIdle;
-  WritePort (FLed);
-
-  // fill the last group with zeros; 2 characters carry one byte, 3 carry two
-  Rest := FRawCount;
-  if (Rest <> 0) then begin
-    for N := Rest to 3 do DataChar (0);
-    if (Rest = 2) then SetLength (FCooked, Length (FCooked) - 2)
-    else if (Rest = 3) then SetLength (FCooked, Length (FCooked) - 1);
-  end;
-
-  Sum := 0;
-  for N := 1 to Length (FCooked) do Inc (Sum, Ord (FCooked[N]));
-  if (FOverflow) then begin
-    DebOut (self, 'EndOfFrame', '6PACK: Frame zu lang');
-  end else if ((Sum and $FF) <> $FF) then begin
-    DebOut (self, 'EndOfFrame', '6PACK: Pr'#$FC'fsumme falsch (%2.2x)', [Sum and $FF]);
-  end else if (Length (FCooked) > 2) then begin
-    // As sent: one byte in front (TXDELAY when sending), the checksum behind. Linux skips
-    // the first byte, but keeps the checksum; a TNC that sends nothing in front would lose
-    // the first byte of the address. Take the frame whose address field is valid.
-    A := Copy (FCooked, 2, Length (FCooked) - 2);
-    B := Copy (FCooked, 1, Length (FCooked) - 1);
-    if (ValidAx25Address (A)) then Received (A)
-    else if (ValidAx25Address (B)) then Received (B)
-    else DebOut (self, 'EndOfFrame', '6PACK: Frame ohne g'#$FC'ltige Adresse');
-  end;
-  FCooked := '';
-  FOverflow := false;
-  FRawCount := 0;
-end;
-
-
-procedure   TSixpackDevice.Standard (B: Integer);
-begin
-  case (B and $F8) of
-    $40: EndOfFrame;
-    $48, $50, $58: begin
-      case (B and $F8) of
-        $48: DebOut (self, 'Standard', '6PACK: TX-Unterlauf');
-        $50: DebOut (self, 'Standard', '6PACK: RX-'#$DC'berlauf');
-        else DebOut (self, 'Standard', '6PACK: RX-Puffer voll');
-      end;
-      FRawCount := 0;
-      FCooked := '';
-      FOverflow := false;
-    end;
-  end;
-end;
-
-
-procedure   TSixpackDevice.ProtocolInput (const aData: String);
-var
-  N, B: Integer;
-begin
-  for N := 1 to Length (aData) do begin
-    B := Ord (aData[N]);
-    if (B = SixFoundTnc) then begin
-      FInSync := true;
-      FLastSync := GetTickCount;
-    end;
-    if ((B and $80) <> 0) then begin
-      Priority (B);
-    end else if ((B and $40) <> 0) then begin
-      Standard (B);
-    end else if ((FStatus and $18) = $18) then begin
-      DataChar (B);
-    end;
-  end;
-end;
-
-
-function    TSixpackDevice.Encode (const aFrame: String): String;
-var
-  Buf: String;
-  N, I, G, L, Sum, B0, B1, B2: Integer;
-begin
-  Buf := Chr (FRun.TxDelay and $FF) + aFrame;
-  Sum := 0;
-  for N := 1 to Length (Buf) do Inc (Sum, Ord (Buf[N]));
-  Buf := Buf + Chr ((255 - Sum) and $FF);
-
-  N := Length (Buf);
-  SetLength (Result, 4 + (N div 3 + 1) * 4);
-  Result[1] := #$A0;          // priority command: TX
-  Result[2] := #$40;          // start of frame
-  L := 2;
-  I := 1;
-  while (I <= N) do begin
-    G := N - I + 1;
-    B0 := Ord (Buf[I]);
-    if (G >= 2) then B1 := Ord (Buf[I + 1]) else B1 := 0;
-    if (G >= 3) then B2 := Ord (Buf[I + 2]) else B2 := 0;
-    Result[L + 1] := Chr (B0 and $3F);
-    Result[L + 2] := Chr (((B0 shr 6) shl 4) or (B1 and $0F));
-    Inc (L, 2);
-    if (G >= 2) then begin
-      Result[L + 1] := Chr (((B1 shr 4) shl 2) or (B2 and $03));
-      Inc (L);
-    end;
-    if (G >= 3) then begin
-      Result[L + 1] := Chr (B2 shr 2);
-      Inc (L);
-    end;
-    Inc (I, 3);
-  end;
-  Result[L + 1] := #$40;      // end of frame
-  SetLength (Result, L + 1);
-end;
-
-
-procedure   TSixpackDevice.ProtocolSend (aOutbox: TStrings);
-var
-  N: Integer;
-  S: String;
-begin
-  S := '';
-  for N := 0 to aOutbox.Count - 1 do S := S + Encode (aOutbox[N]);
-  if (FRun.FullDuplex) then begin
-    WritePort (SixLedTx + S + SixLedIdle);
-  end else begin
-    if (FQueue = '') then FNextTry := GetTickCount;
-    FQueue := FQueue + S;
-    // While the channel is busy, T1 adds repetitions of frames already waiting: drop the
-    // oldest frames (each starts with the TX priority byte, which the coded data never has).
-    while (Length (FQueue) > SixMaxQueue) do begin
-      N := Pos (#$A0, Copy (FQueue, 2, MaxInt));
-      if (N = 0) then break;
-      Delete (FQueue, 1, N);
-    end;
-  end;
-end;
-
-
-function    TSixpackDevice.ProtocolService (aNow: Cardinal): Cardinal;
-var
-  Limit, T: Cardinal;
-begin
-  // keep in step with the TNC
-  if (FInSync) then Limit := SixSyncTimeout else Limit := SixResyncTimeout;
-  if (aNow - FLastSync >= Limit) then begin
-    if (FInSync) then DebOut (self, 'ProtocolService', '6PACK: TNC antwortet nicht, Resync');
-    Resync;
-    FLastSync := aNow;
-    Limit := SixResyncTimeout;
-  end;
-  Result := Limit - (aNow - FLastSync);
-
-  // channel access: p-persistence while the TNC reports no DCD
-  if (FQueue <> '') then begin
-    if (Integer (aNow - FNextTry) >= 0) then begin
-      // p = (P + 1) / 256 as in KISS; P = 0 must still send
-      if ((FStatus1 and $08) = 0) and (Random (256) <= FRun.Persistence) then begin
-        WritePort (SixLedTx + FQueue + SixLedIdle);
-        FQueue := '';
-      end else begin
-        FNextTry := aNow + Cardinal ((FRun.SlotTime + 1) * 10);
-      end;
-    end;
-    if (FQueue <> '') then begin
-      T := FNextTry - aNow;
-      if (Integer (T) < 0) then T := 0;
-      if (T < Result) then Result := T;
-    end;
-  end;
-
-  // status (outside every lock: SetStatus waits for the main thread)
-  if (FInSync <> FShownSync) then begin
-    FShownSync := FInSync;
-    if (FInSync) then SetStatus (gs_ready, FReadyText) else SetStatus (gs_init, Format ('%s - %s', [FRun.Port, STncNoAnswer]));
-  end;
-end;
-
-
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
 initialization
 
   RegisterDevice (TKissDevice);
-  RegisterDevice (TSixpackDevice);
 
 end.

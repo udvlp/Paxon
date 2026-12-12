@@ -67,7 +67,7 @@ the lock, or use a local copy. Change notification uses `IPublisher`/`ISubscribe
 (`PublisherU`; e.g. the device list notifies the device status window).
 
 **Devices** are `TDevice` subclasses (`DeviceU`). Those that run AX.25 layer 2 themselves
-(`Ax25DeviceU`: AXUDP, KISS/6PACK) share connections, the monitor and the event loop; their
+(`Ax25DeviceU`: AXUDP, KISS) share connections, the monitor and the event loop; their
 thread waits on events and does not poll.
 
 **AX.25 engine** (`Ax25U`) reproduces the behaviour of TheFirmware 2.7b, reimplemented from
