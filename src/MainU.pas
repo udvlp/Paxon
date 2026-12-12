@@ -1490,7 +1490,7 @@ var
 
 begin
 
-  if (HighColor and Config.HighColor) then begin
+  if (HighColor) then begin
 
     ImageList.Handle := ImageList_Create (16, 16, ILC_COLOR8 or ILC_MASK, 4, 4);
     bmp := LoadImage (HInstance, 'ToolbarSmallHigh', IMAGE_BITMAP, 0, 0, LR_CREATEDIBSECTION);

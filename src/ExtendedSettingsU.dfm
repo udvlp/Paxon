@@ -51,25 +51,6 @@ object ExtendedSettings: TExtendedSettings
       TabOrder = 2
     end
   end
-  object GroupBox2: TGroupBox
-    Left = 6
-    Top = 192
-    Width = 235
-    Height = 67
-    Caption = 'Befehlsleiste'
-    TabOrder = 2
-    object HighColorCheckbox: TMultiCheckBox
-      Left = 12
-      Top = 18
-      Width = 214
-      Height = 43
-      Caption = 
-        'Symbole in Echtfarben anzeigen (nicht mit allen Grafikkartentrei' +
-        'bern kompatibel)'
-      TabOrder = 0
-      OnClick = SendSIDCheckboxClick
-    end
-  end
   object PGPGroupbox: TGroupBox
     Left = 6
     Top = 6

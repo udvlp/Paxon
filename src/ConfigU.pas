@@ -123,8 +123,6 @@ type
     function    GetModernFont: Boolean;
     procedure   SetModernFont (Value: Boolean);
 
-    function    GetHighColor: Boolean;
-    procedure   SetHighColor (const Value: Boolean);
 
     procedure   SetTimestamp (const Value: Boolean);
     function    GetTimestamp: Boolean;
@@ -190,7 +188,6 @@ type
     property    FontPercent: Integer read GetFontPercent write SetFontPercent;
     // the modern console font (IBM Plex Mono) instead of Paxon's; on by default
     property    ModernFont: Boolean read GetModernFont write SetModernFont;
-    property    HighColor: Boolean read GetHighColor write SetHighColor;
     property    Timestamp: Boolean read GetTimestamp write SetTimestamp;
     property    IncomingConnect: TIncomingConnect read GetIncomingConnect write SetIncomingConnect;
     property    Channels: Integer read GetChannels write SetChannels;
@@ -1052,18 +1049,6 @@ begin
   finally
     FCriticalSection.Leave;
   end;
-end;
-
-
-function    TConfig.GetHighColor: Boolean;
-begin
-  result := ReadBoolean (HKCU, '', 'HighColor', GlobalU.HighColor);
-end;
-
-
-procedure   TConfig.SetHighColor (const Value: Boolean);
-begin
-  WriteBoolean (HKCU, '', 'HighColor', Value);
 end;
 
 

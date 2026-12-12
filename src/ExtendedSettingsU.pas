@@ -34,8 +34,6 @@ type
     SendSIDCheckbox: TMultiCheckBox;
     HideSentSIDCheckbox: TMultiCheckBox;
     HideReceivedSIDCheckbox: TMultiCheckBox;
-    GroupBox2: TGroupBox;
-    HighColorCheckbox: TMultiCheckBox;
     PGPSimpleOutputCheckbox: TMultiCheckBox;
 
     procedure   FormCreate (Sender: TObject);
@@ -56,7 +54,7 @@ implementation
 
 
 uses
-  CallsignSettingsU, MyCallsU, MyCallU, ConfigU, GlobalU, MainU;
+  CallsignSettingsU, MyCallsU, MyCallU, ConfigU, GlobalU;
 
 
 {$R *.DFM}
@@ -73,8 +71,6 @@ begin
   HideSentSIDCheckbox.Checked := Config.HideSentSID;
   HideReceivedSIDCheckbox.Checked := Config.HideReceivedSID;
   SendSIDCheckboxClick (nil);
-  HighColorCheckbox.Enabled := HighColor;
-  HighColorCheckbox.Checked := HighColor and Config.HighColor;
 end;
 
 
@@ -91,10 +87,6 @@ begin
   Config.SendSID := SendSIDCheckbox.Checked;
   Config.HideSentSID := HideSentSIDCheckbox.Checked;
   Config.HideReceivedSID := HideReceivedSIDCheckbox.Checked;
-  if (HighColorCheckbox.Enabled) then begin
-    Config.HighColor := HighColorCheckbox.Checked;
-    MainWindow.ImageListInit;
-  end;
 end;
 
 
