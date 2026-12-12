@@ -196,8 +196,14 @@ begin
     DCB.wReserved1 := 0;
 
     if (not SetCommState (FComm, DCB)) then begin
-      Debout (self, MethodName, 'SetCommState fehlgeschlagen');
-      Error := true;
+      // Wine (ntdll set_handflow) and some USB serial drivers refuse
+      // RTS_CONTROL_TOGGLE; then keep RTS on, as SerialPortU does
+      Debout (self, MethodName, 'SetCommState mit RTS_CONTROL_TOGGLE fehlgeschlagen, versuche RTS_CONTROL_ENABLE');
+      DCB.Flags := (DCB.Flags and not (3 shl 12)) or (RTS_CONTROL_ENABLE shl 12);
+      if (not SetCommState (FComm, DCB)) then begin
+        Debout (self, MethodName, 'SetCommState fehlgeschlagen');
+        Error := true;
+      end;
     end;
 
   end;
