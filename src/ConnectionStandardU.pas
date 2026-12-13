@@ -85,7 +85,7 @@ const
   MaxCTextLines = 3;
   MaxPasswordLinesLogin = 20;  // received lines after connection setup in which a password prompt counts
   MaxPasswordLinesCommand = 3;  // received lines after a password command of our own (e.g. SYS)
-  MaxConnectLines = 25;  // received lines after a connect command of our own in which "*** connected to" counts
+  MaxConnectLines = 25;  // received lines after a line of our own in which "*** connected to" counts
   // Own commands after which the response of the remote station may contain a password prompt
   // (//SYS: login at a remote Paxon)
   PasswordCommands: array[0..6] of String = ('SYS', 'SYSOP', 'PRIV', 'PW', 'PASSWORD', 'PASSWD', '//SYS');
@@ -501,9 +501,10 @@ begin
                   LastStationType := PartnerStationType;
                 end;
               end else if (ConnectLines > 0) then begin
-                // Only shortly after a connect command of our own: the remote station could
-                // otherwise send "*** connected to <call>" itself and so get the password
-                // responses meant for <call>.
+                // Only shortly after a line of our own: the remote station could otherwise
+                // send "*** connected to <call>" unasked and so get the password responses
+                // meant for <call>. Any line, not only a connect command: nodes connect with
+                // shortcuts too ("mail" at DB0FHN to its mailbox DB0FHN-8).
                 if (PacketConnection.InfoboxConnect (T)) then begin
                   ConnectLines := 0;
                   CText := MaxCTextLines;
@@ -541,7 +542,7 @@ var
 begin
   S := PacketConnection.SendQueue.dequeue;
   // After a password command of our own (SYS, PRIV, ...), briefly check the remote station's
-  // response for a password prompt; after a connect command of our own, for "*** connected to".
+  // response for a password prompt; after any line of our own, for "*** connected to".
   // Other lines do not open the window: otherwise a remote station could answer any line of
   // ours with a prompt in the name of a node.
   // The automatic password response itself does not reopen the window, otherwise
@@ -552,9 +553,9 @@ begin
     if (assigned (OwnResponses)) then I := OwnResponses.IndexOf (S) else I := -1;
     if (I >= 0) then begin
       OwnResponses.Delete (I);
-    end else if (FindOwnCommand (S, IsPassword, IsConnect)) then begin
-      if (IsPassword) and (PasswordLines < MaxPasswordLinesCommand) then PasswordLines := MaxPasswordLinesCommand;
-      if (IsConnect) then ConnectLines := MaxConnectLines;
+    end else begin
+      if (FindOwnCommand (S, IsPassword, IsConnect)) and (IsPassword) and (PasswordLines < MaxPasswordLinesCommand) then PasswordLines := MaxPasswordLinesCommand;
+      ConnectLines := MaxConnectLines;
     end;
   end;
   // The responses are remembered in this thread (ReceiveData) before they are queued. If the
