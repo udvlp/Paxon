@@ -19,7 +19,7 @@ interface
 uses
   Windows, Classes, Syncobjs, Graphics, comctrls, Buttons, ActiveX,
   QueueU, GlobalU, PublisherU, SoundsConstsU,
-  TextsConstsU;
+  TextsConstsU, CharsetU;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -377,7 +377,7 @@ type
     property    FileSender: ISendFile read GetFileSender write SetFileSender;
 
     procedure   SendTextData (aText: String; aEcho: Boolean; aControlChars: Boolean = false; aWrap: Boolean = false;
-                              aViaModule: Boolean = true);
+                              aViaModule: Boolean = true; aEncode: Boolean = false);
 
     function    GetDeviceQueue: TStringQueue;
     property    DeviceQueue: TStringQueue read GetDeviceQueue;
@@ -421,6 +421,10 @@ type
     procedure   SetLocalEcho (const Value: Boolean);
     property    LocalEcho: Boolean read GetLocalEcho write SetLocalEcho;
 
+    function    GetCharset: TCharset;
+    procedure   SetCharset (const Value: TCharset);
+    property    Charset: TCharset read GetCharset write SetCharset;
+
   end;
 
 
@@ -435,6 +439,9 @@ type
 
     function    InfoboxConnect (const aCall: String): Boolean;
     function    InfoboxReconnect (const aCall: String): Boolean;
+
+    function    DecodeReceivedText (const aText: String): String;
+    function    FlushReceivedText: String;
 
     function    GetReceiveQueue: TStringQueue;
     property    ReceiveQueue: TStringQueue read GetReceiveQueue;

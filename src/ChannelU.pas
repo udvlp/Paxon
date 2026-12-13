@@ -201,7 +201,7 @@ implementation
 uses
   Printers, DebOutU, MainU, ChannelsU, ConnectionU, StationDatabaseU, MessageBoxU,
   FolderU, OverwriteAppendFileFormU, SoundsU, SoundsConstsU,
-  ConfigU, SynchronizeU, TextsU, TextsConstsU, DevicesU;
+  ConfigU, SynchronizeU, TextsU, TextsConstsU, DevicesU, CharsetU;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -897,7 +897,7 @@ begin
     V := PacketConnection;
     if (assigned (V)) then begin
       if (Length (Text) > 0) then begin
-        V.SendTextData (Text, true, true, (V.StationType in [st_unknown, st_terminal, st_box]));
+        V.SendTextData (Text, true, true, (V.StationType in [st_unknown, st_terminal, st_box]), true, true);
         Sounds.PlayEvent (se_tx, V);
       end;
     end;
@@ -1487,7 +1487,7 @@ begin
             end else begin
               if (S[Length (S)] <> #13) then S := S + #13;
               if (assigned (V)) then begin
-                V.SendTextData (S, true, true, (V.StationType in [st_unknown, st_terminal, st_box]));
+                V.SendTextData (S, true, true, (V.StationType in [st_unknown, st_terminal, st_box]), true, true);
                 Sounds.PlayEvent (se_tx, V);
               end;
             end;
@@ -2123,6 +2123,7 @@ procedure   TChannel.UpdateActionsSync;
 var
   B: Boolean;
   V: IConnection;
+  C: TCharset;
 
 begin
   if (FChannelActive) then begin
@@ -2143,10 +2144,21 @@ begin
     if (assigned (V)) then begin
       MainWindow.ActionLocalEcho.Enabled := true;
       MainWindow.ActionLocalEcho.Checked := V.LocalEcho;
+      C := V.Charset;
     end else begin
       MainWindow.ActionLocalEcho.Enabled := false;
       MainWindow.ActionLocalEcho.Checked := Config.LocalEcho;
+      C := cs_auto;
     end;
+
+    B := assigned (V);
+    MainWindow.MenuConnectCharset.Enabled := B;
+    MainWindow.ActionCharsetAuto.Enabled := B;
+    MainWindow.ActionCharsetLatin1.Enabled := B;
+    MainWindow.ActionCharsetUtf8.Enabled := B;
+    MainWindow.ActionCharsetAuto.Checked := (C = cs_auto);
+    MainWindow.ActionCharsetLatin1.Checked := (C = cs_latin1);
+    MainWindow.ActionCharsetUtf8.Checked := (C = cs_utf8);
 
   end;
 

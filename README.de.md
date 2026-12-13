@@ -28,6 +28,11 @@ Fremdkomponenten mit unklarer Lizenz ersetzt, Quelltext aufgeräumt.
   Sysop-Anmeldung mit `//sys` (MD5 über Zufallszahl und Sysop-Passwort aus der
   Stationsdatenbank)
 * Mehrere eigene Rufzeichen mit SSIDs
+* Umlaute in Latin-1 (Windows-1252) und UTF-8: empfangener Text wird Zeichen für Zeichen
+  gelesen, als UTF-8, wo die Bytes ein UTF-8-Zeichen bilden (angezeigt in Windows-1252, `?`,
+  wo es keines hat), sonst als Windows-1252. Wer UTF-8 schreibt, bekommt UTF-8 zurück.
+  Verbindung › Zeichensatz legt fest, was eine Verbindung sendet: Automatisch, Latin-1 oder
+  UTF-8
 
 **Dateiübertragung**
 

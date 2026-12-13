@@ -213,7 +213,7 @@ begin
 
   while (assigned (PacketConnection.ReceiveQueue)) and (not PacketConnection.ReceiveQueue.isEmpty) do begin
 
-    T := PacketConnection.ReceiveQueue.dequeueLine;
+    T := PacketConnection.DecodeReceivedText (PacketConnection.ReceiveQueue.dequeueLine);
 
     if (Length (T) > 0) then begin
 
@@ -629,7 +629,12 @@ end;
 
 
 procedure   TConnectionStandard.Terminated (Why: TWhyTerminated);
+var
+  T: String;
 begin
+  // bytes that waited for the rest of a UTF-8 character, as they are
+  T := PacketConnection.FlushReceivedText;
+  if (T <> '') then PacketConnection.ChannelReceiveText (T);
   inherited;
 end;
 

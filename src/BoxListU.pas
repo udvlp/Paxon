@@ -274,7 +274,7 @@ begin
     DebOut (self, MethodName, Text);
     PacketConnection := FChannel.PacketConnection;
     if (assigned (PacketConnection)) and (Text <> '') then begin
-      PacketConnection.SendTextData (Text + #13, true, false, false, true);
+      PacketConnection.SendTextData (Text + #13, true, false, false, true, true);
     end;
 
   finally

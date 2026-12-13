@@ -120,6 +120,7 @@ uses
   ConnectionGoTextReceiveU in 'ConnectionGoTextReceiveU.pas',
   ConnectionStandardU in 'ConnectionStandardU.pas',
   ConnectionTextSendU in 'ConnectionTextSendU.pas',
+  CharsetU in 'CharsetU.pas',
   ConnectionU in 'ConnectionU.pas',
   PGPCheckU in 'PGPCheckU.pas',
   ColorButtonUlfU in 'VCL\paxon\src\ColorButtonUlfU.pas',

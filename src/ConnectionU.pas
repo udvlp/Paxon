@@ -19,7 +19,7 @@ interface
 uses
   Classes, Windows, SysUtils, Messages, SyncObjs, Forms,
   RemoteCommandsU, InterfacesU, QueueU, DeviceU, SendFileU,
-  ConnectionAbstractU, PublisherU, GlobalU, TextsConstsU, StatusU;
+  ConnectionAbstractU, PublisherU, GlobalU, TextsConstsU, StatusU, CharsetU;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -89,6 +89,9 @@ type
 
     FPactor: Boolean;
     FLocalEcho: Boolean;
+    FCharset: TCharset;
+    FUtf8: Boolean;       // the other station wrote UTF-8 (since the last connect through a digipeater)
+    FRxCarry: String;     // the start of a UTF-8 character at the end of the last received piece
 
     TimerWindow: HWnd;
 
@@ -162,6 +165,10 @@ type
     function    GetLocalEcho: Boolean;
     procedure   SetLocalEcho (const Value: Boolean);
 
+    function    GetCharset: TCharset;
+    procedure   SetCharset (const Value: TCharset);
+    function    SendsUtf8: Boolean;
+
     procedure   SetDiscTimer;
     procedure   SetDiscTimerSync;
 
@@ -226,11 +233,13 @@ type
     procedure   ReceiveTextData (const aText: String);
 
     procedure   SendTextData (aText: String; aEcho: Boolean; aControlChars: Boolean = false; aWrap: Boolean = false;
-                              aViaModule: Boolean = true);
+                              aViaModule: Boolean = true; aEncode: Boolean = false);
 
     function    DiscLevel: TDisconnectLevel;
     procedure   DiscLevelDone;
     function    ChannelReceiveText (const Text: String): Integer;
+    function    DecodeReceivedText (const aText: String): String;
+    function    FlushReceivedText: String;
     procedure   ChannelDisplay (const aText: String; aType: TDisplayType);
     procedure   ChannelPrompt (const aText: String; aType: TDisplayType);
     procedure   Release;
@@ -709,11 +718,12 @@ end;
 
 
 procedure   TConnection.SendTextData (aText: String; aEcho: Boolean; aControlChars: Boolean = false; aWrap: Boolean = false;
-                                      aViaModule: Boolean = true);
+                                      aViaModule: Boolean = true; aEncode: Boolean = false);
 var
   L, I, N, Q: Integer;
-  S: String;
+  S, Carry: String;
   C: Char;
+  B: Boolean;
 
 begin
 
@@ -765,6 +775,30 @@ begin
   if (aWrap) then begin
     aText := WrapTextUlf (aText, #13, [#13, #10, ' '], 78);
     L := Length (aText);
+  end;
+
+  // text of the user to a station that gets UTF-8: in packets that do not cut a character,
+  // echoed as it was typed
+  if (aEncode) and (L > 0) and (SendsUtf8) then begin
+    aText := EncodeUtf8 (aText);
+    L := Length (aText);
+    I := 1;
+    while (I <= L) do begin
+      N := Utf8ChunkLength (aText, I, 256);
+      S := copy (aText, I, N);
+      if (aViaModule) then begin
+        FSendQueue.enqueue (S);
+      end else begin
+        FDeviceQueue.enqueue (S);
+      end;
+      if (aEcho and FLocalEcho) then begin
+        Carry := '';
+        B := false;
+        ChannelSendText (DecodeText (S, Carry, B) + Carry);
+      end;
+      inc (I, N);
+    end;
+    exit;
   end;
 
   repeat
@@ -942,6 +976,7 @@ begin
     if (Digis <> '') then Digis := Digis + ' ';
     Digis := Digis + Call;
     Call := aCall;
+    FUtf8 := false;
 
     StationType := st_unknown;
     K := ChannelRef;
@@ -1004,6 +1039,7 @@ begin
         FHistory.Delete (Q);
       end;
       Digis := U;
+      FUtf8 := false;
       K := ChannelRef;
       if assigned (K) then K.CallChange;
 
@@ -1048,6 +1084,7 @@ begin
         Reg.WriteInteger ('S', Ord (FConnectionStatus));
         Reg.WriteInteger ('BinMode', Ord (FBinMode));
         Reg.WriteInteger ('LocalEcho', Ord (FLocalEcho));
+        Reg.WriteInteger ('Charset', Ord (FCharset));
       except
       end;
       Reg.CloseKey;
@@ -1124,6 +1161,15 @@ begin
         try
           if (Reg.ValueExists ('LocalEcho')) then begin
             if (Reg.ReadInteger ('LocalEcho') = 0) then FLocalEcho := false;
+          end;
+        except
+        end;
+
+        FCharset := cs_auto;
+        try
+          if (Reg.ValueExists ('Charset')) then begin
+            I := Reg.ReadInteger ('Charset');
+            if (I >= Ord (Low (TCharset))) and (I <= Ord (High (TCharset))) then FCharset := TCharset (I);
           end;
         except
         end;
@@ -1793,6 +1839,53 @@ end;
 procedure   TConnection.SetLocalEcho (const Value: Boolean);
 begin
   FLocalEcho := Value;
+end;
+
+
+function    TConnection.GetCharset: TCharset;
+begin
+  result := FCharset;
+end;
+
+
+procedure   TConnection.SetCharset (const Value: TCharset);
+begin
+  FCharset := Value;
+end;
+
+
+// Whether text of the user goes out in UTF-8: set so in the menu or, automatically, once the
+// other station has written UTF-8.
+
+function    TConnection.SendsUtf8: Boolean;
+begin
+  case FCharset of
+    cs_latin1: result := false;
+    cs_utf8:   result := true;
+    else       result := FUtf8;
+  end;
+end;
+
+
+// Received text as 1252, UTF-8 characters recognised whatever the connection sends in (connection
+// thread only).
+
+function    TConnection.DecodeReceivedText (const aText: String): String;
+var
+  B: Boolean;
+begin
+  B := false;
+  result := DecodeText (aText, FRxCarry, B);
+  if (B) then FUtf8 := true;
+end;
+
+
+// The received bytes still waiting for the rest of a UTF-8 character, as they are.
+
+function    TConnection.FlushReceivedText: String;
+begin
+  result := FRxCarry;
+  FRxCarry := '';
 end;
 
 

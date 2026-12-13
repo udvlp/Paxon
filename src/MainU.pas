@@ -25,7 +25,7 @@ uses
   UnhandledExceptionU, MessageboxU, RicheditPaxonU, QueueU, SplashU, ConfigU,
   MyCallsU, FolderU, StationDatabaseU,
   SettingsU, Gauges, PanelUlfU,
-  StatusbarU, ShellApi;
+  StatusbarU, ShellApi, CharsetU;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -105,6 +105,13 @@ type
     ActionToolbarTextRight: TAction;
     ActionToolbarTextBottom: TAction;
     ActionLocalEcho: TAction;
+    MenuConnectCharset: TToolbarSubmenu;
+    TBItemCharsetAuto: TToolbarElement;
+    TBItemCharsetLatin1: TToolbarElement;
+    TBItemCharsetUtf8: TToolbarElement;
+    ActionCharsetAuto: TAction;
+    ActionCharsetLatin1: TAction;
+    ActionCharsetUtf8: TAction;
     ActionPactorChangeover: TAction;
     ActionPactorBreakin: TAction;
     TBSeparatorItem3a: TToolbarSeparator;
@@ -167,6 +174,7 @@ type
     procedure   FormActivate (Sender: TObject);
     procedure   FormDeactivate (Sender: TObject);
     procedure   ActionLocalEchoExecute (Sender: TObject);
+    procedure   ActionCharsetExecute (Sender: TObject);
     procedure   ActionPactorChangeoverExecute (Sender: TObject);
     procedure   ActionPactorBreakinExecute (Sender: TObject);
     procedure   ActionRepairStationDatabaseExecute (Sender: TObject);
@@ -1767,6 +1775,32 @@ begin
     V := ChannelList.CurrentChannel.PacketConnection;
     if (assigned (V)) then begin
       V.LocalEcho := ActionLocalEcho.Checked;
+    end;
+  end;
+end;
+
+
+// Connection > Character set: what the connection of the channel sends text in.
+
+procedure   TMainWindow.ActionCharsetExecute (Sender: TObject);
+var
+  V: IConnection;
+  C: TCharset;
+begin
+  if (Sender = ActionCharsetLatin1) then begin
+    C := cs_latin1;
+  end else if (Sender = ActionCharsetUtf8) then begin
+    C := cs_utf8;
+  end else begin
+    C := cs_auto;
+  end;
+  ActionCharsetAuto.Checked := (C = cs_auto);
+  ActionCharsetLatin1.Checked := (C = cs_latin1);
+  ActionCharsetUtf8.Checked := (C = cs_utf8);
+  if (assigned (ChannelList)) and (assigned (ChannelList.CurrentChannel)) then begin
+    V := ChannelList.CurrentChannel.PacketConnection;
+    if (assigned (V)) then begin
+      V.Charset := C;
     end;
   end;
 end;

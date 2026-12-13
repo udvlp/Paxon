@@ -263,6 +263,19 @@ object MainWindow: TMainWindow
         object TBItem7x: TToolbarElement
           Action = ActionLocalEcho
         end
+        object MenuConnectCharset: TToolbarSubmenu
+          Caption = '&Jeu de caract'#232'res'
+          Enabled = False
+          object TBItemCharsetAuto: TToolbarElement
+            Action = ActionCharsetAuto
+          end
+          object TBItemCharsetLatin1: TToolbarElement
+            Action = ActionCharsetLatin1
+          end
+          object TBItemCharsetUtf8: TToolbarElement
+            Action = ActionCharsetUtf8
+          end
+        end
         object TBSeparatorItem3a: TToolbarSeparator
         end
         object MenuConnectPactor: TToolbarSubmenu
@@ -628,6 +641,21 @@ object MainWindow: TMainWindow
       Enabled = False
       ShortCut = 16453
       OnExecute = ActionLocalEchoExecute
+    end
+    object ActionCharsetAuto: TAction
+      Caption = '&Automatique'
+      Enabled = False
+      OnExecute = ActionCharsetExecute
+    end
+    object ActionCharsetLatin1: TAction
+      Caption = 'La&tin-1'
+      Enabled = False
+      OnExecute = ActionCharsetExecute
+    end
+    object ActionCharsetUtf8: TAction
+      Caption = '&UTF-8'
+      Enabled = False
+      OnExecute = ActionCharsetExecute
     end
     object ActionPactorChangeover: TAction
       Caption = '&ChangeOver'
