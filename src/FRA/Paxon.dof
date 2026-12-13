@@ -144,9 +144,8 @@ Item34=StationDatabasePasswordDlgU.dfm
 Item35=StationDatabaseProgressU.dfm
 Item36=TextSettingsU.dfm
 Item37=TextsFormU.dfm
-Item38=TncDeviceSettingsU.dfm
-Item39=UnhandledExceptionU.dfm
-Item40=Paxon.drc
+Item38=UnhandledExceptionU.dfm
+Item39=Paxon.drc
 [Language]
 ActiveLang=
 ProjectLang=$00000407

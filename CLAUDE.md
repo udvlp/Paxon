@@ -66,9 +66,10 @@ thread needs can deadlock. Fields shared between threads are documented at their
 the lock, or use a local copy. Change notification uses `IPublisher`/`ISubscriber`
 (`PublisherU`; e.g. the device list notifies the device status window).
 
-**Devices** are `TDevice` subclasses (`DeviceU`). Those that run AX.25 layer 2 themselves
-(`Ax25DeviceU`: AXUDP, KISS) share connections, the monitor and the event loop; their
-thread waits on events and does not poll.
+**Devices** are `TDevice` subclasses (`DeviceU`): FlexNet, hostmode and AXUDP. AXUDP runs
+AX.25 layer 2 itself (`Ax25DeviceU` holds the connections, the monitor and the event loop,
+`AxudpDeviceU` the transport); its thread waits on events and does not poll. KISS TNCs are
+reached through FlexNet.
 
 **AX.25 engine** (`Ax25U`) reproduces the behaviour of TheFirmware 2.7b, reimplemented from
 its description. It is pure logic:

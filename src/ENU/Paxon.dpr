@@ -40,7 +40,6 @@ library Paxon;
 {ITE} {DFMFileType} {StationDatabaseProgressU.dfm}
 {ITE} {DFMFileType} {TextSettingsU.dfm}
 {ITE} {DFMFileType} {TextsFormU.dfm}
-{ITE} {DFMFileType} {TncDeviceSettingsU.dfm}
 {ITE} {DFMFileType} {UnhandledExceptionU.dfm}
 {ITE} {RCFileType} {Resources-Global.rc}
 {ITE} {RCFileType} {Resources-Local.rc}
@@ -82,7 +81,6 @@ library Paxon;
 {$R 'StationDatabaseProgressU.dfm' StationDatabaseProgressForm:TForm}
 {$R 'TextSettingsU.dfm' TextSettings:TForm(TabForm)}
 {$R 'TextsFormU.dfm' TextsForm:TForm(FormUlf)}
-{$R 'TncDeviceSettingsU.dfm' TncDeviceSettingsForm:TForm(FormUlf)}
 {$R 'UnhandledExceptionU.dfm' DlgUnhandledException:TForm(FormUlf)}
 {$R 'Resources-Global.res' 'Resources-Global.rc'}
 {$R 'Resources-Local.res' 'Resources-Local.rc'}
