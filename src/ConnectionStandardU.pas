@@ -883,7 +883,9 @@ var
 
 begin
 
-  E := StationDatabase.Open (PacketConnection.Call, true);
+  // Only the entry of the call with this SSID: behind other SSIDs are often other services
+  // (the mailbox DB0XYZ-8 of the digipeater DB0XYZ), recognised by their connect text.
+  E := StationDatabase.Open (PacketConnection.Call, false);
 
   if (assigned (E)) then begin
     if (E.StationType > st_unknown) and (E.StationType < st_last) then begin
