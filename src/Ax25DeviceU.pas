@@ -900,7 +900,9 @@ begin
                 Ax25state := MapState (Infos[N].State);
                 Unack := Infos[N].Unack + C.DeviceQueue.Count;
                 Tries := Infos[N].Tries;
-                Frack := (Infos[N].T1 + 500) div 1000;
+                // a T1 below half a second (AXUDP) shows as 1 s: 0 stands for DAMA
+                if (Infos[N].T1 < 1500) then Frack := 1
+                else Frack := (Infos[N].T1 + 500) div 1000;
                 Maxframe := Infos[N].MaxFrame;
               end;
               if (Infos[N].State = ST_DSCRQ) and (C.ConnectionStatus = vs_connected) then begin
