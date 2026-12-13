@@ -104,7 +104,6 @@ type
     FSelectionAnchor: TPoint;
     FMousePos: TPoint;
     FWheelRemainder: Integer;              // not yet scrolled remainder of small mouse wheel steps (pixels)
-    FShowDOS: Boolean;
 
     FDragsText: Boolean;
     DragStartingPoint: TPoint;
@@ -159,7 +158,6 @@ type
     procedure   ModifySelection (X, Y: Integer);
     function    IsPosInSelection (X, Y: Integer): Boolean;
     function    SelectWord (X, Y: Integer): Boolean;
-    procedure   SetShowDOS (const Value: Boolean);
     procedure   SetLeading (const Value: Integer);
     procedure   HandleHint;
     procedure   DestroyHint;
@@ -261,7 +259,6 @@ type
     property    FileName: AnsiString read GetFileName write SetFileName;
     property    VirtualMemory: Boolean read GetVirtualMemory write SetVirtualMemory;
     property    PopupMenu;
-    property    ShowDOS: Boolean read FShowDOS write SetShowDOS;
     // Pixels added to the line above and below the font's cell; negative trims a font whose
     // line has room to spare (the text is clipped to the line).
     property    Leading: Integer read FLeading write SetLeading;
@@ -293,26 +290,6 @@ implementation
 const
   FormatVersion = $00000005;
   FileHeaderSignature = 'PaxonConsole. Copyright 2016 by Ulf Haueisen (ulf@paxon.app)'#13#10#26;
-
-
-var
-  ConvertTable: Array[#0..#255] of AnsiChar;
-
-
-procedure   InitConvertTable;
-var
-  C: AnsiChar;
-  S, T: AnsiString;
-  I: Integer;
-begin
-  for C := #0 to #255 do ConvertTable[C] := C;
-  S := 'ƒ÷‹‰ˆ¸ﬂ¥';
-  SetLength (T, Length (S));
-  CharToOem (PAnsiChar(S), PAnsiChar(T));
-  for I := 1 to Length (S) do begin
-    ConvertTable[T[I]] := S[I];
-  end;
-end;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1393,7 +1370,7 @@ const
   MethodName = 'Paint';
 
 var
-  M, I, N, X1, X2, X, Y1, Y2, Y, PY, K, Z: Integer;
+  M, I, N, X1, X2, X, Y1, Y2, Y, PY, Z: Integer;
   R, TR: TRect;
   T: THandle;
   DX, DY: Integer;
@@ -1410,7 +1387,6 @@ var
   ColorSelB: TColor;
   ColorSelF: TColor;
 
-  AnsiBuff: PAnsiChar;
   P: PAnsiChar;
   LineHeader: PLineHeader;
 
@@ -1427,8 +1403,6 @@ begin
     ColorDefB := ColorToRGB (Color);
     ColorSelB := ColorToRGB (clHighlight);
     ColorSelF := ColorToRGB (clHighlightText);
-
-    GetMem (AnsiBuff, FCols + 1);
 
     DX := FOrigin.X * FCharSize.X - FGutterWidth;
     DY := FOrigin.Y * FCharSize.Y;
@@ -1553,11 +1527,6 @@ begin
 
           P := @PtrT[M];
 
-          if (FShowDOS) then begin
-            for K := 0 to X - M - 1 do AnsiBuff[K] := ConvertTable[P[K]];
-            P := AnsiBuff;
-          end;
-
           // Background over the whole line height, not only the font's cell: with GDI scaling
           // (manifest) the font is realised at the device size, and its cell can be a pixel lower
           // than the scaled line; an unpainted stripe would keep old pixels after scrolling.
@@ -1613,8 +1582,6 @@ begin
                             (FFileHeader.Cursor.X + 1) * FCharSize.X - DX,
                             (FFileHeader.Cursor.Y + 1) * FCharSize.Y - 2 - DY));
     end;
-
-    FreeMem (AnsiBuff, FCols + 1);
 
   end else begin
 
@@ -2572,13 +2539,6 @@ begin
 end;
 
 
-procedure   TConsole.SetShowDOS (const Value: Boolean);
-begin
-  FShowDOS := Value;
-  Repaint;
-end;
-
-
 procedure   TConsole.VisibleChanging;
 begin
   if (Visible) then begin
@@ -2873,7 +2833,6 @@ initialization
 
   assert (Length (FileHeaderSignature) < 64);
   assert (Sizeof (TLineHeader) <= ExtraBytesPerLine);
-  InitConvertTable;
 
 finalization
 

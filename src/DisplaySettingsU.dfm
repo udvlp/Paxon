@@ -95,7 +95,6 @@ object DisplaySettings: TDisplaySettings
         LineBreak = CR
         Active = True
         VirtualMemory = False
-        ShowDOS = False
         TabOrder = 0
       end
     end

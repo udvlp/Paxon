@@ -62,7 +62,6 @@ type
 
     FSaveStream: TFileStreamUlf;
 
-    FSendDosUmlauts: Boolean;
 
     SyncWindow: HWND;
 
@@ -153,14 +152,6 @@ type
     property    IsReserved: Boolean read GetIsReserved write SetIsReserved;
 
     procedure   SaveChannelText;
-
-    procedure   SetShowDOSUmlauts (const Value: Boolean);
-    function    GetShowDOSUmlauts: Boolean;
-    property    ShowDOSUmlauts: Boolean read GetShowDOSUmlauts write SetShowDOSUmlauts;
-
-    procedure   SetSendDOSUmlauts (const Value: Boolean);
-    function    GetSendDOSUmlauts: Boolean;
-    property    SendDOSUmlauts: Boolean read GetSendDOSUmlauts write SetSendDOSUmlauts;
 
     procedure   SetBoxListLine (const Line: Integer);
 
@@ -351,7 +342,6 @@ begin
   FSendFileDialog := nil;
   FIsReserved := false;
   FSaveStream := nil;
-  FSendDosUmlauts := false;
   BoxList := nil;
 
   FNo := aChannelNo;
@@ -907,9 +897,6 @@ begin
     V := PacketConnection;
     if (assigned (V)) then begin
       if (Length (Text) > 0) then begin
-        if (FSendDosUmlauts) then begin
-          CharToOem (PChar(Text), PChar(Text));
-        end;
         V.SendTextData (Text, true, true, (V.StationType in [st_unknown, st_terminal, st_box]));
         Sounds.PlayEvent (se_tx, V);
       end;
@@ -1943,30 +1930,6 @@ begin
 
   DisplayStatus;
 
-end;
-
-
-function    TChannel.GetShowDOSUmlauts: Boolean;
-begin
-  result := FConsole.ShowDOS;
-end;
-
-
-procedure   TChannel.SetShowDOSUmlauts (const Value: Boolean);
-begin
-  FConsole.ShowDOS := Value;
-end;
-
-
-function    TChannel.GetSendDOSUmlauts: Boolean;
-begin
-  result := FSendDosUmlauts;
-end;
-
-
-procedure   TChannel.SetSendDOSUmlauts (const Value: Boolean);
-begin
-  FSendDosUmlauts := Value;
 end;
 
 

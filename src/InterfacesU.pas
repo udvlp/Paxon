@@ -131,14 +131,6 @@ type
     procedure   Release;
     procedure   SaveChannelText;
 
-    procedure   SetShowDOSUmlauts (const Value: Boolean);
-    function    GetShowDOSUmlauts: Boolean;
-    property    ShowDOSUmlauts: Boolean read GetShowDOSUmlauts write SetShowDOSUmlauts;
-
-    procedure   SetSendDOSUmlauts (const Value: Boolean);
-    function    GetSendDOSUmlauts: Boolean;
-    property    SendDOSUmlauts: Boolean read GetSendDOSUmlauts write SetSendDOSUmlauts;
-
     function    GetNo: Integer;
     property    No: Integer read GetNo;
 
