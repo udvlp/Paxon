@@ -25,8 +25,9 @@ interface
 
 type
 
-  // What a connection sends text in (menu Connection > Character set); received text is
-  // always recognised.
+  // What a connection sends text in (menu Connection > Character set; Latin-1 unless set
+  // otherwise); received text is always recognised. cs_auto: UTF-8 once the other station
+  // has written UTF-8.
   TCharset = (cs_auto, cs_latin1, cs_utf8);
 
 

@@ -364,6 +364,7 @@ begin
   FStatus := TStatus.create;
 
   FLocalEcho := Config.LocalEcho;
+  FCharset := cs_latin1;
 
 end;
 
@@ -1165,7 +1166,7 @@ begin
         except
         end;
 
-        FCharset := cs_auto;
+        FCharset := cs_latin1;
         try
           if (Reg.ValueExists ('Charset')) then begin
             I := Reg.ReadInteger ('Charset');

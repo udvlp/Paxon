@@ -32,8 +32,9 @@ The user interface is available in German, English and French.
 * Several own callsigns with SSIDs
 * Umlauts in Latin-1 (Windows-1252) and UTF-8: received text is read character by character,
   UTF-8 where the bytes form a UTF-8 character (shown in Windows-1252, `?` where it has none),
-  else Windows-1252. A station that writes UTF-8 gets UTF-8 back. Connection › Character set
-  fixes what a connection sends: Automatic, Latin-1 or UTF-8
+  else Windows-1252. Connection › Character set fixes what a connection sends: Latin-1
+  (Windows-1252, the default), UTF-8 or Automatic (UTF-8 once the other station has written
+  UTF-8)
 
 **File transfer**
 

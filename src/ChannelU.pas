@@ -2148,7 +2148,7 @@ begin
     end else begin
       MainWindow.ActionLocalEcho.Enabled := false;
       MainWindow.ActionLocalEcho.Checked := Config.LocalEcho;
-      C := cs_auto;
+      C := cs_latin1;
     end;
 
     B := assigned (V);
