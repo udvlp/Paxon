@@ -60,7 +60,8 @@ Fremdkomponenten mit unklarer Lizenz ersetzt, Quelltext aufgeräumt.
 
 * Deutsch, Englisch und Französisch
 * Einstellbare Klänge, Farben und Schriften; mitgelieferte Terminalschriften, neben Paxons
-  eigener die moderne IBM Plex Mono (voreingestellt, abschaltbar unter Einstellungen > Anzeige)
+  eigener die moderne Paxon Modern auf Grundlage von IBM Plex Mono (voreingestellt, abschaltbar
+  unter Einstellungen > Anzeige)
 
 ---
 
@@ -91,7 +92,7 @@ dieses Repositorys.
 | `src/ENU/`, `src/FRA/`       | Quellen der Sprach-DLLs (englisch, französisch)                    |
 | `src/Resources/`             | Bitmaps, Icons, Bilder, RTF-Texte und das Anwendungsmanifest       |
 | `src/*.rc`, `src/MakeRes.cmd`| Ressourcenskripte und das Skript, das daraus die `.res` erzeugt    |
-| `src/Font/`                  | Terminalschrift `Paxon.ttf`, von `Tools/MakeTtf.py` aus `Paxon.fon` erzeugt; die moderne Terminalschrift `IBMPlexMono-Medium.ttf` mit ihrer Lizenz |
+| `src/Font/`                  | Terminalschrift `Paxon.ttf`, von `Tools/MakeTtf.py` aus `Paxon.fon` erzeugt; die moderne Terminalschrift `PaxonModern.ttf`, von `Tools/MakeModernTtf.py` aus `IBMPlexMono-Medium.ttf` erzeugt, mit ihrer Lizenz |
 | `src/Sound/`                 | Mitgelieferte Klangschemata (`*.pxs`) und Klänge                   |
 | `Setup/`                     | Installer (NSIS-Skript, Lizenztexte)                               |
 | `DebugMonitor/`              | Zeigt die Debug-Ausgaben von Paxon (nur mit `PAXON_DEBUG`)         |
@@ -121,12 +122,12 @@ Build.cmd
 
 Das Skript legt `Bin/` und `Temp/` an, übersetzt `Paxon.exe`, die beiden Sprach-DLLs, das
 Komponentenpaket und `DebugMonitor.exe` und legt alles, was Paxon zum Laufen braucht, nach
-`Bin/`: `Paxon.exe`, `Paxon.ttf`, `IBMPlexMono-Medium.ttf` mit ihrer Lizenz, `Paxon-EN.pxl` und
+`Bin/`: `Paxon.exe`, `Paxon.ttf`, `PaxonModern.ttf` mit ihrer Lizenz, `Paxon-EN.pxl` und
 `Paxon-FR.pxl`. Ein Installer ist nicht nötig; ohne ihn startet Paxon nur ohne Klangschema.
 
 Wer nur das Programm von Hand übersetzt, legt vorher `Bin/` und `Temp/` an (dcc32 tut das
 nicht), ruft in `src/` `dcc32 -B -Q Paxon.dpr` auf und kopiert `src/Font/Paxon.ttf` neben
-`Paxon.exe`; ohne sie startet Paxon nicht. Ohne `src/Font/IBMPlexMono-Medium.ttf` daneben
+`Paxon.exe`; ohne sie startet Paxon nicht. Ohne `src/Font/PaxonModern.ttf` daneben
 behalten die Konsolen Paxons eigene Schrift.
 
 Für die Delphi-IDE enthält `src/VCL/paxon/PaxonComponents.dpk` die eigenen Komponenten. Das
@@ -180,9 +181,11 @@ Alle drei müssen übereinstimmen.
 
 Paxon steht unter der **MIT-Lizenz**, siehe [LICENSE.md](LICENSE.md).
 
-Die moderne Terminalschrift IBM Plex Mono (© IBM Corp.) steht unter der SIL Open Font
-License 1.1, siehe [src/Font/IBMPlexMono-LICENSE.txt](src/Font/IBMPlexMono-LICENSE.txt); die
-Lizenz wird neben der Schrift installiert.
+Die moderne Terminalschrift Paxon Modern ist IBM Plex Mono Medium (© IBM Corp.) mit dem
+alternativen g, ß, # und l ihrer Stilsätze als üblichen Zeichen, umbenannt, weil die Lizenz den
+Namen „Plex“ vorbehält. Sie steht unter der SIL Open Font License 1.1, siehe
+[src/Font/IBMPlexMono-LICENSE.txt](src/Font/IBMPlexMono-LICENSE.txt); die Lizenz wird neben der
+Schrift installiert.
 
 Die Schnittstellen-Unit `FlexnetApiU.pas` folgt den C-Headern von FlexNet (DK7WJ).
 `Ax25U.pas` bildet das Schicht-2-Verhalten von TheFirmware 2.7b

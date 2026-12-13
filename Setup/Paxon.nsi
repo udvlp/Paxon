@@ -259,8 +259,10 @@ Section "Paxon"
 
 	File "..\Bin\Paxon.exe"
 	File "..\Bin\Paxon.ttf"
-	; the modern console font (SIL Open Font License 1.1, its license beside it)
-	File "..\Bin\IBMPlexMono-Medium.ttf"
+	; the modern console font (SIL Open Font License 1.1, its license beside it); up to
+	; version 3.14 the unmodified IBM Plex Mono, replaced by PaxonModern.ttf
+	Delete "$INSTDIR\IBMPlexMono-Medium.ttf"
+	File "..\Bin\PaxonModern.ttf"
 	File "..\Bin\IBMPlexMono-LICENSE.txt"
 	File "..\Bin\Paxon-EN.pxl"
 	File "..\Bin\Paxon-FR.pxl"
@@ -482,6 +484,7 @@ Section "Uninstall"
 
 	Delete "$INSTDIR\Paxon.exe"
 	Delete "$INSTDIR\Paxon.ttf"
+	Delete "$INSTDIR\PaxonModern.ttf"
 	Delete "$INSTDIR\IBMPlexMono-Medium.ttf"
 	Delete "$INSTDIR\IBMPlexMono-LICENSE.txt"
 	Delete "$INSTDIR\Paxon.fon"

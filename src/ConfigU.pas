@@ -186,7 +186,7 @@ type
     property    HideSentSID: Boolean read GetHideSentSID write SetHideSentSID;
     property    HideReceivedSID: Boolean read GetHideReceivedSID write SetHideReceivedSID;
     property    FontPercent: Integer read GetFontPercent write SetFontPercent;
-    // the modern console font (IBM Plex Mono) instead of Paxon's; on by default
+    // the modern console font (Paxon Modern, from IBM Plex Mono) instead of Paxon's; on by default
     property    ModernFont: Boolean read GetModernFont write SetModernFont;
     property    Timestamp: Boolean read GetTimestamp write SetTimestamp;
     property    IncomingConnect: TIncomingConnect read GetIncomingConnect write SetIncomingConnect;

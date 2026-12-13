@@ -29,10 +29,12 @@ const
 
   ConsoleFontName = 'Paxon';             // Paxon.ttf next to Paxon.exe, see SetConsoleFont
   ConsoleFontNameSmall = 'Paxon Small';  // for 75 %
-  // The modern console font: IBM Plex Mono Medium (SIL Open Font License 1.1), the file
-  // ModernFontFile next to Paxon.exe; GDI knows it by this family name. As in Paxon NT.
-  ConsoleFontNameModern = 'IBM Plex Mono Medm';
-  ModernFontFile = 'IBMPlexMono-Medium.ttf';
+  // The modern console font: IBM Plex Mono Medium (SIL Open Font License 1.1) with the
+  // alternate g, sharp s, # and l of its stylistic sets ss02, ss05, ss06 and ss08 as the usual
+  // glyphs, renamed (Tools\MakeModernTtf.py); the file ModernFontFile next to Paxon.exe; GDI
+  // knows it by this family name. As in Paxon NT.
+  ConsoleFontNameModern = 'Paxon Modern';
+  ModernFontFile = 'PaxonModern.ttf';
   ConsoleFontPercents: array[0..6] of Integer = (75, 100, 125, 150, 200, 250, 300);
 
   RootRegKey = '\Software\Ulf Haueisen\' + ApplicationName;
