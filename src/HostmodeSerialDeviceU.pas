@@ -223,11 +223,29 @@ begin
 end;
 
 
+// No FlushFileBuffers: it waits without a timeout until the driver has sent everything, and
+// some USB serial drivers (seen on Windows 7) never complete it. The thread then hung in the
+// kernel, TerminateThread (TDevice.DeInit) could not end it, the call from Destroy hung as
+// well, the process could not be ended and the port stayed taken until a restart of Windows.
+// Instead what is still queued (JHOST0 at the end) gets DrainTimeout to go out; then reads
+// and writes still pending, e.g. of an aborted device thread, are cancelled.
 function    THostmodeSerialDevice.CommClose: Boolean;
+const
+  // 9 bytes take 75 ms at 1200 baud
+  DrainTimeout = 1000;
+var
+  Start: Cardinal;
+  Errors: DWORD;
+  Stat: TComStat;
 begin
   Result := false;
   if (not (FComm = invalid_handle_value)) then begin
-    FlushFileBuffers (FComm);
+    Start := GetTickCount;
+    while (GetTickCount - Start < DrainTimeout) do begin
+      if (not ClearCommError (FComm, Errors, @Stat)) or (Stat.cbOutQue = 0) then break;
+      Sleep (20);
+    end;
+    PurgeComm (FComm, PURGE_TXABORT or PURGE_RXABORT or PURGE_TXCLEAR or PURGE_RXCLEAR);
     CloseHandle (FComm);
     FComm := invalid_handle_value;
     Result := true;
