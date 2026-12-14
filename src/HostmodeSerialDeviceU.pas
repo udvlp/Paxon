@@ -180,7 +180,7 @@ begin
               or (0 shl  9)  // fInX:1, XON/XOFF in flow control (default: 0)
               or (0 shl 10)  // fErrorChar:1, enable error replacement (default: 0)
               or (0 shl 11)  // fNull:1, enable null stripping (default: 0)
-              or (RTS_CONTROL_TOGGLE shl 12)  // fRtsControl:2, RTS flow control (default: RTS_CONTROL_TOGGLE)
+              or (RTS_CONTROL_ENABLE shl 12)  // fRtsControl:2, RTS flow control (see below)
               or (0 shl 14); // fAbortOnError:1, abort reads/writes on error (default: 0)
     DCB.wReserved := 0;
     DCB.XonLim := 3072;
@@ -195,15 +195,15 @@ begin
     DCB.EvtChar := #1;
     DCB.wReserved1 := 0;
 
+    // RTS stays on, no RTS_CONTROL_TOGGLE (up to 3.19): Windows' serial driver
+    // (serial.sys) waits on closing such a port, in the kernel and without a limit,
+    // until it has lowered RTS after every write it counted. Once that count is off,
+    // which happened on an onboard COM1 under Windows 7 after the port had run a while,
+    // CloseHandle never returns: the process cannot be ended and keeps the port until
+    // Windows restarts. TNCs take RTS on as well (Wine never toggled).
     if (not SetCommState (FComm, DCB)) then begin
-      // Wine (ntdll set_handflow) and some USB serial drivers refuse
-      // RTS_CONTROL_TOGGLE; then keep RTS on
-      Debout (self, MethodName, 'SetCommState mit RTS_CONTROL_TOGGLE fehlgeschlagen, versuche RTS_CONTROL_ENABLE');
-      DCB.Flags := (DCB.Flags and not (3 shl 12)) or (RTS_CONTROL_ENABLE shl 12);
-      if (not SetCommState (FComm, DCB)) then begin
-        Debout (self, MethodName, 'SetCommState fehlgeschlagen');
-        Error := true;
-      end;
+      Debout (self, MethodName, 'SetCommState fehlgeschlagen');
+      Error := true;
     end;
 
   end;
